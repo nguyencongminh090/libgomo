@@ -2228,7 +2228,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli17_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli17_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-17-dead-api",
@@ -2238,7 +2238,7 @@
         "! grep -rn analysisCandidates apps tests"
       ],
       "checked_by": "! grep -rn analysisCandidates apps tests",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-16-tests",

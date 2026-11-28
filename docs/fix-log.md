@@ -242,3 +242,34 @@ pending analysis into the running Until; a force typed then is refused.
 
 `ctest --preset default -R '^cli15_'`: a test link refuses every forced `execute` with Busy; the
 stuck Until still ends on its `ERROR` line with no YXSTOP or ABOUT sent. Also under tsan.
+
+## CLI-17-01-forced-plain-cmd-wipes-analysis (2026-11-28, owner claude)
+
+### Symptom
+
+After `go`, a `cmd <X> --force` (no `--until`) over the search emptied the analysis panel when
+the search ended: its report and best line vanished, only the best move stayed. Found by the
+reviewer agent (CLI-10 review); reproduced by `cli17_keep` (report empty, no PV after Idle).
+
+### First fix
+
+None.
+
+### Real source
+
+`Session::run` stored the position in `Pending` for every forced command, and
+`Session::endRequest` always moved `requested_` there and called `resetReports()` when the
+pending command started. Unforced, a plain command touches neither; only an Until does.
+
+### Corrected fix
+
+`Pending::position` is set only for an Until (analysis, `cmd --until`, extension Until);
+`endRequest` moves `requested_` and resets the reports only when it is set. A forced plain
+command keeps the ended request's report and its position, so a move played meanwhile still
+hides the stale line. The unused public `analysisCandidates` was removed with its one test line
+(owner approval 2026-11-28).
+
+### Regression check
+
+`ctest --preset default -R '^cli17_'`: `cli17_keep` (report, PV and best move kept; tied to the
+searched position) and `cli17_reset` (a forced analysis or `cmd --until` still starts empty).

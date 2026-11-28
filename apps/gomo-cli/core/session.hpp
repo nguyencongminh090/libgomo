@@ -105,10 +105,6 @@ enum class Handled {
 /// "engine closed (end of output), exit status 3: engine restart".
 [[nodiscard]] std::string describe(const SessionState::Closed& closed);
 
-/// Returns every empty, unblocked cell in row-major order. `analyze` no longer sends this list:
-/// since CLI-08 it analyses exactly the cells typed (owner decision 2026-11-28).
-[[nodiscard]] std::vector<Coord> analysisCandidates(const Position& position);
-
 /// Owns the game and the engine stack, runs one request at a time and follows each to its end.
 /// Not thread-safe: UI thread only (see the rule at the top of this file).
 class Session {
@@ -207,10 +203,12 @@ class Session {
   private:
     // What a forced command becomes once the work it waits for has ended.
     struct Pending {
-        std::uint64_t           id{};
-        SessionState::Variant   next{};
-        RequestSink*            sink{nullptr};  // its sink when it is an Until, for cancel
-        std::optional<Position> position{};     // the position it was sent for
+        std::uint64_t         id{};
+        SessionState::Variant next{};
+        RequestSink*          sink{nullptr};  // its sink when it is an Until, for cancel
+        // The position an Until (analysis, `cmd --until`) was sent for: it resets the reports
+        // when it starts, as unforced. Empty for a plain command, which keeps them (CLI-17).
+        std::optional<Position> position{};
     };
 
     std::expected<Handled, SessionError> boardAction(const Action& action);

@@ -2,7 +2,7 @@
 id: CLI-17-forced-cmd-keeps-analysis
 type: todo
 size: S
-status: backlog
+status: done
 owner: claude
 created: 2026-11-28
 supersedes: []
@@ -30,6 +30,18 @@ owner.
 Acceptance lives in `docs/features.json` once the owner adds a feature for it.
 
 ## Evidence
+2026-11-28. Implemented by a Sonnet subagent; checks re-run by the dispatcher. `cli17_keep`
+failed before the fix (2 of 4 cases, 6 assertions: empty report, no PV) and passes after;
+`CLI-17-tests` (`-R '^cli17_'`, `--no-tests=error`) 2/2 (`cli17_keep|reset`, 4 cases, 55
+assertions); `CLI-17-dead-api` (`! grep -rn analysisCandidates apps tests`) passes; full suite
+215/215; deps, format, line-length, doc-comment and ctest-coverage checks green. Fix-log entry
+`CLI-17-01-forced-plain-cmd-wipes-analysis`. Owner approved (2026-11-28) removing
+`analysisCandidates` and its one `CHECK` line in `cli05_encode`. Decisions: a pending command
+resets the panel iff it would unforced, i.e. it is an Until (analysis, `cmd --until`, extension
+Until); a forced `cmd --until` therefore resets. `requested_` and the reset share that condition,
+so a kept report stays tied to the searched position. A pending `go` cannot occur (`go` is
+refused unless Idle or NoAnswer), so the feature's "search" leg is covered by `cmd --until`.
+`Pending::position` is reused as the flag instead of a new member.
 
 ## Links
 `docs/todo/CLI-08-analysis-panel-yxanalz.md`

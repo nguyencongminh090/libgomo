@@ -82,17 +82,6 @@ std::string_view describe(EngineError error) noexcept {
     return "engine error";
 }
 
-std::vector<Coord> analysisCandidates(const Position& position) {
-    std::vector<Coord> cells;
-    for (int y = 0; y < position.height(); ++y) {
-        for (int x = 0; x < position.width(); ++x) {
-            const Coord c{x, y};
-            if (!position.occupied(c) && !position.blocked(c)) cells.push_back(c);
-        }
-    }
-    return cells;
-}
-
 Session::Session(Game game, EventQueue& queue, EngineFactory factory)
     : game_(std::move(game)), queue_(queue), factory_(std::move(factory)) {}
 
@@ -417,8 +406,9 @@ std::expected<Handled, SessionError> Session::run(Command command, RequestSink::
         (void)link_->engine().sendRaw(link_->protocol().nudgeLine());
     }
     if (over != 0) {
-        pending_ = Pending{id, next, until ? &sink : nullptr, game_.position()};
-        state_   = SessionState::Stopping{over};
+        pending_ = Pending{id, next, until ? &sink : nullptr, std::nullopt};
+        if (until) pending_->position = game_.position();
+        state_ = SessionState::Stopping{over};
     } else if (until) {
         state_     = next;
         untilSink_ = &sink;
@@ -549,9 +539,13 @@ void Session::endRequest(const SearchEvent& event, bool search) {
     if (pending_) {
         state_     = pending_->next;
         untilSink_ = pending_->sink;
-        requested_ = pending_->position;
+        // Like the unforced path: only an Until owns the panel; a plain command leaves the ended
+        // request's report and position, so its best line stays drawn (CLI-17).
+        if (pending_->position) {
+            requested_ = pending_->position;
+            resetReports();
+        }
         pending_.reset();
-        resetReports();
         return;
     }
     state_ = SessionState::Idle{};

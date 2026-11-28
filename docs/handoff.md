@@ -20,12 +20,11 @@ and `docs/design/gomo-cli.md` ("Decisions after the planning"). Suite 208/208; t
 Backlog session (prompt `prompts/gomo-cli-backlog.md`): owner approved features for CLI-13..17
 (2026-11-28, incl. `CLI-17-dead-api`, which removes the `analysisCandidates` test line). CLI-15
 done (cancel a stuck Until only after the force is accepted). CLI-13 done (one shared
-`escapeControls` for console and status bar). Suite 213/213; tsan `^cli` 90/90.
-Owner 2026-11-28: CLI-17 removes `analysisCandidates` and its one `CHECK` line.
+`escapeControls` for console and status bar). CLI-17 done (a forced plain cmd keeps the
+analysis; `analysisCandidates` removed with owner approval). Suite 215/215; tsan `^cli` 90/90.
 
 ## Next step
-In order: CLI-17 (forced cmd wipes the analysis), CLI-16 ("restarting" status), CLI-14
-(CustomEvents in the analysis panel).
+In order: CLI-16 ("restarting" status), CLI-14 (CustomEvents in the analysis panel).
 Owner answers 2026-11-28: CLI-12's absolute argv[0] kept; `CLI-08-live` now also greps the
 report for depth, YXSTOP and an analyze ending; manual feature steps now say `../../Lab/...`.
 Prompt for the next session: `prompts/gomo-cli-backlog.md`. Separately: close CORE-08/09/10 once their acceptance edits are

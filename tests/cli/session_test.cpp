@@ -542,7 +542,6 @@ TEST_CASE("cli05_encode: YXANALZ sets the position with YXBOARD and lists the ca
     CHECK(done(BestMoveEvent{{6, 6}}));
     CHECK_FALSE(done(InfoEvent{}));
     CHECK(gomo::commandLines(protocol.about()) == Lines{"ABOUT"});
-    CHECK(gomo::cli::analysisCandidates(*position).size() == 15 * 15 - 1);
 }
 
 TEST_CASE("cli05_about: the ABOUT reply becomes a CustomEvent, other lines fall through") {
@@ -644,4 +643,63 @@ TEST_CASE("cli13_error: control bytes in an ERROR line are escaped in the status
     // What the engine sent is kept as sent in the raw line; only the shown text is escaped.
     CHECK(
         contains(r.lines(LineDirection::Received), "ERROR bad\x1B]0;title\x07 \xC2\x85 \x9B end"));
+}
+
+// CLI-17: a pending forced command resets the analysis panel exactly when it would unforced: an
+// Until (analysis or `cmd --until`) reports into a fresh panel, a plain command keeps the last one.
+TEST_CASE("cli17_keep: a forced plain cmd over a search keeps its report and best line") {
+    Rig r({"--think"});
+    REQUIRE(r.act("go time=0"));
+    REQUIRE(r.waitFor([&] { return !r.session->shownPv().empty(); }));
+    const std::vector<Coord> line = r.session->shownPv();
+    REQUIRE(r.act("cmd INFO foo 1 --force"));
+    CHECK(r.in<SessionState::Stopping>());
+    REQUIRE(r.waitState<SessionState::Idle>());
+    CHECK(r.session->bestMove() == Coord{7, 7});
+    CHECK_FALSE(r.session->analysis().empty());
+    CHECK(r.session->lastInfo().has_value());
+    CHECK(r.session->analysisCurrent());
+    CHECK(r.session->shownPv() == line);
+}
+
+TEST_CASE("cli17_keep: the kept report stays tied to the searched position") {
+    Rig r({"--think"});
+    REQUIRE(r.act("go time=0"));
+    REQUIRE(r.waitFor([&] { return !r.session->shownPv().empty(); }));
+    const std::vector<Coord> line = r.session->shownPv();
+    REQUIRE(r.act("play a1"));
+    REQUIRE(r.act("cmd INFO foo 1 --force"));
+    REQUIRE(r.waitState<SessionState::Idle>());
+    // The plain command was sent on the new position but reports nothing for it.
+    CHECK_FALSE(r.session->analysisCurrent());
+    CHECK(r.session->shownPv().empty());
+    REQUIRE(r.act("undo"));
+    CHECK(r.session->analysisCurrent());
+    CHECK(r.session->shownPv() == line);
+}
+
+TEST_CASE("cli17_reset: a forced analysis over a search starts from an empty panel") {
+    // --analyze-error: the analysis reports nothing, so an empty panel proves the reset.
+    Rig r({"--think", "--analyze-error"});
+    REQUIRE(r.act("go time=0"));
+    REQUIRE(r.waitFor([&] { return !r.session->analysis().empty(); }));
+    REQUIRE(r.act("analyze h8"));
+    REQUIRE(r.waitState<SessionState::Idle>());
+    CHECK(r.session->bestMove() == Coord{7, 7});
+    CHECK(r.session->analysis().empty());
+    CHECK_FALSE(r.session->lastInfo());
+    CHECK(r.session->analysisEnd() == gomo::cli::AnalysisEnd::NoValidMove);
+    CHECK(r.session->analysisCurrent());
+}
+
+TEST_CASE("cli17_reset: a forced cmd --until over a search starts from an empty panel") {
+    Rig r({"--think"});
+    REQUIRE(r.act("go time=0"));
+    REQUIRE(r.waitFor([&] { return !r.session->analysis().empty(); }));
+    REQUIRE(r.act("cmd ABOUT --until about --force"));
+    REQUIRE(r.waitState<SessionState::Idle>());
+    CHECK(r.session->bestMove() == Coord{7, 7});
+    CHECK(r.session->analysis().empty());
+    CHECK_FALSE(r.session->lastInfo());
+    CHECK(r.session->shownPv().empty());
 }
