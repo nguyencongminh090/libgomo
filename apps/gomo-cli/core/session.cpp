@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "core/coord_notation.hpp"
+#include "core/text_escape.hpp"
 #include "core/tokenizer.hpp"
 
 namespace gomo::cli {
@@ -498,15 +499,21 @@ void Session::onEngineEvent(const EngineEvent& item) {
     // session's own text (exit status, "engine restart") stays; the console still has the line.
     const bool keep = std::holds_alternative<SessionState::Closed>(state_) ||
                       std::holds_alternative<SessionState::NoAnswer>(state_);
+    // CLI-13: engine text is escaped where it is kept, so no view-model ever holds a raw ESC or
+    // C1 control. The events stay raw: replies and --until tokens are matched on them.
     if (const auto* error = std::get_if<ErrorEvent>(&event); error && !keep) {
-        error_ = error->message;
+        error_ = escapeControls(error->message);
     }
     if (link_ && link_->protocol().isErrorReply(event)) {
-        if (const auto* message = std::get_if<MessageEvent>(&event)) error_ = message->text;
+        if (const auto* message = std::get_if<MessageEvent>(&event)) {
+            error_ = escapeControls(message->text);
+        }
     }
     // Any identification reply names the engine, also the reply to a stop nudge.
     if (const auto* custom = std::get_if<CustomEvent>(&event); custom && custom->tag == "about") {
-        if (auto name = aboutName(*custom); !name.empty()) engineName_ = std::move(name);
+        if (auto name = aboutName(*custom); !name.empty()) {
+            engineName_ = escapeControls(name, kEngineNameMaxChars);
+        }
     }
     if (item.requestId == 0 || item.requestId != activeId()) return;
     if (const auto* info = std::get_if<InfoEvent>(&event)) {

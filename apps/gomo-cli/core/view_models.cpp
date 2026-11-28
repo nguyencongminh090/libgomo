@@ -5,6 +5,7 @@
 #include <variant>
 
 #include "core/coord_notation.hpp"
+#include "core/text_escape.hpp"
 
 namespace gomo::cli {
 
@@ -139,12 +140,14 @@ StatusView makeStatusView(const Session& session, std::string_view message, std:
     view.rules =
         std::format("{}x{} {}", game.size().width, game.size().height, describeRules(game.rules()));
     view.side = game.position().sideToMove() == Side::Black ? "black to move" : "white to move";
+    // The session already escaped its engine text; the shell's texts may quote it or a typed path,
+    // and escaping is idempotent, so every text on the bar goes through the same rule (CLI-13).
     if (!message.empty()) {
-        view.error = std::string{message};
+        view.error = escapeControls(message);
     } else if (session.lastError()) {
         view.error = *session.lastError();
     }
-    view.notice = std::string{notice};
+    view.notice = escapeControls(notice);
     view.hints  = keyHints(focus, commandLine);
     return view;
 }

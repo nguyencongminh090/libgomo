@@ -22,6 +22,8 @@
 #include "core/game.hpp"
 #include "core/protocol.hpp"
 #include "core/session.hpp"
+#include "core/ui_state.hpp"
+#include "core/view_models.hpp"
 #include "gomo/core/command_port.hpp"
 #include "gomo/engine/blocking_search.hpp"
 #include "gomo/gomocup/gomocup_encode.hpp"
@@ -53,6 +55,7 @@ using gomo::cli::Game;
 using gomo::cli::Handled;
 using gomo::cli::LineDirection;
 using gomo::cli::LineKind;
+using gomo::cli::Panel;
 using gomo::cli::QueueItem;
 using gomo::cli::RawLine;
 using gomo::cli::RequestSink;
@@ -604,4 +607,41 @@ TEST_CASE("cli15_refused: a refused force leaves the running Until uncancelled; 
     const Lines sent = r.lines(LineDirection::Sent);
     CHECK_FALSE(contains(sent, "YXSTOP"));
     CHECK_FALSE(contains(sent, "ABOUT"));
+}
+
+// CLI-13: ESC (a CSI that clears the screen), a UTF-8 C1 CSI and a raw 8-bit C1 byte reach the
+// status bar only as `\xNN`; the Vietnamese letters around them stay as they are.
+TEST_CASE("cli13_about: control bytes in the ABOUT name are escaped in the status bar") {
+    Rig r({"--about-name", "Bad\x1B[2J\xC2\x9B"
+                           "1m\x9B"
+                           "Vi\xE1\xBB\x87t"});
+    REQUIRE(r.session->identify());
+    REQUIRE(r.waitFor([&] { return !r.session->engineName().empty(); }));
+    const std::string expected = "Bad\\x1B[2J\\xC2\\x9B1m\\x9BVi\xE1\xBB\x87t 1.0";
+    CHECK(r.session->engineName() == expected);
+    const auto view = gomo::cli::makeStatusView(*r.session, "", "", Panel::Board, false);
+    CHECK(view.engine == "engine " + expected);
+}
+
+TEST_CASE("cli13_about: an engine name longer than the cap is cut off") {
+    Rig r({"--about-name", std::string(100, 'a')});
+    REQUIRE(r.session->identify());
+    REQUIRE(r.waitFor([&] { return !r.session->engineName().empty(); }));
+    // 63 letters and the ellipsis: kEngineNameMaxChars characters in all.
+    const std::string expected = std::string(63, 'a') + "…";
+    CHECK(r.session->engineName() == expected);
+    CHECK(gomo::cli::makeStatusView(*r.session, "", "", Panel::Board, false).engine ==
+          "engine " + expected);
+}
+
+TEST_CASE("cli13_error: control bytes in an ERROR line are escaped in the status bar") {
+    Rig r({"--search-error", "--error-text", "bad\x1B]0;title\x07 \xC2\x85 \x9B end"});
+    REQUIRE(r.act("go"));
+    REQUIRE(r.waitState<SessionState::Idle>());
+    const std::string expected = "ERROR bad\\x1B]0;title\\x07 \\xC2\\x85 \\x9B end";
+    CHECK(r.session->lastError() == expected);
+    CHECK(gomo::cli::makeStatusView(*r.session, "", "", Panel::Board, false).error == expected);
+    // What the engine sent is kept as sent in the raw line; only the shown text is escaped.
+    CHECK(
+        contains(r.lines(LineDirection::Received), "ERROR bad\x1B]0;title\x07 \xC2\x85 \x9B end"));
 }

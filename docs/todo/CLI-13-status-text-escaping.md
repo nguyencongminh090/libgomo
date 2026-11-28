@@ -2,7 +2,7 @@
 id: CLI-13-status-text-escaping
 type: todo
 size: S
-status: backlog
+status: done
 owner: claude
 created: 2026-11-28
 supersedes: []
@@ -34,6 +34,18 @@ Escape at the view-model boundary, not in FTXUI rendering, so snapshot tests can
 Acceptance lives in `docs/features.json` once the owner adds a feature for it.
 
 ## Evidence
+2026-11-28. Implemented by a Sonnet subagent; checks re-run by the dispatcher. `CLI-13-tests`
+(`-R '^cli13_'`, `--no-tests=error`) 4/4 (`cli13_escape|cap|about|error`, 12 cases, 47
+assertions); full suite 213/213; deps, format, line-length, doc-comment and ctest-coverage
+checks green. Manual: against Rapfi V2 the status bar still shows `engine Rapfi 0.44.01`.
+New `core/text_escape` (`escapeControls`) replaces the console's file-local `escaped()`; Session
+escapes ErrorEvent and ERROR-reply texts and the ABOUT name where it stores them (events stay
+raw for reply and `--until` matching); `makeStatusView` also escapes the shell's message and
+notice. Fake engine gained `--about-name` and `--error-text`. Decisions: a UTF-8 C1 is shown
+byte by byte (`\xC2\x9B`); every byte that is not valid UTF-8 is escaped as `\xNN`, also in the
+console (Latin-1 or GBK engine text now shows as escapes instead of mojibake: a widening of the
+console rule beyond C1, for the owner to confirm); `kEngineNameMaxChars` = 64 code points
+(an escape counts as its characters), a cut name ends with `…`; escaping is idempotent.
 
 ## Links
 `docs/todo/CLI-07-tui-console-cmdline-status.md`

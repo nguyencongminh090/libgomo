@@ -133,7 +133,8 @@ struct StatusView {
 
 /// Builds the status bar from the session. `message` is the shell's last refusal; when empty
 /// the session's lastError() is shown.
-/// `notice` is the shell's last success message.
+/// `notice` is the shell's last success message. Control characters in every text are shown
+/// escaped (escapeControls()).
 [[nodiscard]] StatusView makeStatusView(const Session& session, std::string_view message,
                                         std::string_view notice, Panel focus, bool commandLine);
 

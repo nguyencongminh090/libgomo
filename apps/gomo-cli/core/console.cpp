@@ -1,30 +1,15 @@
 #include "core/console.hpp"
 
 #include <algorithm>
-#include <format>
 #include <utility>
 #include <variant>
 
 #include "core/session.hpp"
+#include "core/text_escape.hpp"
 
 namespace gomo::cli {
 
 namespace {
-
-// Control characters would move the terminal cursor or ring the bell; show them as `\xNN`.
-std::string escaped(std::string_view text) {
-    std::string out;
-    out.reserve(text.size());
-    for (char c : text) {
-        const auto byte = static_cast<unsigned char>(c);
-        if (byte < 0x20U || byte == 0x7FU) {
-            out += std::format("\\x{:02X}", static_cast<unsigned>(byte));
-        } else {
-            out += c;
-        }
-    }
-    return out;
-}
 
 std::size_t index(ConsoleKind kind) noexcept { return static_cast<std::size_t>(kind); }
 
@@ -51,7 +36,8 @@ void ConsoleLog::add(ConsoleKind kind, std::string_view prefix, std::string_view
     for (;;) {
         const std::size_t brk = text.find_first_of("\r\n", start);
         const auto part = text.substr(start, brk == std::string_view::npos ? brk : brk - start);
-        rows_.push_back(Entry{next_++, ConsoleRow{kind, std::string{prefix} + escaped(part)}});
+        rows_.push_back(
+            Entry{next_++, ConsoleRow{kind, std::string{prefix} + escapeControls(part)}});
         if (rows_.size() > capacity_) rows_.pop_front();
         if (brk == std::string_view::npos) break;
         start = brk + 1;

@@ -16,6 +16,8 @@
 //   --v3                no YXANALZ, like Rapfi V3: `ERROR Unknown command: YXANALZ`, and the
 //                       coordinate lines and DONE that follow are unknown commands too
 //   --die-on-search N   the first search exits with status N at once
+//   --about-name <text> the ABOUT reply's name is <text> instead of `fake` (CLI-13: control bytes)
+//   --error-text <text> --search-error prints `ERROR <text>` instead of `ERROR fake warning`
 // Commands: START n, RECTSTART w,h, INFO ..., BEGIN, BOARD/YXBOARD ... DONE (x,y,c; c=3 is a
 // wall), TURN x,y, YXSTOP, YXANALZ x,y ... DONE, ABOUT, ECHO <text> (prints <text>), END. Like
 // Rapfi, lines other than YXSTOP that arrive while thinking are dropped.
@@ -44,6 +46,8 @@ struct Options {
     bool        analyzeCheck{false};
     bool        v3{false};
     int         dieOnSearch{-1};
+    std::string aboutName{"fake"};
+    std::string errorText{"fake warning"};
 };
 
 struct Board {
@@ -127,7 +131,7 @@ bool search(const Options& options, Board& board) {
         }
         return false;
     }
-    if (options.searchError) say("ERROR fake warning");
+    if (options.searchError) say("ERROR " + options.errorText);
     if (!options.replay.empty()) {
         std::ifstream in(options.replay);
         std::string   line;
@@ -200,6 +204,8 @@ Options parseOptions(int argc, char** argv) {
         if (arg == "--analyze-check") options.analyzeCheck = true;
         if (arg == "--v3") options.v3 = true;
         if (arg == "--die-on-search" && i + 1 < argc) options.dieOnSearch = std::atoi(argv[++i]);
+        if (arg == "--about-name" && i + 1 < argc) options.aboutName = argv[++i];
+        if (arg == "--error-text" && i + 1 < argc) options.errorText = argv[++i];
     }
     return options;
 }
@@ -258,7 +264,8 @@ int main(int argc, char** argv) {
             if (options.think && !waitForStop()) return 0;
             say(std::to_string(list.front().first) + "," + std::to_string(list.front().second));
         } else if (head == "ABOUT") {
-            say("name=\"fake\", version=\"1.0\", author=\"libgomo tests\", country=\"none\"");
+            say("name=\"" + options.aboutName +
+                "\", version=\"1.0\", author=\"libgomo tests\", country=\"none\"");
         } else if (head == "ECHO") {
             // CLI-09: prints the rest of the line, so a test can script any reply.
             say(line.size() > 5 ? line.substr(5) : std::string{});

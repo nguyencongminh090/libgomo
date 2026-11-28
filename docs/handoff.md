@@ -19,17 +19,21 @@ and `docs/design/gomo-cli.md` ("Decisions after the planning"). Suite 208/208; t
 
 Backlog session (prompt `prompts/gomo-cli-backlog.md`): owner approved features for CLI-13..17
 (2026-11-28, incl. `CLI-17-dead-api`, which removes the `analysisCandidates` test line). CLI-15
-done (cancel a stuck Until only after the force is accepted). Suite 209/209; tsan `^cli` 90/90.
+done (cancel a stuck Until only after the force is accepted). CLI-13 done (one shared
+`escapeControls` for console and status bar). Suite 213/213; tsan `^cli` 90/90.
+Owner 2026-11-28: CLI-17 removes `analysisCandidates` and its one `CHECK` line.
 
 ## Next step
-In order: CLI-13 (escape engine text in the status bar), CLI-17 (forced cmd wipes the
-analysis), CLI-16 ("restarting" status), CLI-14 (CustomEvents in the analysis panel).
+In order: CLI-17 (forced cmd wipes the analysis), CLI-16 ("restarting" status), CLI-14
+(CustomEvents in the analysis panel).
 Owner answers 2026-11-28: CLI-12's absolute argv[0] kept; `CLI-08-live` now also greps the
 report for depth, YXSTOP and an analyze ending; manual feature steps now say `../../Lab/...`.
 Prompt for the next session: `prompts/gomo-cli-backlog.md`. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
+- CLI-13: the shared escape also escapes every non-UTF-8 byte in the console (not only C1), so
+  a Latin-1/GBK engine line shows `\xNN` instead of mojibake. Owner to confirm.
 - CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`. Owner decision 2026-11-28:
   gomo-cli never sends it; the sample `rapfi.ext` (CLI-09) offers it as a user command (it puts
   V3 into GUI mode, where unknown commands get no reply). The Analysis panel is reached with

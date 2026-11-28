@@ -8,6 +8,7 @@
 // until the old engine process is reaped (up to about 2 x the process grace).
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <expected>
 #include <memory>
@@ -28,6 +29,11 @@
 #include "gomo/core/search_event.hpp"
 
 namespace gomo::cli {
+
+/// The most characters engineName() holds (escapeControls(): code points, an escape counting as
+/// four, a cut name ending with `…`). Counts characters, not terminal columns: a wide CJK name
+/// may take up to twice as many columns.
+inline constexpr std::size_t kEngineNameMaxChars = 64;
 
 /// Why the session refused an action. Nothing was sent when one is returned, unless the text
 /// says the engine refused a line it was sent.
@@ -155,7 +161,8 @@ class Session {
     }
 
     /// The engine's name and the first word of its version from its identification reply; empty
-    /// until it answered, and again after a restart.
+    /// until it answered, and again after a restart. Control characters are escaped
+    /// (escapeControls()) and the text is cut at kEngineNameMaxChars.
     [[nodiscard]] const std::string& engineName() const noexcept { return engineName_; }
     /// The current engine state.
     [[nodiscard]] const SessionState::Variant& state() const noexcept { return state_; }
@@ -192,6 +199,7 @@ class Session {
     /// The last search's terminal event (best move, swap, pass, resign or error).
     [[nodiscard]] const std::optional<SearchEvent>& lastResult() const noexcept { return result_; }
     /// The last error: an engine ERROR reply, an ErrorEvent, a refused call or a failed start.
+    /// Engine text in it has its control characters escaped (escapeControls()).
     [[nodiscard]] const std::optional<std::string>& lastError() const noexcept { return error_; }
     /// The generation of the current engine stack.
     [[nodiscard]] Generation generation() const { return queue_.generation(); }

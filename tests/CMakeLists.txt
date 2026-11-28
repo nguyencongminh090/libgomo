@@ -216,7 +216,8 @@ if(TARGET gomo_cli_core)
                                 cli/event_queue_test.cpp cli/raw_log_transport_test.cpp
                                 cli/session_test.cpp cli/ui_state_test.cpp cli/tui_test.cpp
                                 cli/console_test.cpp cli/analysis_test.cpp
-                                cli/extension_file_test.cpp cli/extension_session_test.cpp)
+                                cli/extension_file_test.cpp cli/extension_session_test.cpp
+                                cli/text_escape_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -263,5 +264,9 @@ if(TARGET gomo_cli_core)
   endforeach()
   # CLI-15: a force the library refuses leaves the running Until as it was.
   add_test(NAME cli15_refused COMMAND gomo_cli_tests "-tc=cli15_refused*")
+  # CLI-13: the shared escape rule and cap (core), ABOUT and ERROR text against the fake engine.
+  foreach(group escape cap about error)
+    add_test(NAME cli13_${group} COMMAND gomo_cli_tests "-tc=cli13_${group}*")
+  endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)
