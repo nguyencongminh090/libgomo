@@ -208,7 +208,8 @@ add_test(NAME style_format
 # gomo-cli tests (planning gomo-cli). Only when the app is built.
 if(TARGET gomo_cli_core)
   add_executable(gomo_cli_tests main.cpp cli/wake_test.cpp cli/coord_notation_test.cpp
-                                cli/command_parser_test.cpp cli/cli_args_test.cpp)
+                                cli/command_parser_test.cpp cli/cli_args_test.cpp
+                                cli/game_test.cpp cli/view_models_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine ftxui::component ftxui::dom
                                                ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -216,6 +217,9 @@ if(TARGET gomo_cli_core)
   add_test(NAME cli01_wake COMMAND gomo_cli_tests "-tc=cli01_wake*")
   foreach(group coord token parser complete args)
     add_test(NAME cli02_${group} COMMAND gomo_cli_tests "-tc=cli02_${group}*")
+  endforeach()
+  foreach(group undo jump layout rules new bounds save load view)
+    add_test(NAME cli03_${group} COMMAND gomo_cli_tests "-tc=cli03_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

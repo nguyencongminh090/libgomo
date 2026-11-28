@@ -12,19 +12,23 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01, CLI-02 done. Core has
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..03 done. Core has
 `coord_notation`, `tokenizer`, `command_parser` (Action variant, ParseError{column,text}),
-`cli_args` (Config). Suite 126 entries; `cli02_*` 5/5.
+`cli_args` (Config), `game` (replay undo/redo, save/load as a script string), `view_models`
+(board, move list). Suite 135/135.
 
 ## Next step
-CLI-03: game model (undo/redo by replay, move list, rules, layout, save/load; `cli03_*`).
-Then CLI-04..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
+CLI-04: raw-log Transport decorator and the UI event queue (`cli04_*`, tsan).
+Then CLI-05..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
 - CLI-02 decisions not in the planning (listed in its Evidence): Actions carry an unresolved
   `CoordSpec`; `Go::timeGiven`; `--rule` takes one quoted value in the `rule` grammar; `--grace`
   empty = DeadlineEngine default; new public module `core/tokenizer`.
+- CLI-03 decisions not in the planning (listed in its Evidence): script order and load
+  whitelist (undo/redo added), block/portal toggles, `new` keeps rules and layout. A layout given
+  through the API with duplicate cells does not survive save/load (toggles drop the duplicate).
 - CLI-12 (backlog, no feature yet): a relative `--engine` path fails with the default `--cwd`
   because ProcessTransport chdirs before spawn. Needs an owner feature and a layer decision.
 - `dead1_callback` failed once in a full parallel run (passed 26 reruns); timing flake to watch.

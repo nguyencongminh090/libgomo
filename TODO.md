@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **CLI-03.** Game model: undo/redo by replay, move list, rules, layout, save/load - size M - [detail](docs/todo/CLI-03-game-model.md)
 - [ ] **CLI-04.** Raw-log Transport decorator and the UI event queue - size M - [detail](docs/todo/CLI-04-raw-log-event-queue.md)
 - [ ] **CLI-05.** Fake Gomocup engine and the session integration test - size M - [detail](docs/todo/CLI-05-fake-engine-session.md)
 - [ ] **CLI-06.** TUI shell, focus, board panel and move list - size M - [detail](docs/todo/CLI-06-tui-shell-board.md)
@@ -19,6 +18,7 @@
 ## Done
 - [x] **CLI-01.** CMake skeleton for gomo-cli with vendored FTXUI - size M - [detail](docs/todo/CLI-01-cmake-skeleton-ftxui.md)
 - [x] **CLI-02.** Pure command parser, coordinate notation and argument parser - size M - [detail](docs/todo/CLI-02-command-parser.md)
+- [x] **CLI-03.** Game model: undo/redo by replay, move list, rules, layout, save/load - size M - [detail](docs/todo/CLI-03-game-model.md)
 - [x] **CORE-01.** CMake skeleton and protocol-neutral core types - size M - [detail](docs/todo/CORE-01-cmake-skeleton-core-types.md)
 - [x] **CORE-02.** Tuần tự hóa callback của DeadlineEngine khi hết hạn - size M - [detail](docs/todo/CORE-02-serialize-deadline-callbacks.md)
 - [x] **CORE-03.** Bổ sung phụ thuộc và vòng đời phiên vào sơ đồ kiến trúc - size M - [detail](docs/todo/CORE-03-document-architecture-lifecycle.md)
