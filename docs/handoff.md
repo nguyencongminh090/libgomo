@@ -21,8 +21,9 @@ and `docs/design/gomo-cli.md` ("Decisions after the planning"). Suite 208/208; t
 Owner adds features for the backlog, then pick from: CLI-15 (refused force leaves the Until
 cancelled, a real hang), CLI-13 (escape engine text in the status bar), CLI-16 ("restarting"
 status), CLI-17 (forced cmd wipes the analysis), CLI-14 (CustomEvents in the analysis panel).
-Owner questions: CLI-12's absolute argv[0]; `CLI-08-live` checks only the report's existence;
-manual feature steps say `../Lab/...` (from the repo `../../Lab/...`). Separately: close CORE-08/09/10 once their acceptance edits are
+Owner answers 2026-11-28: CLI-12's absolute argv[0] kept; `CLI-08-live` now also greps the
+report for depth, YXSTOP and an analyze ending; manual feature steps now say `../../Lab/...`.
+Prompt for the next session: `prompts/gomo-cli-backlog.md`. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain

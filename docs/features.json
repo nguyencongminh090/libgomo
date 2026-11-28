@@ -2095,9 +2095,9 @@
       "todo": "CLI-06",
       "description": "WHEN gomo-cli runs against Rapfi V2 THEN moves can be placed with the cursor, undone and selected in the move list",
       "steps": [
-        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list"
+        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list"
       ],
-      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list",
+      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list",
       "passes": true
     },
     {
@@ -2115,9 +2115,9 @@
       "todo": "CLI-07",
       "description": "WHEN gomo-cli runs against Rapfi V2 THEN a raw command is echoed in the console, a bad command shows an inline error, and killing the engine shows Closed and its exit status, recovered by engine restart",
       "steps": [
-        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart"
+        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart"
       ],
-      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart",
+      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart",
       "passes": true
     },
     {
@@ -2135,9 +2135,9 @@
       "todo": "CLI-08",
       "description": "WHEN gomo-cli runs against Rapfi V2 THEN a live search updates depth, score and PV, stop ends it, YXANALZ answers or shows unsupported; the run is recorded",
       "steps": [
-        "ls docs/reports/gomo-cli-live-*.md"
+        "f=$(ls docs/reports/gomo-cli-live-*.md | tail -1) && grep -qE 'depth [0-9]+' \"$f\" && grep -q YXSTOP \"$f\" && grep -qE 'No valid analyze move|Unknown command: YXANALZ' \"$f\""
       ],
-      "checked_by": "ls docs/reports/gomo-cli-live-*.md",
+      "checked_by": "f=$(ls docs/reports/gomo-cli-live-*.md | tail -1) && grep -qE 'depth [0-9]+' \"$f\" && grep -q YXSTOP \"$f\" && grep -qE 'No valid analyze move|Unknown command: YXANALZ' \"$f\"",
       "passes": true
     },
     {
@@ -2155,9 +2155,9 @@
       "todo": "CLI-09",
       "description": "WHEN gomo-cli runs against Rapfi V2 with the sample extension file THEN its commands appear in completion and send the defined lines",
       "steps": [
-        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext"
+        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext"
       ],
-      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext",
+      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext",
       "passes": true
     },
     {
