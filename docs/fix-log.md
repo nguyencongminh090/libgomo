@@ -209,3 +209,36 @@ absolute path and an empty `workingDirectory` are unchanged. Documented on
 `ctest --preset default -R '^cli12_'`: a relative script path with a workingDirectory starts,
 prints an absolute argv[0] and runs in that directory; `sh` with a workingDirectory still goes
 through PATH; an absolute path is used as given.
+
+## CLI-15-01-refused-force-cancels-until (2026-11-28, owner claude)
+
+### Symptom
+
+A forced command refused by the library (EngineError::Busy, e.g. while another force is queued)
+left the running Until cancelled with no nudge sent. A cancelled Until ends only on a terminal
+event or the ABOUT nudge reply, so an analysis that would end on `ERROR No valid analyze move`
+hung until a second `stop`. Found by the reviewer agent (CLI-10 review); reproduced by
+`cli15_refused` (session stayed Busy for 3 s).
+
+### First fix
+
+None.
+
+### Real source
+
+`Session::run` (`apps/gomo-cli/core/session.cpp`) called `stuck->cancel()` before
+`execute(..., {.force = true})` and returned early on a refusal, keeping the cancel.
+
+### Corrected fix
+
+Cancel the stuck Until, then nudge, only after `execute` accepted the force. Until the cancel
+lands the reader thread still uses the Until's own predicate, which also ends on a terminal
+event; a cancel on an Until that ended meanwhile is never read. Undoing the cancel on failure was
+rejected: the set-then-clear window could make the reader thread drop the Until's own reply.
+The real window: a force over a search is claimed but not yet flushed while the UI turns the
+pending analysis into the running Until; a force typed then is refused.
+
+### Regression check
+
+`ctest --preset default -R '^cli15_'`: a test link refuses every forced `execute` with Busy; the
+stuck Until still ends on its `ERROR` line with no YXSTOP or ABOUT sent. Also under tsan.

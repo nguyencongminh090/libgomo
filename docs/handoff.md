@@ -17,10 +17,13 @@ planned todos are complete. Documented in README (gomo-cli section), `docs/desig
 and `docs/design/gomo-cli.md` ("Decisions after the planning"). Suite 208/208; tsan `^cli`
 89/89. Live report `docs/reports/gomo-cli-live-2026-11-28.md`. Reviewer: thread boundary sound.
 
+Backlog session (prompt `prompts/gomo-cli-backlog.md`): owner approved features for CLI-13..17
+(2026-11-28, incl. `CLI-17-dead-api`, which removes the `analysisCandidates` test line). CLI-15
+done (cancel a stuck Until only after the force is accepted). Suite 209/209; tsan `^cli` 90/90.
+
 ## Next step
-Owner adds features for the backlog, then pick from: CLI-15 (refused force leaves the Until
-cancelled, a real hang), CLI-13 (escape engine text in the status bar), CLI-16 ("restarting"
-status), CLI-17 (forced cmd wipes the analysis), CLI-14 (CustomEvents in the analysis panel).
+In order: CLI-13 (escape engine text in the status bar), CLI-17 (forced cmd wipes the
+analysis), CLI-16 ("restarting" status), CLI-14 (CustomEvents in the analysis panel).
 Owner answers 2026-11-28: CLI-12's absolute argv[0] kept; `CLI-08-live` now also greps the
 report for depth, YXSTOP and an analyze ending; manual feature steps now say `../../Lab/...`.
 Prompt for the next session: `prompts/gomo-cli-backlog.md`. Separately: close CORE-08/09/10 once their acceptance edits are

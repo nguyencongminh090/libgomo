@@ -403,13 +403,18 @@ std::expected<Handled, SessionError> Session::run(Command command, RequestSink::
     SessionState::Variant next = SessionState::Idle{};
     if (until) next = SessionState::Busy{id};
     // A running Until is not ended by YXSTOP when its engine is idle: cancel it and nudge after
-    // the library has queued this command (planning "Risks", YXSTOP row).
+    // the library has queued this command (planning "Risks", YXSTOP row). Only after: a refused
+    // force (Busy) must leave it as it was, or it could no longer end on its own reply (CLI-15).
+    // Until the cancel lands the reader thread still asks its own predicate, which also ends on
+    // a terminal event; a cancel on an Until that ended meanwhile is never read.
     RequestSink* stuck = over != 0 ? untilSink_ : nullptr;
-    if (stuck) stuck->cancel();
     if (auto sent = link_->commands().execute(command, sink, {.force = force}); !sent) {
         return std::unexpected(refuse(sent.error()).error());
     }
-    if (stuck) (void)link_->engine().sendRaw(link_->protocol().nudgeLine());
+    if (stuck) {
+        stuck->cancel();
+        (void)link_->engine().sendRaw(link_->protocol().nudgeLine());
+    }
     if (over != 0) {
         pending_ = Pending{id, next, until ? &sink : nullptr, game_.position()};
         state_   = SessionState::Stopping{over};

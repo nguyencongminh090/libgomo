@@ -2,7 +2,7 @@
 id: CLI-15-refused-force-keeps-cancel
 type: todo
 size: S
-status: backlog
+status: done
 owner: claude
 created: 2026-11-28
 supersedes: []
@@ -30,6 +30,15 @@ The cancel flag is read by the predicate on the reader thread: keep it an atomic
 Acceptance lives in `docs/features.json` once the owner adds a feature for it.
 
 ## Evidence
+2026-11-28. Implemented by an Opus subagent; checks re-run by the dispatcher. `cli15_refused`
+failed before the fix (session still Busy after 3 s) and passes after (1 case, 17 assertions).
+`CLI-15-tests` (`-R '^cli15_'`, `--no-tests=error`) 1/1; `CLI-15-tsan` 1/1 with no report; full
+suite 209/209; tsan `^cli` 90/90; deps, format, line-length, doc-comment and ctest-coverage
+checks green. Fix-log entry `CLI-15-01-refused-force-cancels-until`. Decisions: cancel after a
+successful `execute` rather than undo on failure (no window where the reader thread sees a
+false cancel); the refusal is produced by a test-only `RefusingLink` around the fake-engine
+stack, since the real window (force claimed, not yet flushed) cannot be hit on purpose; the
+test `Rig` gained a constructor taking an `EngineFactory` (the old one delegates to it).
 
 ## Links
 `docs/todo/CLI-05-fake-engine-session.md`

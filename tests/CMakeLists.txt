@@ -261,5 +261,7 @@ if(TARGET gomo_cli_core)
   foreach(group load malformed args parser encode rules threads session entries)
     add_test(NAME cli09_${group} COMMAND gomo_cli_tests "-tc=cli09_${group}*")
   endforeach()
+  # CLI-15: a force the library refuses leaves the running Until as it was.
+  add_test(NAME cli15_refused COMMAND gomo_cli_tests "-tc=cli15_refused*")
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

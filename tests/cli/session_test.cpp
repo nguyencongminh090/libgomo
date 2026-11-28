@@ -44,6 +44,8 @@ using gomo::SearchEvent;
 using gomo::SearchRequest;
 using gomo::UnparsedEvent;
 using gomo::cli::EngineEvent;
+using gomo::cli::EngineFactory;
+using gomo::cli::EngineLink;
 using gomo::cli::EngineStack;
 using gomo::cli::EngineStackOptions;
 using gomo::cli::EventQueue;
@@ -87,12 +89,13 @@ struct Rig {
     std::unique_ptr<Session> session;
 
     explicit Rig(Lines args, std::chrono::milliseconds grace = 300ms,
-                 std::optional<std::chrono::milliseconds> turnTime = 5000ms) {
+                 std::optional<std::chrono::milliseconds> turnTime = 5000ms)
+        : Rig(gomocupFactory(fakeOptions(std::move(args), grace)), turnTime) {}
+    explicit Rig(EngineFactory factory, std::optional<std::chrono::milliseconds> turnTime) {
         auto game = Game::create();
         REQUIRE(game);
         game->setLimits(Limits{.turnTime = turnTime});
-        session = std::make_unique<Session>(std::move(*game), queue,
-                                            gomocupFactory(fakeOptions(std::move(args), grace)));
+        session = std::make_unique<Session>(std::move(*game), queue, std::move(factory));
         REQUIRE(session->start());
     }
     ~Rig() { session.reset(); }  // closes the engine before the queue goes
@@ -169,6 +172,52 @@ struct Rig {
 
 bool contains(const Lines& lines, std::string_view text) {
     return std::ranges::find(lines, text) != lines.end();
+}
+
+// CLI-15: refuses every forced command with Busy, as GomocupEngine does while another force is
+// queued (that window is too short to hit on purpose); everything else reaches the real stack.
+class RefusingCommands final : public gomo::CommandPort {
+  public:
+    explicit RefusingCommands(gomo::CommandPort& inner) : inner_(inner) {}
+    std::expected<void, gomo::EngineError> execute(const Command& command, gomo::EventSink& sink,
+                                                   gomo::CommandOptions options) override {
+        if (options.force) return std::unexpected(gomo::EngineError::Busy);
+        return inner_.execute(command, sink, options);
+    }
+    [[nodiscard]] bool canExecute(const Command& command) const override {
+        return inner_.canExecute(command);
+    }
+
+  private:
+    gomo::CommandPort& inner_;
+};
+
+class RefusingLink final : public EngineLink {
+  public:
+    explicit RefusingLink(std::unique_ptr<EngineLink> inner)
+        : inner_(std::move(inner)), commands_(inner_->commands()) {}
+    gomo::EnginePort&                                engine() override { return inner_->engine(); }
+    gomo::CommandPort&                               commands() override { return commands_; }
+    [[nodiscard]] const gomo::cli::ProtocolCommands& protocol() const override {
+        return inner_->protocol();
+    }
+    RequestSink& newSink(std::uint64_t requestId) override { return inner_->newSink(requestId); }
+    [[nodiscard]] bool isNoAnswer(const SearchEvent& event) const override {
+        return inner_->isNoAnswer(event);
+    }
+
+  private:
+    std::unique_ptr<EngineLink> inner_;
+    RefusingCommands            commands_;
+};
+
+EngineFactory refusingForce(EngineFactory inner) {
+    return [inner = std::move(inner)](EventQueue& queue, gomo::cli::Generation generation)
+               -> std::expected<std::unique_ptr<EngineLink>, std::string> {
+        auto link = inner(queue, generation);
+        if (!link) return std::unexpected(std::move(link.error()));
+        return std::make_unique<RefusingLink>(std::move(*link));
+    };
 }
 
 }  // namespace
@@ -535,4 +584,24 @@ TEST_CASE("cli05_sink: the Until wrapper marks its end event; after cancel only 
     CHECK(std::get<EngineEvent>(items[1]).last);
     CHECK(std::get<EngineEvent>(items[2]).last);
     CHECK(std::get<EngineEvent>(items[2]).requestId == 9);
+}
+
+TEST_CASE("cli15_refused: a refused force leaves the running Until uncancelled; its ERROR still "
+          "ends it without a second stop") {
+    Rig r(refusingForce(gomocupFactory(fakeOptions({}))), 5000ms);
+    REQUIRE(r.act("cmd INFO foo 1 --until NEVER"));
+    CHECK(r.in<SessionState::Busy>());
+    const auto refused = r.act("cmd ABOUT --until about --force");
+    REQUIRE_FALSE(refused);
+    CHECK(refused.error().text == "engine is busy");
+    CHECK(r.in<SessionState::Busy>());
+    // An empty YXANALZ list makes the fake answer `ERROR No valid analyze move`, like Rapfi.
+    REQUIRE(r.act("raw YXANALZ"));
+    REQUIRE(r.act("raw DONE"));
+    REQUIRE(r.waitState<SessionState::Idle>(3s));
+    CHECK(r.session->lastError() == "ERROR No valid analyze move");
+    // The refused force wrote nothing: no YXSTOP and no nudge.
+    const Lines sent = r.lines(LineDirection::Sent);
+    CHECK_FALSE(contains(sent, "YXSTOP"));
+    CHECK_FALSE(contains(sent, "ABOUT"));
 }
