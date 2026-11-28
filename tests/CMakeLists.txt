@@ -215,7 +215,7 @@ if(TARGET gomo_cli_core)
                                 cli/game_test.cpp cli/view_models_test.cpp
                                 cli/event_queue_test.cpp cli/raw_log_transport_test.cpp
                                 cli/session_test.cpp cli/ui_state_test.cpp cli/tui_test.cpp
-                                cli/console_test.cpp)
+                                cli/console_test.cpp cli/analysis_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -249,6 +249,12 @@ if(TARGET gomo_cli_core)
   foreach(group console filter pause bound multiline history complete parse route status about
                 save layout)
     add_test(NAME cli07_${group} COMMAND gomo_cli_tests "-tc=cli07_${group}*")
+  endforeach()
+  # CLI-08: analysis report and view (core), YXANALZ completion against the fake engine, the
+  # analysis panel and its keys.
+  foreach(group parse report nps score select yxanalz analyze offboard entries novalid unsupported
+                stop force preview panel keys)
+    add_test(NAME cli08_${group} COMMAND gomo_cli_tests "-tc=cli08_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

@@ -122,8 +122,9 @@ std::string keyHints(Panel focus, bool commandLine) {
     case Panel::Board: panel = "arrows/hjkl move, Enter play, p best"; break;
     case Panel::MoveList: panel = "Up/Down select, Enter jump"; break;
     case Panel::Console: panel = "1-8 filter, Space pause, Up/Down/PgUp/PgDn scroll"; break;
+    case Panel::Analysis: panel = "Up/Down select a line, the board previews it"; break;
     }
-    return ": command, Tab focus, " + panel + ", u/r undo/redo, g go, s stop, q quit";
+    return ": command, Tab focus, " + panel + ", a analysis, u/r undo/redo, g go, s stop, q quit";
 }
 
 StatusView makeStatusView(const Session& session, std::string_view message, std::string_view notice,
@@ -145,6 +146,90 @@ StatusView makeStatusView(const Session& session, std::string_view message, std:
     }
     view.notice = std::string{notice};
     view.hints  = keyHints(focus, commandLine);
+    return view;
+}
+
+namespace {
+
+// Letter form on the board; an engine line may name a cell off it (x,y then).
+std::string cellText(Coord c, const Game& game) {
+    const BoardSize size = game.size();
+    const bool      on   = c.x >= 0 && c.y >= 0 && c.x < size.width && c.y < size.height;
+    return on ? formatLetter(c, size.height) : formatXy(c);
+}
+
+std::string lineText(const std::vector<Coord>& line, const Game& game) {
+    std::string out;
+    for (Coord c : line) out += (out.empty() ? "" : " ") + cellText(c, game);
+    return out;
+}
+
+std::string percent(const std::optional<double>& rate) {
+    return rate ? std::format("{:.1f}%", *rate * 100.0) : "-";
+}
+
+}  // namespace
+
+std::string formatScore(const Score& score) {
+    switch (score.kind) {
+    case Score::Kind::Eval:
+        return score.value > 0 ? std::format("+{}", score.value) : std::to_string(score.value);
+    case Score::Kind::MateIn: return std::format("+M{}", score.value);
+    case Score::Kind::MatedIn: return std::format("-M{}", score.value);
+    }
+    return "?";
+}
+
+std::string formatCount(std::int64_t count) {
+    if (count < 10'000 && count > -10'000) return std::to_string(count);
+    const double value = static_cast<double>(count);
+    const double size  = value < 0 ? -value : value;
+    // Three significant digits, as Rapfi prints its own counts.
+    const auto scaled = [](double v) {
+        if (v < 0 ? -v < 10 : v < 10) return std::format("{:.2f}", v);
+        if (v < 0 ? -v < 100 : v < 100) return std::format("{:.1f}", v);
+        return std::format("{:.0f}", v);
+    };
+    if (size < 1e6) return scaled(value / 1e3) + "K";
+    if (size < 1e9) return scaled(value / 1e6) + "M";
+    return scaled(value / 1e9) + "G";
+}
+
+AnalysisView makeAnalysisView(const Session& session, std::optional<std::size_t> selected) {
+    const AnalysisReport& report = session.analysis();
+    const Game&           game   = session.game();
+    AnalysisView          view;
+    view.depth = report.depth() ? std::to_string(*report.depth()) : "-";
+    view.nodes = report.nodes() ? formatCount(*report.nodes()) : "-";
+    view.nps   = report.nps() ? formatCount(*report.nps()) : "-";
+    view.time =
+        report.elapsed()
+            ? std::format("{:.2f}s", static_cast<double>(report.elapsed()->count()) / 1000.0)
+            : "-";
+    view.score    = report.score() ? formatScore(*report.score()) : "-";
+    view.bestLine = lineText(report.bestLine(), game);
+    for (const Candidate& row : report.candidates()) {
+        view.rows.push_back(AnalysisRow{
+            .rank     = row.rank ? std::to_string(*row.rank) : "-",
+            .move     = row.move ? cellText(*row.move, game) : "-",
+            .score    = row.score ? formatScore(*row.score) : "-",
+            .visits   = row.visits ? formatCount(*row.visits) : "-",
+            .winrate  = percent(row.winrate),
+            .drawrate = percent(row.drawrate),
+            .pv       = lineText(row.principalVariation, game),
+            .line     = row.principalVariation,
+        });
+    }
+    view.selected      = stepRow(selected, 0, view.rows.size());
+    const bool current = session.analysisCurrent();
+    if (current && view.selected) view.preview = view.rows[*view.selected].line;
+    switch (session.analysisEnd()) {
+    case AnalysisEnd::NoValidMove: view.status = "no valid analyze move"; break;
+    case AnalysisEnd::Unsupported: view.status = "YXANALZ unsupported"; break;
+    case AnalysisEnd::None:
+        if (!current && !report.empty()) view.status = "report of another position";
+        break;
+    }
     return view;
 }
 

@@ -20,14 +20,17 @@ namespace gomo::cli {
 enum class Panel {
     Board,     ///< F1: cursor keys move the cursor, Enter plays.
     MoveList,  ///< F4: Up/Down select a ply, Enter jumps to it.
-    Console    ///< F3: filter toggles, pause, scroll back.
+    Console,   ///< F3: filter toggles, pause, scroll back.
+    Analysis   ///< F2: Up/Down select a multi-PV row, whose PV the board previews.
 };
 
 /// Tab order of the panels CLI-06 builds. Later panels (console, analysis) extend the order the
 /// shell passes to nextPanel().
 inline constexpr Panel kPanelOrder[] = {Panel::Board, Panel::MoveList};
 
-/// Tab order of the shell since CLI-07: the console joins after the move list.
+/// Tab order of the shell since CLI-07: the console joins after the move list. Analysis (CLI-08)
+/// is focused with the `a` key instead, because the CLI-07 shell tests pin this cycle; Tab from
+/// it goes to the first panel here (nextPanel).
 inline constexpr Panel kShellPanelOrder[] = {Panel::Board, Panel::MoveList, Panel::Console};
 
 /// Returns the panel `step` places after `current` in `order`, wrapping at both ends (Tab is +1,
@@ -59,6 +62,13 @@ class BoardCursor {
 /// Returns the move list selection after moving it by `delta`, clamped to 0..`plies` (0 is the
 /// empty board, `plies` the end of the record).
 [[nodiscard]] int stepSelection(int selected, int delta, int plies) noexcept;
+
+/// Returns the analysis table selection after moving it by `delta` over `rows` rows: empty when
+/// there are no rows; with no selection a step down picks the first row and a step up the last;
+/// otherwise clamped to 0..rows-1. `delta` 0 keeps the selection (none stays none), clamped onto
+/// a table that shrank.
+[[nodiscard]] std::optional<std::size_t> stepRow(std::optional<std::size_t> selected, int delta,
+                                                 std::size_t rows) noexcept;
 
 /// The command line's text, history and completion (F5). It never sends anything: submit()
 /// only parses, and the shell dispatches the Action. Editing happens at the end of the text.

@@ -4,7 +4,9 @@
 #include <charconv>
 #include <cmath>
 #include <cstddef>
+#include <iterator>
 #include <map>
+#include <string_view>
 #include <system_error>
 #include <type_traits>
 #include <utility>
@@ -146,6 +148,13 @@ template <typename T> void toggle(std::vector<T>& items, const T& item) {
     } else {
         items.push_back(item);
     }
+}
+
+// Command words a game script never holds (owner answer 2026-11-28), whatever their arguments.
+bool isEngineOrAppCommand(std::string_view word) noexcept {
+    constexpr std::string_view kWords[] = {"go",     "analyze", "stop", "cmd", "raw",
+                                           "engine", "save",    "load", "quit"};
+    return std::ranges::find(kWords, word) != std::end(kWords);
 }
 
 template <typename... F> struct Overloaded : F... {
@@ -390,7 +399,15 @@ std::expected<void, LoadError> Game::load(std::string_view script) {
         if (line.ends_with('\r')) line.remove_suffix(1);
         const auto first = line.find_first_not_of(" \t");
         if (first == std::string_view::npos || line[first] == '#') continue;
-        auto action = parseCommand(line);
+        auto       action  = parseCommand(line);
+        const auto headEnd = line.find_first_of(" \t", first);
+        const auto head    = line.substr(first, headEnd - first);
+        // An engine or app command is refused as such even when its arguments do not parse
+        // (bare `analyze` has been a parse error since CLI-08).
+        if (!action && isEngineOrAppCommand(head)) {
+            return std::unexpected(LoadError{lineNumber, "'" + std::string(head) +
+                                                             "' is not allowed in a game script"});
+        }
         if (!action) {
             return std::unexpected(LoadError{lineNumber, "column " +
                                                              std::to_string(action.error().column) +

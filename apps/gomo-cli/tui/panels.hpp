@@ -47,6 +47,15 @@ namespace gomo::cli::tui {
 /// `N below` while the view is frozen or scrolled back.
 [[nodiscard]] ftxui::Element renderConsolePanel(const ConsoleView& view, bool focused);
 
+/// Draws the analysis panel body (F2): a summary row (`depth`, `nodes`, `nps`, `time`, `score`),
+/// the best line, the status in yellow when set, then the multi-PV table (`#`, move, score,
+/// visits, win, draw, PV). `>` marks the selected row (inverted when focused) and keeps it in
+/// view; long lines are cut at the panel edge.
+[[nodiscard]] ftxui::Element renderAnalysis(const AnalysisView& view, bool focused);
+
+/// The analysis panel: the body in a frame titled `Analysis`.
+[[nodiscard]] ftxui::Element renderAnalysisPanel(const AnalysisView& view, bool focused);
+
 /// Draws the command line (F5) while it is active: `:` and the text with a cursor block, then a
 /// row with a caret under the column of `error` and its text, or the completion candidates.
 [[nodiscard]] ftxui::Element renderCommandLine(const std::string&               text,

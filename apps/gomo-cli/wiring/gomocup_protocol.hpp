@@ -33,15 +33,22 @@ namespace gomo::cli {
 /// parseAboutLine, then parseGomocupLine.
 [[nodiscard]] parse::LineParser gomocupLineParser(parse::LineParser extra = {});
 
-/// Gomocup commands for the session. YXANALZ is V2 Rapfi only (AUD-08); V3 answers ERROR.
+/// Gomocup commands for the session. YXANALZ is V2 Rapfi only (AUD-08); V3 answers
+/// `ERROR Unknown command: YXANALZ`.
 class GomocupProtocol final : public ProtocolCommands {
   public:
     /// Sets up the position with YXBOARD (which does not search), then `YXANALZ`, one `x,y`
-    /// line per candidate and DONE, as an Until ending on a terminal event or an ERROR reply
-    /// (V2 with no valid move answers only `ERROR No valid analyze move`). The limit INFO lines
-    /// bound the engine's own time: a command gets no deadline from DeadlineEngine.
+    /// line per candidate and DONE, as an Until ending on a terminal event or on a reply
+    /// analysisEnd() classifies. V2's per-entry `ERROR ... ignored.` and `ERROR Coord is not valid
+    /// or empty.` lines do not end it: the search on the remaining cells follows. The limit INFO
+    /// lines bound the engine's own time: a command gets no deadline from DeadlineEngine.
     [[nodiscard]] std::expected<Command, EngineError> analyze(
         const SearchRequest& request, std::span<const Coord> candidates) const override;
+    /// NoValidMove for `ERROR No valid analyze move` (V2: nothing survived, no search), Unsupported
+    /// for `ERROR Unknown command: YXANALZ` (V3). Only the YXANALZ token counts: V2 answers a
+    /// setup line it does not know (INFO WALL) with `ERROR Unknown command: 7,7` and still
+    /// searches.
+    [[nodiscard]] AnalysisEnd analysisEnd(const SearchEvent& event) const override;
     /// `ABOUT` as an Until ending on its reply, a terminal event or an ERROR reply.
     [[nodiscard]] Command about() const override;
     /// Returns `ABOUT`: one reply line, answered by an idle engine (dropped while thinking).

@@ -2128,7 +2128,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli08_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli08_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-08-live",
@@ -2138,7 +2138,7 @@
         "ls docs/reports/gomo-cli-live-*.md"
       ],
       "checked_by": "ls docs/reports/gomo-cli-live-*.md",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-09-tests",

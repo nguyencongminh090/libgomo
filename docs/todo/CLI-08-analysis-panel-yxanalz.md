@@ -2,7 +2,7 @@
 id: CLI-08-analysis-panel-yxanalz
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-11-28
 supersedes: []
@@ -32,6 +32,27 @@ nps = nodes / elapsed, guard elapsed 0. YXANALZ on V2 may answer only ERROR: sho
 Features `CLI-08-*` in `docs/features.json` (`harness-track CLI-08`).
 
 ## Evidence
+2026-11-28. Implemented by an Opus subagent (resumed once after a rate limit); checks re-run and
+the predicate and test diffs read by the dispatcher. New core `analysis` (AnalysisReport, nps
+guarded for elapsed 0), AnalysisView, `Panel::Analysis`, `ProtocolCommands::analysisEnd`; fake
+engine modes `--analyze-check` and `--v3`. ctest `cli08_*` 16/16; full suite 199/199; tsan
+`^cli0[458]_` 37/37 with no report; checks green. Live run recorded in
+`docs/reports/gomo-cli-live-2026-11-28.md` (Rapfi V2 0.44.01 and V3 0.43.02).
+
+Owner-authorised test edits: `command_parser_test.cpp` bare `analyze` row -> `analyze h8 7,7`,
+plus a malformed row (bare `analyze` -> "missing coordinate"); `session_test.cpp` three
+`r.act("analyze")` -> `r.act("analyze h8")`. No other existing test changed.
+
+YXANALZ ends on a terminal event, exactly `ERROR No valid analyze move`, exactly
+`ERROR Unknown command: YXANALZ` (V3), or cancel + nudge; per-entry errors do not end it.
+
+Caveat on the live feature: Rapfi prints live depth/score/PV only after `YXSHOWINFO`, which the
+app does not send; the live run sent it by hand (`:raw YXSHOWINFO`). Open question to the owner.
+Other decisions: the Analysis panel is reached with `a` (not in the Tab cycle, which cli06/07
+tests pin), sits under the console, previews a row's PV only while focused; `shownPv()` skips
+reports with only lower-ranked candidates (no flicker); `Game::load` rejects engine/app words
+even when their arguments do not parse; off-board cells are refused locally, occupied cells are
+sent for the engine to report.
 
 ## Links
 `features/gomo-cli/planning.md`, `docs/adr/ADR-03-cli-tui-library.md`

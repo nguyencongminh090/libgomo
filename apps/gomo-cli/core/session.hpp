@@ -17,6 +17,7 @@
 #include <variant>
 #include <vector>
 
+#include "core/analysis.hpp"
 #include "core/command_parser.hpp"
 #include "core/event_queue.hpp"
 #include "core/game.hpp"
@@ -97,12 +98,9 @@ enum class Handled {
 /// "engine closed (end of output), exit status 3: engine restart".
 [[nodiscard]] std::string describe(const SessionState::Closed& closed);
 
-/// Returns the moves `analyze` asks about: every empty, unblocked cell in row-major order.
+/// Returns every empty, unblocked cell in row-major order. `analyze` no longer sends this list:
+/// since CLI-08 it analyses exactly the cells typed (owner decision 2026-11-28).
 [[nodiscard]] std::vector<Coord> analysisCandidates(const Position& position);
-
-/// Returns the best line of `info`: its own principal variation, else the PV of the rank-1
-/// candidate (the first candidate when none is ranked); empty when the report has none.
-[[nodiscard]] std::vector<Coord> principalVariation(const InfoEvent& info);
 
 /// Owns the game and the engine stack, runs one request at a time and follows each to its end.
 /// Not thread-safe: UI thread only (see the rule at the top of this file).
@@ -128,11 +126,12 @@ class Session {
 
     /// Carries out one action. Board actions change the game (also while the engine runs).
     /// `go` and `analyze` need Idle or NoAnswer (`analyze` over a search forces: YXSTOP, then the
-    /// analysis after the move). `stop` ends a search with YXSTOP and an Until with its cancel flag
-    /// plus the nudge line. `cmd` without `--until` needs no reply; with `--force` it is queued
-    /// over the running work. Errors: Busy and Unsupported from the library (shown, never
-    /// retried), a closed engine, `play best` without a best move for this position, the game's
-    /// own errors.
+    /// analysis after the move). `analyze` sends exactly its cells; one off the board refuses it
+    /// with nothing sent, while occupied or blocked cells go to the engine, which rejects them.
+    /// `stop` ends a search with YXSTOP and an Until with its cancel flag plus the nudge line.
+    /// `cmd` without `--until` needs no reply; with `--force` it is queued over the running work.
+    /// Errors: Busy and Unsupported from the library (shown, never retried), a closed engine, `play
+    /// best` without a best move for this position, the game's own errors.
     [[nodiscard]] std::expected<Handled, SessionError> handle(const Action& action);
 
     /// Drains the queue, moves the state for every engine event and close of this generation,
@@ -163,12 +162,22 @@ class Session {
 
     /// The last search's best move, if it was searched on the current position.
     [[nodiscard]] std::optional<Coord> bestMove() const;
-    /// The last non-empty best line (principalVariation()) of the current or last request's
-    /// reports, if that request was sent for the current position; empty otherwise, so a stale
-    /// line is never drawn. Kept after a report without a PV (Rapfi's closing summary line).
+    /// The best line of the current or last request's reports (AnalysisReport::bestLine(): a
+    /// line of only lower-ranked PVs does not replace it), if that request was sent for the current
+    /// position; empty otherwise, so a stale line is never drawn. Kept after a report without a PV
+    /// (Rapfi's closing summary line).
     [[nodiscard]] std::vector<Coord> shownPv() const;
     /// The last progress report of the current or last request.
     [[nodiscard]] const std::optional<InfoEvent>& lastInfo() const noexcept { return info_; }
+    /// The merged progress reports (F2 summary and multi-PV table) of the current or last
+    /// request; cleared when a request starts. Check analysisCurrent() before drawing its lines.
+    [[nodiscard]] const AnalysisReport& analysis() const noexcept { return analysis_; }
+    /// True when the current or last request was sent for the current position, so the report's
+    /// lines may be drawn on the board.
+    [[nodiscard]] bool analysisCurrent() const;
+    /// Why the last analysis ended without a search result (NoValidMove or Unsupported); None
+    /// otherwise, and again when a new request starts.
+    [[nodiscard]] AnalysisEnd analysisEnd() const noexcept { return analysisEnd_; }
     /// The last search's terminal event (best move, swap, pass, resign or error).
     [[nodiscard]] const std::optional<SearchEvent>& lastResult() const noexcept { return result_; }
     /// The last error: an engine ERROR reply, an ErrorEvent, a refused call or a failed start.
@@ -187,7 +196,9 @@ class Session {
 
     std::expected<Handled, SessionError> boardAction(const Action& action);
     std::expected<Handled, SessionError> go(const Go& go);
-    std::expected<Handled, SessionError> analyze();
+    std::expected<Handled, SessionError> analyze(const Analyze& analyze);
+    // Clears the reports of the previous request (info_, analysis_, analysisEnd_).
+    void                                 resetReports();
     std::expected<Handled, SessionError> command(const Cmd& cmd);
     std::expected<Handled, SessionError> stop();
     std::expected<Handled, SessionError> raw(const Raw& raw);
@@ -214,7 +225,8 @@ class Session {
     std::optional<Position>     requested_;  // position of the last go/analyze/Until request
     std::optional<Coord>        best_;
     std::optional<InfoEvent>    info_;
-    std::vector<Coord>          pv_;  // last non-empty principalVariation() of info_'s request
+    AnalysisReport              analysis_;
+    AnalysisEnd                 analysisEnd_{AnalysisEnd::None};
     std::optional<SearchEvent>  result_;
     std::optional<std::string>  error_;
     std::string                 engineName_;

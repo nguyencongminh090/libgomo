@@ -5,6 +5,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -135,6 +136,48 @@ struct StatusView {
 /// `notice` is the shell's last success message.
 [[nodiscard]] StatusView makeStatusView(const Session& session, std::string_view message,
                                         std::string_view notice, Panel focus, bool commandLine);
+
+/// One row of the multi-PV table (F2), ready to draw; `-` stands for a value the engine did not
+/// send.
+struct AnalysisRow {
+    std::string        rank{};      ///< `1`, `2`, ...
+    std::string        move{};      ///< Letter form, e.g. `h8`.
+    std::string        score{};     ///< formatScore().
+    std::string        visits{};    ///< formatCount().
+    std::string        winrate{};   ///< Percent with one decimal, e.g. `52.3%`.
+    std::string        drawrate{};  ///< Percent with one decimal.
+    std::string        pv{};        ///< The line in letter form, moves separated by spaces.
+    std::vector<Coord> line{};      ///< The line itself, for the board preview.
+};
+
+/// The analysis panel's content (F2): the merged reports of the current or last request.
+struct AnalysisView {
+    std::string depth{};                ///< Plies, `-` when unknown.
+    std::string nodes{};                ///< formatCount(), `-` when unknown.
+    std::string nps{};                  ///< Nodes per second (formatCount()), `-` when unknown.
+    std::string time{};                 ///< Elapsed, e.g. `1.25s`, `-` when unknown.
+    std::string score{};                ///< formatScore() of the best line, `-` when unknown.
+    std::string bestLine{};             ///< The best line in letter form; empty when none.
+    std::string status{};               ///< Why the analysis ended without a result, or that the
+                                        ///< report belongs to another position; empty if neither.
+    std::vector<AnalysisRow>   rows{};  ///< The multi-PV table, rank order.
+    std::optional<std::size_t> selected{};  ///< The selected row, clamped; empty when none.
+    /// The selected row's line when it may be drawn (the report is for the current position);
+    /// empty otherwise.
+    std::vector<Coord> preview{};
+};
+
+/// Returns a score as the table shows it: an Eval with its sign (`+34`, `-12`, `0`), MateIn as
+/// `+M5` and MatedIn as `-M5` (moves, from the side to move's point of view).
+[[nodiscard]] std::string formatScore(const Score& score);
+
+/// Returns a count with an SI suffix past four digits: `950`, `9999`, `12.3K`, `4.56M`, `1.20G`.
+[[nodiscard]] std::string formatCount(std::int64_t count);
+
+/// Builds the analysis panel from the session's analysis() with row `selected` (clamped onto
+/// the table, empty for none). The preview is set only while analysisCurrent().
+[[nodiscard]] AnalysisView makeAnalysisView(const Session&             session,
+                                            std::optional<std::size_t> selected);
 
 /// Builds the board view of the position at the game's cursor.
 [[nodiscard]] BoardView makeBoardView(const Game& game);

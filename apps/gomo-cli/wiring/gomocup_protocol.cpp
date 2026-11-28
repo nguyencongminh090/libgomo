@@ -1,6 +1,7 @@
 #include "wiring/gomocup_protocol.hpp"
 
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -115,9 +116,21 @@ std::expected<Command, EngineError> GomocupProtocol::analyze(
     lines->emplace_back("YXANALZ");
     Command command{.lines = std::move(*lines), .terminator = "DONE"};
     for (Coord c : candidates) command.block.emplace_back(c);
-    command.completion =
-        Command::Until{[this](const SearchEvent& e) { return isTerminal(e) || isErrorReply(e); }};
+    command.completion = Command::Until{[this](const SearchEvent& e) {
+        return isTerminal(e) || analysisEnd(e) != AnalysisEnd::None;
+    }};
     return command;
+}
+
+AnalysisEnd GomocupProtocol::analysisEnd(const SearchEvent& event) const {
+    if (!isErrorReply(event)) return AnalysisEnd::None;
+    // The reply carries the whole ERROR line (GomocupEngine); a trailing blank is tolerated.
+    std::string_view text = std::get<MessageEvent>(event).text;
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) text.remove_suffix(1);
+    // AUD-08 YXANALZ: Rapfi V2 analyzeMoves, V3 runProtocol's unknown-command branch.
+    if (text == "ERROR No valid analyze move") return AnalysisEnd::NoValidMove;
+    if (text == "ERROR Unknown command: YXANALZ") return AnalysisEnd::Unsupported;
+    return AnalysisEnd::None;
 }
 
 Command GomocupProtocol::about() const {

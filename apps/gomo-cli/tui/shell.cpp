@@ -20,6 +20,9 @@ namespace {
 // Width of the move list panel: `> 225 O aa30 undone` plus the frame and scroll indicator.
 constexpr int kMoveListWidth = 24;
 
+// Height of the analysis panel: summary, best line, status, header and ten multi-PV rows.
+constexpr int kAnalysisHeight = 16;
+
 // Console rows handed to the panel per frame; more than any terminal shows, few enough to draw.
 constexpr std::size_t kConsoleRows = 500;
 
@@ -54,6 +57,10 @@ bool Shell::onEvent(const Event& event) {
         if (quit_) quit_();
         return true;
     }
+    if (event == Event::Character('a')) {
+        focus_ = Panel::Analysis;
+        return true;
+    }
     if (event == Event::Tab || event == Event::TabReverse) {
         focus_ = nextPanel(focus_, event == Event::Tab ? 1 : -1, kShellPanelOrder);
         return true;
@@ -72,6 +79,7 @@ bool Shell::onEvent(const Event& event) {
     case Panel::Board: return onBoardKey(event);
     case Panel::MoveList: return onMoveListKey(event);
     case Panel::Console: return onConsoleKey(event);
+    case Panel::Analysis: return onAnalysisKey(event);
     }
     return false;
 }
@@ -190,6 +198,24 @@ bool Shell::onConsoleKey(const Event& event) {
     return true;
 }
 
+bool Shell::onAnalysisKey(const Event& event) {
+    const std::size_t rows = session_.analysis().candidates().size();
+    int               step = 0;
+    if (event == Event::ArrowUp || event == Event::Character('k')) step = -1;
+    if (event == Event::ArrowDown || event == Event::Character('j')) step = 1;
+    if (event == Event::Home) {
+        analysisRow_ = rows == 0 ? std::nullopt : std::optional<std::size_t>{0};
+        return true;
+    }
+    if (event == Event::End) {
+        analysisRow_ = stepRow(std::nullopt, -1, rows);
+        return true;
+    }
+    if (step == 0) return false;
+    analysisRow_ = stepRow(analysisRow_, step, rows);
+    return true;
+}
+
 void Shell::dispatch(const Action& action) {
     notice_.clear();
     auto handled = session_.handle(action);
@@ -248,15 +274,24 @@ Element Shell::render() {
     const int plies = static_cast<int>(game.record().size());
     selected_       = stepSelection(selected_, 0, plies);
 
-    const BoardOverlay overlay{
-        .cursor = cursor_.coord(), .bestMove = session_.bestMove(), .pv = session_.shownPv()};
+    const AnalysisView analysis = makeAnalysisView(session_, analysisRow_);
+    // F2: while the analysis panel has the focus, the selected row's line replaces the best one.
+    const bool         preview = focus_ == Panel::Analysis && !analysis.preview.empty();
+    const BoardOverlay overlay{.cursor   = cursor_.coord(),
+                               .bestMove = session_.bestMove(),
+                               .pv       = preview ? analysis.preview : session_.shownPv()};
     Element board = renderBoardPanel(makeBoardView(game, overlay), focus_ == Panel::Board);
     Element moves =
         renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
         size(WIDTH, EQUAL, kMoveListWidth);
     Element console = renderConsolePanel(console_.makeView(kConsoleRows), focus_ == Panel::Console);
 
-    Elements rows{hbox({std::move(board), std::move(moves) | yflex, std::move(console) | flex}) |
+    // The analysis panel goes under the console: CLI-07 keeps the console at the top right.
+    Element side =
+        vbox({std::move(console) | flex, renderAnalysisPanel(analysis, focus_ == Panel::Analysis) |
+                                             size(HEIGHT, LESS_THAN, kAnalysisHeight)});
+
+    Elements rows{hbox({std::move(board), std::move(moves) | yflex, std::move(side) | flex}) |
                   flex};
     if (commandActive_) {
         rows.push_back(renderCommandLine(commandLine_.text(), commandLine_.error(),

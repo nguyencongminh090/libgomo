@@ -64,6 +64,17 @@ std::expected<int, ParseError> boardSide(const Token& token) {
     return static_cast<int>(*value);
 }
 
+Result parseAnalyze(Args args, int end) {
+    if (args.empty()) return fail(end, "missing coordinate (analyze h8 [i9 ...])");
+    Analyze analyze;
+    for (const Token& token : args) {
+        auto at = coordAt(token);
+        if (!at) return std::unexpected(at.error());
+        analyze.cells.push_back(*at);
+    }
+    return analyze;
+}
+
 Result parsePlay(Args args, int end) {
     if (auto e = arity(args, 1, 1, end, "coordinate (h8, x,y or best)")) return std::unexpected(*e);
     if (is(args[0], "best")) return PlayBest{};
@@ -261,7 +272,7 @@ Result parseTokens(Args tokens, int end) {
     if (name == "redo") return bare(Redo{});
     if (name == "new") return parseNew(args, end);
     if (name == "go") return parseGo(args);
-    if (name == "analyze") return bare(Analyze{});
+    if (name == "analyze") return parseAnalyze(args, end);
     if (name == "stop") return bare(Stop{});
     if (name == "rule") return parseRule(args, end);
     if (name == "layout") return parseLayout(args, end);

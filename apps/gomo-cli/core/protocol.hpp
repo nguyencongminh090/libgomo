@@ -26,17 +26,28 @@
 
 namespace gomo::cli {
 
+/// How an engine reply ends an analysis command without a search result.
+enum class AnalysisEnd {
+    None,         ///< The reply does not end the analysis (a per-entry error, a progress line).
+    NoValidMove,  ///< The engine rejected every listed cell and starts no search.
+    Unsupported   ///< The engine has no analysis command.
+};
+
 /// Protocol-specific commands and reply shapes, so the session never spells a protocol line.
 class ProtocolCommands {
   public:
     virtual ~ProtocolCommands() = default;
 
     /// Builds the analysis command for `request` restricted to `candidates`, as an Until command
-    /// whose predicate ends it on a terminal event or an error reply (see isErrorReply). The
-    /// position is set up without starting a search. Errors: Unsupported when the protocol has
-    /// no analysis command or cannot express the request.
+    /// whose predicate ends it on a terminal event or on a reply analysisEnd() classifies; other
+    /// error replies (one rejected cell) do not end it. The position is set up without starting
+    /// a search. Errors: Unsupported when the protocol cannot express the request.
     [[nodiscard]] virtual std::expected<Command, EngineError> analyze(
         const SearchRequest& request, std::span<const Coord> candidates) const = 0;
+
+    /// Classifies `event` for a running analysis: None unless it ends the analysis without a
+    /// result. Pure and stateless, so it may run in an Until predicate on the reader thread.
+    [[nodiscard]] virtual AnalysisEnd analysisEnd(const SearchEvent& event) const = 0;
 
     /// Builds the engine identification command (Until; ends on its reply or an error reply).
     [[nodiscard]] virtual Command about() const = 0;

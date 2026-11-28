@@ -229,7 +229,7 @@ TEST_CASE("cli05_stop: stop ends an unlimited search with its move") {
 TEST_CASE("cli05_force: analyze over a search waits for its move, then analyzes") {
     Rig r({"--think"});
     REQUIRE(r.act("go time=0"));
-    REQUIRE(r.act("analyze"));
+    REQUIRE(r.act("analyze h8"));
     CHECK(r.in<SessionState::Stopping>());
     CHECK(r.session->pendingId().has_value());
     REQUIRE(r.waitState<SessionState::Analyzing>());
@@ -304,7 +304,7 @@ TEST_CASE("cli05_error: an ERROR line during a search is shown and does not end 
 
 TEST_CASE("cli05_error: an analysis answered only by ERROR ends at the ERROR") {
     Rig r({"--analyze-error"});
-    REQUIRE(r.act("analyze"));
+    REQUIRE(r.act("analyze h8"));
     CHECK(r.in<SessionState::Analyzing>());
     REQUIRE(r.waitState<SessionState::Idle>());
     CHECK(r.session->lastError() == "ERROR No valid analyze move");
@@ -372,7 +372,7 @@ TEST_CASE("cli05_timeout: a silent engine times out into NoAnswer and stays busy
 TEST_CASE("cli05_timeout: a command forced over a search that times out is never sent") {
     Rig r({"--silent"}, 100ms);
     REQUIRE(r.act("go time=100"));
-    REQUIRE(r.act("analyze"));
+    REQUIRE(r.act("analyze h8"));
     CHECK(r.session->pendingId().has_value());
     REQUIRE(r.waitFor([&] { return r.sawError("engine did not answer; command not sent"); }));
     CHECK(r.in<SessionState::NoAnswer>());

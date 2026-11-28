@@ -29,6 +29,14 @@ bool matchesToken(const SearchEvent& event, const std::string& token) {
     return false;
 }
 
+// The coordinate as typed, for an error about a cell that may be off the board.
+std::string typedCoord(const CoordSpec& spec) {
+    if (spec.form == CoordSpec::Form::Letter) {
+        return columnLetters(spec.column) + std::to_string(spec.row);
+    }
+    return std::to_string(spec.column) + "," + std::to_string(spec.row);
+}
+
 // `name version` from the ABOUT reply's fields; a missing field is left out.
 std::string aboutName(const CustomEvent& about) {
     std::string name;
@@ -84,14 +92,6 @@ std::vector<Coord> analysisCandidates(const Position& position) {
     return cells;
 }
 
-std::vector<Coord> principalVariation(const InfoEvent& info) {
-    if (!info.principalVariation.empty()) return info.principalVariation;
-    if (info.candidates.empty()) return {};
-    const auto best = std::ranges::find(info.candidates, std::optional<int>{1}, &Candidate::rank);
-    return best != info.candidates.end() ? best->principalVariation
-                                         : info.candidates.front().principalVariation;
-}
-
 Session::Session(Game game, EventQueue& queue, EngineFactory factory)
     : game_(std::move(game)), queue_(queue), factory_(std::move(factory)) {}
 
@@ -122,8 +122,7 @@ std::expected<void, SessionError> Session::restart() {
     // The old engine's close text ("...: engine restart") no longer applies.
     error_.reset();
     state_ = SessionState::Idle{};
-    info_.reset();
-    pv_.clear();
+    resetReports();
     return {};
 }
 
@@ -166,7 +165,15 @@ std::optional<Coord> Session::bestMove() const {
 
 std::vector<Coord> Session::shownPv() const {
     if (!requested_ || *requested_ != game_.position()) return {};
-    return pv_;
+    return analysis_.bestLine();
+}
+
+bool Session::analysisCurrent() const { return requested_ && *requested_ == game_.position(); }
+
+void Session::resetReports() {
+    info_.reset();
+    analysis_.clear();
+    analysisEnd_ = AnalysisEnd::None;
 }
 
 std::expected<void, SessionError> Session::jumpTo(int ply) {
@@ -203,7 +210,7 @@ std::uint64_t Session::activeId() const noexcept {
 
 std::expected<Handled, SessionError> Session::handle(const Action& action) {
     if (const auto* go = std::get_if<Go>(&action)) return this->go(*go);
-    if (std::holds_alternative<Analyze>(action)) return analyze();
+    if (const auto* cells = std::get_if<Analyze>(&action)) return analyze(*cells);
     if (const auto* cmd = std::get_if<Cmd>(&action)) return command(*cmd);
     if (std::holds_alternative<Stop>(action)) return stop();
     if (const auto* line = std::get_if<Raw>(&action)) return raw(*line);
@@ -277,14 +284,23 @@ std::expected<Handled, SessionError> Session::go(const Go& go) {
     searched_  = game_.position();
     requested_ = game_.position();
     best_.reset();
-    info_.reset();
-    pv_.clear();
+    resetReports();
     result_.reset();
     return Handled::Done;
 }
 
-std::expected<Handled, SessionError> Session::analyze() {
+std::expected<Handled, SessionError> Session::analyze(const Analyze& analyze) {
     if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    // Off-board cells are refused here (nothing sent); occupied and blocked ones go to the
+    // engine, whose per-entry ERROR the user sees (AUD-08 YXANALZ).
+    std::vector<Coord> cells;
+    for (const CoordSpec& spec : analyze.cells) {
+        const Coord c = resolve(spec, game_.size().height);
+        if (c.x < 0 || c.y < 0 || c.x >= game_.size().width || c.y >= game_.size().height) {
+            return std::unexpected(refuse(typedCoord(spec) + " is off the board").error());
+        }
+        cells.push_back(c);
+    }
     const bool searching = std::holds_alternative<SessionState::Searching>(state_);
     if (!searching && !std::holds_alternative<SessionState::Idle>(state_) &&
         !std::holds_alternative<SessionState::NoAnswer>(state_)) {
@@ -292,8 +308,7 @@ std::expected<Handled, SessionError> Session::analyze() {
     }
     const ProtocolCommands& protocol = link_->protocol();
     const SearchRequest     request{game_.rules(), game_.position(), game_.limits()};
-    const auto              candidates = analysisCandidates(game_.position());
-    auto                    built      = protocol.analyze(request, candidates);
+    auto                    built = protocol.analyze(request, cells);
     if (!built) return std::unexpected(refuse(built.error()).error());
     auto* until = std::get_if<Command::Until>(&built->completion);
     if (!until) return std::unexpected(refuse(EngineError::Unsupported).error());
@@ -316,8 +331,7 @@ std::expected<Handled, SessionError> Session::analyze() {
         state_     = SessionState::Analyzing{id};
         untilSink_ = &sink;
         requested_ = game_.position();
-        info_.reset();
-        pv_.clear();
+        resetReports();
     }
     return Handled::Done;
 }
@@ -358,8 +372,7 @@ std::expected<Handled, SessionError> Session::command(const Cmd& cmd) {
         state_     = next;
         untilSink_ = &sink;
         requested_ = game_.position();
-        info_.reset();
-        pv_.clear();
+        resetReports();
     }
     return Handled::Done;
 }
@@ -448,8 +461,16 @@ void Session::onEngineEvent(const EngineEvent& item) {
     if (item.requestId == 0 || item.requestId != activeId()) return;
     if (const auto* info = std::get_if<InfoEvent>(&event)) {
         info_ = *info;
-        // Rapfi's closing summary line has no PV: keep the last line that had one.
-        if (auto line = principalVariation(*info); !line.empty()) pv_ = std::move(line);
+        // Also the shown best line: the report keeps the last one (AnalysisReport::bestLine).
+        analysis_.add(*info);
+    }
+    // An analysis ended by a reply instead of a search result: say why (no valid cell, or no
+    // YXANALZ at all) in the analysis panel. lastError() keeps the ERROR line of a rejected
+    // list and names the missing command plainly.
+    if (item.last && !isTerminal(event) && link_ &&
+        std::holds_alternative<SessionState::Analyzing>(state_)) {
+        analysisEnd_ = link_->protocol().analysisEnd(event);
+        if (analysisEnd_ == AnalysisEnd::Unsupported) error_ = "YXANALZ unsupported by the engine";
     }
     if (item.last || isTerminal(event)) endRequest(event, item.requestId == searchId_);
 }
@@ -473,8 +494,7 @@ void Session::endRequest(const SearchEvent& event, bool search) {
         untilSink_ = pending_->sink;
         requested_ = pending_->position;
         pending_.reset();
-        info_.reset();
-        pv_.clear();
+        resetReports();
         return;
     }
     state_ = SessionState::Idle{};

@@ -12,22 +12,23 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..07 and CLI-12 done. Core
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..08 and CLI-12 done. Core
 has `coord_notation`, `tokenizer`, `command_parser`, `cli_args`, `game`, `view_models`,
-`ui_state`, `console`, `event_queue`, `protocol`, `session`. Wiring has `raw_log_transport`,
-`gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` (panels, shell) + `main.cpp`: board,
-move list, console, command line and status run against Rapfi V2. Suite 183/183; tsan
-`cli04_*`, `cli05_*` green.
+`ui_state`, `console`, `analysis`, `event_queue`, `protocol`, `session`. Wiring has
+`raw_log_transport`, `gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` + `main.cpp`.
+Suite 199/199; tsan `cli04_*`, `cli05_*`, `cli08_*` green. Live report
+`docs/reports/gomo-cli-live-2026-11-28.md`.
 
 ## Next step
-CLI-08 is active and was being implemented by an Opus subagent when the session hit its usage
-limit: the working tree may hold its uncommitted, unverified changes. Check `git status`,
-re-run every CLI-08 `checked_by`, and finish or discard. CLI-13 (backlog) escapes engine text
-in the status bar. CLI-08: analysis panel and YXANALZ with the owner's analyze grammar (in its todo; update the
-bare-`analyze` rows of the cli02/cli05 tests). Then CLI-09, CLI-10. Separately: close CORE-08/09/10 once their acceptance edits are
+Owner answers the YXSHOWINFO question (see Uncertain). CLI-09: extension file (`--ext`), then
+CLI-10. CLI-13 (backlog) escapes engine text in the status bar. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
+- CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`; gomo-cli does not send it
+  (the live run sent it by hand). Sending it puts V3 into GUI mode, where unknown commands print
+  nothing, so `analyze` on V3 would hang until `stop`. Owner to choose: automatic, a flag, or
+  never. The Analysis panel is reached with `a`, not Tab.
 - CLI-02 decisions not in the planning (listed in its Evidence): Actions carry an unresolved
   `CoordSpec`; `Go::timeGiven`; `--rule` takes one quoted value in the `rule` grammar; `--grace`
   empty = DeadlineEngine default; new public module `core/tokenizer`.

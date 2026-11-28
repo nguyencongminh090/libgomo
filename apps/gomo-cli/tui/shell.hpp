@@ -2,13 +2,15 @@
 // Session. UI thread only; it holds UI state (focus, board cursor, move list selection, console
 // history, command line) and renders view-models built from the session on every frame.
 //
-// Extending (CLI-08): add the panel to core Panel and kShellPanelOrder, render it in render(), and
-// route its keys in onEvent(). Every game or engine change goes through dispatch() (an Action) or
-// a Session method, never through FTXUI state. File I/O of `save` and `load` lives here, so the
-// core stays free of it.
+// Extending: add the panel to core Panel (and kShellPanelOrder, or a focus key like `a` for the
+// CLI-08 analysis panel), render it in render(), and route its keys in onEvent(). Every game or
+// engine change goes through dispatch() (an Action) or a Session method, never through FTXUI state.
+// File I/O of `save` and `load` lives here, so the core stays free of it.
 #pragma once
 
+#include <cstddef>
 #include <functional>
+#include <optional>
 #include <string>
 
 #include <ftxui/component/event.hpp>
@@ -52,6 +54,8 @@ class Shell {
     [[nodiscard]] const std::string& message() const noexcept { return message_; }
     /// The last success notice (`saved <file>`, `loaded <file>`); empty when none.
     [[nodiscard]] const std::string& notice() const noexcept { return notice_; }
+    /// The selected analysis table row; empty when none. Clamped onto the table when drawn.
+    [[nodiscard]] std::optional<std::size_t> analysisRow() const noexcept { return analysisRow_; }
     /// The console history.
     [[nodiscard]] const ConsoleLog& console() const noexcept { return console_; }
     /// The command line.
@@ -62,21 +66,23 @@ class Shell {
     bool onBoardKey(const ftxui::Event& event);
     bool onMoveListKey(const ftxui::Event& event);
     bool onConsoleKey(const ftxui::Event& event);
+    bool onAnalysisKey(const ftxui::Event& event);
     // `save`, `load`, `quit`: the actions the session leaves to the shell.
     void runShellAction(const Action& action);
     // Moves the selection to the game's cursor after the game changed.
     void followGame();
 
-    Session&              session_;
-    std::function<void()> quit_;
-    Panel                 focus_{Panel::Board};
-    bool                  commandActive_{false};
-    BoardCursor           cursor_;
-    int                   selected_{0};
-    std::string           message_;
-    std::string           notice_;
-    ConsoleLog            console_;
-    CommandLine           commandLine_;
+    Session&                   session_;
+    std::function<void()>      quit_;
+    Panel                      focus_{Panel::Board};
+    bool                       commandActive_{false};
+    BoardCursor                cursor_;
+    int                        selected_{0};
+    std::optional<std::size_t> analysisRow_;
+    std::string                message_;
+    std::string                notice_;
+    ConsoleLog                 console_;
+    CommandLine                commandLine_;
 };
 
 }  // namespace gomo::cli::tui

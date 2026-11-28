@@ -168,6 +168,38 @@ Element renderConsolePanel(const ConsoleView& view, bool focused) {
     return panelFrame(title, renderConsole(view), focused);
 }
 
+Element renderAnalysis(const AnalysisView& view, bool focused) {
+    Elements rows{text(std::format("depth {}  nodes {}  nps {}  time {}  score {}", view.depth,
+                                   view.nodes, view.nps, view.time, view.score)),
+                  text("best  " + (view.bestLine.empty() ? std::string{"-"} : view.bestLine))};
+    if (!view.status.empty()) rows.push_back(text(view.status) | color(Color::Yellow) | bold);
+    rows.push_back(text(std::format(" {:>2} {:<4} {:>6} {:>6} {:>6} {:>6} {}", "#", "move", "score",
+                                    "visits", "win", "draw", "pv")) |
+                   dim);
+    Elements table;
+    for (std::size_t i = 0; i < view.rows.size(); ++i) {
+        const AnalysisRow& row    = view.rows[i];
+        const bool         chosen = view.selected == i;
+        const std::string  cells =
+            std::format("{:>2} {:<4} {:>6} {:>6} {:>6} {:>6} {}", row.rank, row.move, row.score,
+                        row.visits, row.winrate, row.drawrate, row.pv);
+        Element line = text((chosen ? ">" : " ") + cells);
+        if (chosen) {
+            line = line | focus;
+            if (focused) line = line | inverted;
+        }
+        table.push_back(std::move(line));
+    }
+    rows.push_back(vbox(std::move(table)) | vscroll_indicator | yframe | flex);
+    // No xframe: it would scroll sideways to a selected row wider than the panel. Long lines
+    // are cut at the frame like the console's.
+    return vbox(std::move(rows));
+}
+
+Element renderAnalysisPanel(const AnalysisView& view, bool focused) {
+    return panelFrame("Analysis", renderAnalysis(view, focused), focused);
+}
+
 Element renderCommandLine(const std::string& line, const std::optional<ParseError>& error,
                           const std::vector<std::string>& candidates) {
     Element input = hbox({text(":" + line), text(" ") | inverted});

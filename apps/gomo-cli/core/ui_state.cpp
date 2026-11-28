@@ -38,6 +38,19 @@ int stepSelection(int selected, int delta, int plies) noexcept {
     return std::clamp(selected + delta, 0, std::max(plies, 0));
 }
 
+std::optional<std::size_t> stepRow(std::optional<std::size_t> selected, int delta,
+                                   std::size_t rows) noexcept {
+    if (rows == 0 || (!selected && delta == 0)) return std::nullopt;
+    const auto last = static_cast<long long>(rows) - 1;
+    long long  at   = 0;
+    if (selected) {
+        at = std::min(static_cast<long long>(*selected), last) + delta;
+    } else {
+        at = delta < 0 ? last : 0;
+    }
+    return static_cast<std::size_t>(std::clamp(at, 0LL, last));
+}
+
 CommandLine::CommandLine(std::size_t historyLimit)
     : limit_(std::max<std::size_t>(historyLimit, 1)) {}
 

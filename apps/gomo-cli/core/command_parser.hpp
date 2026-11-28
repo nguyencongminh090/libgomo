@@ -73,9 +73,12 @@ struct Go {
     bool operator==(const Go&) const = default;
 };
 
-/// `analyze`: start the engine's analysis command.
+/// `analyze <coord> [<coord>...]`: analyse exactly these cells (owner decision 2026-11-28); a
+/// bare `analyze` is a parse error.
 struct Analyze {
-    /// Always equal.
+    std::vector<CoordSpec> cells{};  ///< At least one, in typed order; resolved by the session.
+
+    /// Compares the cells.
     bool operator==(const Analyze&) const = default;
 };
 
