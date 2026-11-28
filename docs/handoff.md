@@ -12,15 +12,15 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..04 done. Core has
-`coord_notation`, `tokenizer`, `command_parser` (Action variant, ParseError{column,text}),
-`cli_args` (Config), `game` (replay undo/redo, save/load as a script string), `view_models`
-(board, move list), `event_queue` (leaf-locked, generation, edge wake). Wiring has
-`raw_log_transport`. Suite 143/143; tsan `cli04_*` green.
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..05 done. Core has
+`coord_notation`, `tokenizer`, `command_parser`, `cli_args`, `game`, `view_models`,
+`event_queue`, `protocol` (EngineLink, RequestSink), `session` (state machine). Wiring has
+`raw_log_transport`, `gomocup_protocol`, `engine_stack`. Fake engine in `tests/fake_engine/`.
+Suite 156/156; tsan `cli04_*`, `cli05_*` green. Paused after CLI-05 for the owner's review.
 
 ## Next step
-CLI-05: fake Gomocup engine and the session integration test (`cli05_*`).
-Then CLI-06..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
+Owner confirms the CLI-05 interface decisions (see Uncertain), then CLI-06: TUI shell and board.
+Then CLI-07..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
@@ -34,6 +34,12 @@ approved.
   deps script and symbol map allow it; the owner table says core includes only `gomo/core/*`.
   Owner to confirm. Refused writes (may contain `\n`) are still recorded; CLI-07 console must
   cope. The `style_doc_comments` ctest does not cover `apps/gomo-cli/wiring` (passes by hand).
+- CLI-05 interface decisions awaiting the owner: `EngineEvent::last` added to the CLI-04 queue
+  item; new core interfaces EngineLink, RequestSink, EngineFactory; ProtocolCommands shape
+  differs from the planning (SearchRequest + candidates, nudge helpers); NoAnswer by error text.
+  Risks for CLI-08: analyze candidates = all empty cells (225 on Rapfi); the YXANALZ predicate
+  ends on any ERROR line, so V2's per-entry "ignored" errors end it while Rapfi keeps searching.
+  `rule` with no Gomocup id is refused at `go`, not inline (needs a `supports` on the protocol).
 - CLI-12 (backlog, no feature yet): a relative `--engine` path fails with the default `--cwd`
   because ProcessTransport chdirs before spawn. Needs an owner feature and a layer decision.
 - `dead1_callback` failed once in a full parallel run (passed 26 reruns); timing flake to watch.

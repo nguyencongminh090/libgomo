@@ -63,6 +63,9 @@ struct EngineEvent {
     Generation    generation{};  ///< The engine stack that produced it.
     std::uint64_t requestId{};   ///< The session's id of the request whose sink got it.
     SearchEvent   event{};       ///< The event itself.
+    /// True when this event ended its request: a terminal event, or the event an Until
+    /// predicate accepted (that one need not be terminal). Set by RequestSink (CLI-05).
+    bool last{false};
 };
 
 /// One line as it crossed the wire, for the engine console.

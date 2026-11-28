@@ -1,0 +1,193 @@
+// The request state machine (app core layer, planning gomo-cli "Request state machine"): turns
+// Actions into EnginePort / CommandPort calls and queue items into state, on the UI thread only.
+//
+// Thread rule (the boundary, see event_queue.hpp rules 1-8 and protocol.hpp): every member of
+// Session is read and changed on the UI thread. Engine threads reach it only through the
+// EventQueue, which processEvents() drains. Session calls the ports from the UI thread; a port
+// call may block briefly on the adapter's write lock, never on an engine reply. restart() blocks
+// until the old engine process is reaped (up to about 2 x the process grace).
+#pragma once
+
+#include <cstdint>
+#include <expected>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+#include "core/command_parser.hpp"
+#include "core/event_queue.hpp"
+#include "core/game.hpp"
+#include "core/protocol.hpp"
+#include "gomo/core/coord.hpp"
+#include "gomo/core/engine_port.hpp"
+#include "gomo/core/search_event.hpp"
+
+namespace gomo::cli {
+
+/// Why the session refused an action. Nothing was sent when one is returned, unless the text
+/// says the engine refused a line it was sent.
+struct SessionError {
+    std::string text{};  ///< One line for the user.
+
+    /// Compares the text.
+    bool operator==(const SessionError&) const = default;
+};
+
+/// The engine states of the session (planning "Request state machine"). Nested, because
+/// gomo::cli::Closed is the queue item.
+struct SessionState {
+    /// No request runs; `go`, `analyze` and `cmd` are accepted.
+    struct Idle {
+        /// Always equal.
+        bool operator==(const Idle&) const = default;
+    };
+    /// A `go` search runs.
+    struct Searching {
+        std::uint64_t id{};  ///< Request id of the search.
+        /// Compares the id.
+        bool operator==(const Searching&) const = default;
+    };
+    /// An `analyze` command (Until) runs.
+    struct Analyzing {
+        std::uint64_t id{};  ///< Request id of the analysis.
+        /// Compares the id.
+        bool operator==(const Analyzing&) const = default;
+    };
+    /// A `cmd ... --until` command runs.
+    struct Busy {
+        std::uint64_t id{};  ///< Request id of the command.
+        /// Compares the id.
+        bool operator==(const Busy&) const = default;
+    };
+    /// `stop` or a force was sent; waiting for the end of request `id`.
+    struct Stopping {
+        std::uint64_t id{};  ///< Request id being stopped.
+        /// Compares the id.
+        bool operator==(const Stopping&) const = default;
+    };
+    /// A search timed out and the engine never answered; the library stays Busy (AUD-03).
+    struct NoAnswer {
+        /// Always equal.
+        bool operator==(const NoAnswer&) const = default;
+    };
+    /// The engine is gone. Only `engine restart` and local board commands work.
+    struct Closed {
+        std::optional<CloseReason> reason{};      ///< Empty when the engine never started.
+        std::optional<int>         exitStatus{};  ///< Exit code, -N for signal N; empty if unknown.
+        /// Compares reason and exit status.
+        bool operator==(const Closed&) const = default;
+    };
+    /// One of the states above.
+    using Variant = std::variant<Idle, Searching, Analyzing, Busy, Stopping, NoAnswer, Closed>;
+};
+
+/// What handle() did with an action.
+enum class Handled {
+    Done,  ///< The session carried it out.
+    Shell  ///< `save`, `load`, `quit`: file and app actions the TUI shell carries out.
+};
+
+/// Returns a short user message for `error` (e.g. "engine is busy").
+[[nodiscard]] std::string_view describe(EngineError error) noexcept;
+
+/// Returns the moves `analyze` asks about: every empty, unblocked cell in row-major order.
+[[nodiscard]] std::vector<Coord> analysisCandidates(const Position& position);
+
+/// Owns the game and the engine stack, runs one request at a time and follows each to its end.
+/// Not thread-safe: UI thread only (see the rule at the top of this file).
+class Session {
+  public:
+    /// Takes the game (its limits() are the `go` defaults, e.g. `--time`) and the factory that
+    /// builds each engine stack. `queue` must outlive this. Nothing starts until start().
+    Session(Game game, EventQueue& queue, EngineFactory factory);
+    /// Destroys the engine stack (closing its transport first).
+    ~Session();
+    Session(const Session&)            = delete;
+    Session& operator=(const Session&) = delete;
+
+    /// Builds the first engine stack in a new generation. On error the state is Closed with no
+    /// reason and lastError() holds the text.
+    [[nodiscard]] std::expected<void, SessionError> start();
+
+    /// Carries out one action. Board actions change the game (also while the engine runs).
+    /// `go` and `analyze` need Idle or NoAnswer (`analyze` over a search forces: YXSTOP, then the
+    /// analysis after the move). `stop` ends a search with YXSTOP and an Until with its cancel flag
+    /// plus the nudge line. `cmd` without `--until` needs no reply; with `--force` it is queued
+    /// over the running work. Errors: Busy and Unsupported from the library (shown, never
+    /// retried), a closed engine, `play best` without a best move for this position, the game's
+    /// own errors.
+    [[nodiscard]] std::expected<Handled, SessionError> handle(const Action& action);
+
+    /// Drains the queue, moves the state for every engine event and close of this generation,
+    /// and returns the items in push order for the console. Call it on each wake and each frame.
+    std::vector<QueueItem> processEvents();
+
+    /// Closes and destroys the engine stack (blocking until its process is reaped), starts a new
+    /// generation and builds a new stack. Items of the old stack are dropped from then on.
+    [[nodiscard]] std::expected<void, SessionError> restart();
+
+    /// The current engine state.
+    [[nodiscard]] const SessionState::Variant& state() const noexcept { return state_; }
+    /// Id of a command forced over the running work, until that work ends.
+    [[nodiscard]] std::optional<std::uint64_t> pendingId() const noexcept;
+    /// The game being analysed.
+    [[nodiscard]] const Game& game() const noexcept { return game_; }
+    /// Replaces the game with a loaded script (Game::load); the shown best move is kept only if it
+    /// still fits the position.
+    [[nodiscard]] std::expected<void, LoadError> loadScript(std::string_view script);
+
+    /// The last search's best move, if it was searched on the current position.
+    [[nodiscard]] std::optional<Coord> bestMove() const;
+    /// The last progress report of the current or last request.
+    [[nodiscard]] const std::optional<InfoEvent>& lastInfo() const noexcept { return info_; }
+    /// The last search's terminal event (best move, swap, pass, resign or error).
+    [[nodiscard]] const std::optional<SearchEvent>& lastResult() const noexcept { return result_; }
+    /// The last error: an engine ERROR reply, an ErrorEvent, a refused call or a failed start.
+    [[nodiscard]] const std::optional<std::string>& lastError() const noexcept { return error_; }
+    /// The generation of the current engine stack.
+    [[nodiscard]] Generation generation() const { return queue_.generation(); }
+
+  private:
+    // What a forced command becomes once the work it waits for has ended.
+    struct Pending {
+        std::uint64_t         id{};
+        SessionState::Variant next{};
+        RequestSink*          sink{nullptr};  // its sink when it is an Until, for cancel
+    };
+
+    std::expected<Handled, SessionError> boardAction(const Action& action);
+    std::expected<Handled, SessionError> go(const Go& go);
+    std::expected<Handled, SessionError> analyze();
+    std::expected<Handled, SessionError> command(const Cmd& cmd);
+    std::expected<Handled, SessionError> stop();
+    std::expected<Handled, SessionError> raw(const Raw& raw);
+    std::expected<void, SessionError>    engineReady() const;
+    std::expected<void, SessionError>    refuse(EngineError error);
+    std::expected<void, SessionError>    refuse(std::string text);
+    void                                 onEngineEvent(const EngineEvent& item);
+    void                                 endRequest(const SearchEvent& event, bool search);
+    // Running request id, or 0 when none (Idle, NoAnswer, Closed).
+    [[nodiscard]] std::uint64_t activeId() const noexcept;
+    // Sets the cancel flag of the running Until (if any) and sends YXSTOP plus the nudge.
+    void cancelUntil(std::uint64_t id);
+
+    Game                        game_;
+    EventQueue&                 queue_;
+    EngineFactory               factory_;
+    std::unique_ptr<EngineLink> link_;
+    SessionState::Variant       state_{SessionState::Closed{}};
+    std::optional<Pending>      pending_;
+    std::uint64_t               nextId_{0};
+    RequestSink*                untilSink_{nullptr};  // the running Until's sink, in link_
+    std::uint64_t               searchId_{0};         // id of the last `go` search
+    std::optional<Position>     searched_;            // position of the running/last search
+    std::optional<Coord>        best_;
+    std::optional<InfoEvent>    info_;
+    std::optional<SearchEvent>  result_;
+    std::optional<std::string>  error_;
+};
+
+}  // namespace gomo::cli

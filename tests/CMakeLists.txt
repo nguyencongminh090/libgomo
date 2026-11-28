@@ -210,7 +210,8 @@ if(TARGET gomo_cli_core)
   add_executable(gomo_cli_tests main.cpp cli/wake_test.cpp cli/coord_notation_test.cpp
                                 cli/command_parser_test.cpp cli/cli_args_test.cpp
                                 cli/game_test.cpp cli/view_models_test.cpp
-                                cli/event_queue_test.cpp cli/raw_log_transport_test.cpp)
+                                cli/event_queue_test.cpp cli/raw_log_transport_test.cpp
+                                cli/session_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine ftxui::component ftxui::dom
                                                ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -224,6 +225,17 @@ if(TARGET gomo_cli_core)
   endforeach()
   foreach(group kind queue wake gen order classify close threads)
     add_test(NAME cli04_${group} COMMAND gomo_cli_tests "-tc=cli04_${group}*")
+  endforeach()
+  # CLI-05: a scripted Gomocup engine, run by absolute path (ProcessTransport chdirs first).
+  add_executable(fake_gomocup fake_engine/fake_gomocup.cpp)
+  gomo_enable_warnings(fake_gomocup)
+  add_dependencies(gomo_cli_tests fake_gomocup)
+  target_compile_definitions(gomo_cli_tests PRIVATE
+    GOMO_FAKE_GOMOCUP="$<TARGET_FILE:fake_gomocup>"
+    GOMO_FIXTURE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/gomocup")
+  foreach(group search stop force error refuse cmd timeout death restart blocking encode about
+                sink)
+    add_test(NAME cli05_${group} COMMAND gomo_cli_tests "-tc=cli05_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

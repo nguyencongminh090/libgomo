@@ -1,0 +1,55 @@
+// Gomocup wiring for gomo-cli (wiring layer, planning gomo-cli "Module layout" and owner answer
+// "Layout and search", option A): the layout- and extension-aware request encoder, the YXANALZ
+// and ABOUT commands, and the ABOUT reply parser. Pure functions plus one stateless
+// ProtocolCommands; safe to call from any thread.
+#pragma once
+
+#include <span>
+#include <string_view>
+
+#include "core/protocol.hpp"
+#include "gomo/core/command_port.hpp"
+#include "gomo/core/search_request.hpp"
+#include "gomo/parse/line_parser.hpp"
+
+namespace gomo::cli {
+
+/// Returns the lines before the position: START n (RECTSTART w,h), INFO rule, INFO max_moves,
+/// the limit INFO lines, then `INFO <key> <value>` per rule and layout extension (format(Value)),
+/// then `INFO WALL x,y` per blocked cell, `INFO TORUS 1` and `INFO YXPORTAL a b`. Errors:
+/// Unsupported for rules without a Gomocup rule id.
+[[nodiscard]] EncodedRequest gomocupSetupLines(const SearchRequest& request);
+
+/// The RequestEncoder of the CLI. A default layout without extensions is encoded by
+/// encode::defaultGomocupRequest; anything else is gomocupSetupLines and then BEGIN, or a BOARD
+/// block with the walls as `x,y,3` (walls need a block, even on an empty board).
+[[nodiscard]] EncodedRequest encodeGomocupRequest(const SearchRequest& request);
+
+/// Turns Rapfi's ABOUT reply (`name="..", version="..", ...` on one line) into
+/// CustomEvent{"about", key/value strings in line order}; anything else is UnparsedEvent.
+[[nodiscard]] SearchEvent parseAboutLine(std::string_view line);
+
+/// Returns the engine and console parser: `extra` (extension-file rules, may be empty), then
+/// parseAboutLine, then parseGomocupLine.
+[[nodiscard]] parse::LineParser gomocupLineParser(parse::LineParser extra = {});
+
+/// Gomocup commands for the session. YXANALZ is V2 Rapfi only (AUD-08); V3 answers ERROR.
+class GomocupProtocol final : public ProtocolCommands {
+  public:
+    /// Sets up the position with YXBOARD (which does not search), then `YXANALZ`, one `x,y`
+    /// line per candidate and DONE, as an Until ending on a terminal event or an ERROR reply
+    /// (V2 with no valid move answers only `ERROR No valid analyze move`). The limit INFO lines
+    /// bound the engine's own time: a command gets no deadline from DeadlineEngine.
+    [[nodiscard]] std::expected<Command, EngineError> analyze(
+        const SearchRequest& request, std::span<const Coord> candidates) const override;
+    /// `ABOUT` as an Until ending on its reply, a terminal event or an ERROR reply.
+    [[nodiscard]] Command about() const override;
+    /// Returns `ABOUT`: one reply line, answered by an idle engine (dropped while thinking).
+    [[nodiscard]] std::string_view nudgeLine() const override { return "ABOUT"; }
+    /// True for CustomEvent "about".
+    [[nodiscard]] bool isNudgeReply(const SearchEvent& event) const override;
+    /// True for a MessageEvent starting with `ERROR` (GomocupEngine turns ERROR lines into it).
+    [[nodiscard]] bool isErrorReply(const SearchEvent& event) const override;
+};
+
+}  // namespace gomo::cli

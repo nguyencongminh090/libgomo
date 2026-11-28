@@ -15,7 +15,8 @@ add_subdirectory(${PROJECT_SOURCE_DIR}/third_party/ftxui ${CMAKE_BINARY_DIR}/thi
 # Session state, command parser and view-models. Depends on the ports only.
 add_library(gomo_cli_core STATIC core/version.cpp core/coord_notation.cpp core/tokenizer.cpp
                                core/command_parser.cpp core/cli_args.cpp core/game.cpp
-                               core/view_models.cpp core/event_queue.cpp)
+                               core/view_models.cpp core/event_queue.cpp core/protocol.cpp
+                               core/session.cpp)
 target_include_directories(gomo_cli_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(gomo_cli_core PUBLIC cxx_std_23)
 target_compile_definitions(gomo_cli_core PRIVATE GOMO_CLI_VERSION="${PROJECT_VERSION}")
@@ -23,7 +24,8 @@ target_link_libraries(gomo_cli_core PUBLIC gomo::core Threads::Threads)
 gomo_enable_warnings(gomo_cli_core)
 
 # Protocol wiring: raw-log decorator (CLI-04), engine stack, Gomocup encoder and commands.
-add_library(gomo_cli_engine STATIC wiring/raw_log_transport.cpp)
+add_library(gomo_cli_engine STATIC wiring/raw_log_transport.cpp wiring/gomocup_protocol.cpp
+                                   wiring/engine_stack.cpp)
 target_link_libraries(gomo_cli_engine PUBLIC gomo_cli_core gomo::gomocup gomo::engine gomo::process
                                              gomo::parse)
 gomo_enable_warnings(gomo_cli_engine)

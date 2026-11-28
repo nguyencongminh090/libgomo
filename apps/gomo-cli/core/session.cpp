@@ -1,0 +1,404 @@
+#include "core/session.hpp"
+
+#include <utility>
+
+#include "core/coord_notation.hpp"
+#include "core/tokenizer.hpp"
+
+namespace gomo::cli {
+
+namespace {
+
+// `cmd` arguments: typed like extension values, and a letter coordinate like `h8` becomes a Coord
+// on this board (inferValue cannot, it does not know the height).
+Value argValue(const std::string& text, int boardHeight) {
+    Value value = inferValue(Token{text, 1, false});
+    if (std::holds_alternative<std::string>(value)) {
+        if (auto coord = parseCoord(text, boardHeight)) return *coord;
+    }
+    return value;
+}
+
+// The `--until <token>` match: a reply line that starts with the token, or a CustomEvent whose
+// tag is the token (e.g. `about` for the ABOUT reply).
+bool matchesToken(const SearchEvent& event, const std::string& token) {
+    if (const auto* m = std::get_if<MessageEvent>(&event)) return m->text.starts_with(token);
+    if (const auto* u = std::get_if<UnparsedEvent>(&event)) return u->line.starts_with(token);
+    if (const auto* c = std::get_if<CustomEvent>(&event)) return c->tag == token;
+    return false;
+}
+
+std::string describeClose(const SessionState::Closed& closed) {
+    std::string text = "engine closed";
+    if (closed.reason) {
+        switch (*closed.reason) {
+        case CloseReason::Eof: text += " (end of output)"; break;
+        case CloseReason::Requested: text += " (closed by request)"; break;
+        case CloseReason::LineTooLong: text += " (line too long)"; break;
+        case CloseReason::IoError: text += " (i/o error)"; break;
+        }
+    }
+    if (closed.exitStatus) {
+        text += *closed.exitStatus < 0 ? ", signal " + std::to_string(-*closed.exitStatus)
+                                       : ", exit status " + std::to_string(*closed.exitStatus);
+    }
+    return text + ": engine restart";
+}
+
+}  // namespace
+
+std::string_view describe(EngineError error) noexcept {
+    switch (error) {
+    case EngineError::Unsupported: return "the engine cannot express this request";
+    case EngineError::Busy: return "engine is busy";
+    case EngineError::NotReady: return "engine is not ready";
+    case EngineError::TransportFailed: return "could not write to the engine";
+    }
+    return "engine error";
+}
+
+std::vector<Coord> analysisCandidates(const Position& position) {
+    std::vector<Coord> cells;
+    for (int y = 0; y < position.height(); ++y) {
+        for (int x = 0; x < position.width(); ++x) {
+            const Coord c{x, y};
+            if (!position.occupied(c) && !position.blocked(c)) cells.push_back(c);
+        }
+    }
+    return cells;
+}
+
+Session::Session(Game game, EventQueue& queue, EngineFactory factory)
+    : game_(std::move(game)), queue_(queue), factory_(std::move(factory)) {}
+
+// The stack goes first: its destructor closes the transport, so no engine thread is left that
+// could push for this session's requests.
+Session::~Session() { link_.reset(); }
+
+std::expected<void, SessionError> Session::start() { return restart(); }
+
+std::expected<void, SessionError> Session::restart() {
+    // Planning "Teardown": close and destroy the old stack before the new generation, so every
+    // item it pushes while closing carries the old number and is dropped at the next drain.
+    link_.reset();
+    untilSink_ = nullptr;
+    pending_.reset();
+    const Generation generation = queue_.nextGeneration();
+    if (!factory_) {
+        state_ = SessionState::Closed{};
+        return refuse(std::string{"no engine configured"});
+    }
+    auto built = factory_(queue_, generation);
+    if (!built) {
+        state_ = SessionState::Closed{};
+        return refuse(std::move(built.error()));
+    }
+    link_  = std::move(*built);
+    state_ = SessionState::Idle{};
+    info_.reset();
+    return {};
+}
+
+std::optional<std::uint64_t> Session::pendingId() const noexcept {
+    if (pending_) return pending_->id;
+    return std::nullopt;
+}
+
+std::expected<void, LoadError> Session::loadScript(std::string_view script) {
+    return game_.load(script);
+}
+
+std::optional<Coord> Session::bestMove() const {
+    if (best_ && searched_ && *searched_ == game_.position()) return best_;
+    return std::nullopt;
+}
+
+std::expected<void, SessionError> Session::refuse(EngineError error) {
+    return refuse(std::string{describe(error)});
+}
+
+std::expected<void, SessionError> Session::refuse(std::string text) {
+    error_ = text;
+    return std::unexpected(SessionError{std::move(text)});
+}
+
+std::expected<void, SessionError> Session::engineReady() const {
+    if (const auto* closed = std::get_if<SessionState::Closed>(&state_)) {
+        return std::unexpected(SessionError{describeClose(*closed)});
+    }
+    if (!link_) return std::unexpected(SessionError{"engine is not started"});
+    return {};
+}
+
+std::uint64_t Session::activeId() const noexcept {
+    if (const auto* s = std::get_if<SessionState::Searching>(&state_)) return s->id;
+    if (const auto* s = std::get_if<SessionState::Analyzing>(&state_)) return s->id;
+    if (const auto* s = std::get_if<SessionState::Busy>(&state_)) return s->id;
+    if (const auto* s = std::get_if<SessionState::Stopping>(&state_)) return s->id;
+    return 0;
+}
+
+std::expected<Handled, SessionError> Session::handle(const Action& action) {
+    if (const auto* go = std::get_if<Go>(&action)) return this->go(*go);
+    if (std::holds_alternative<Analyze>(action)) return analyze();
+    if (const auto* cmd = std::get_if<Cmd>(&action)) return command(*cmd);
+    if (std::holds_alternative<Stop>(action)) return stop();
+    if (const auto* line = std::get_if<Raw>(&action)) return raw(*line);
+    if (std::holds_alternative<EngineRestart>(action)) {
+        if (auto restarted = restart(); !restarted) return std::unexpected(restarted.error());
+        return Handled::Done;
+    }
+    if (std::holds_alternative<Save>(action) || std::holds_alternative<Load>(action) ||
+        std::holds_alternative<Quit>(action)) {
+        return Handled::Shell;
+    }
+    if (std::holds_alternative<PlayBest>(action)) {
+        const auto best = bestMove();
+        if (!best) {
+            auto refused = refuse(std::string{"no best move for this position"});
+            return std::unexpected(refused.error());
+        }
+        if (auto played = game_.play(*best); !played) {
+            auto refused = refuse(played.error().text);
+            return std::unexpected(refused.error());
+        }
+        return Handled::Done;
+    }
+    return boardAction(action);
+}
+
+std::expected<Handled, SessionError> Session::boardAction(const Action& action) {
+    // Applied to a copy first: a rule the engine cannot express is refused before the game
+    // changes (planning F5 `rule`, Unsupported shown inline).
+    Game next = game_;
+    if (auto applied = next.apply(action); !applied) {
+        auto refused = refuse(applied.error().text);
+        return std::unexpected(refused.error());
+    }
+    const bool rulesChanged = next.rules() != game_.rules();
+    if (rulesChanged && link_ && !std::holds_alternative<SessionState::Closed>(state_) &&
+        !link_->engine().supports(next.rules())) {
+        auto refused = refuse(EngineError::Unsupported);
+        return std::unexpected(refused.error());
+    }
+    game_ = std::move(next);
+    return Handled::Done;
+}
+
+std::expected<Handled, SessionError> Session::go(const Go& go) {
+    if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    // Only NoAnswer and Idle reach the library: in NoAnswer it answers Busy until the engine
+    // finally answers (AUD-03), and that Busy is shown, never retried.
+    if (!std::holds_alternative<SessionState::Idle>(state_) &&
+        !std::holds_alternative<SessionState::NoAnswer>(state_)) {
+        return std::unexpected(refuse(EngineError::Busy).error());
+    }
+    Limits        limits   = go.limits;
+    const Limits& defaults = game_.limits();
+    if (!go.timeGiven) limits.turnTime = defaults.turnTime;
+    if (!limits.matchTime) limits.matchTime = defaults.matchTime;
+    if (!limits.maxDepth) limits.maxDepth = defaults.maxDepth;
+    if (!limits.maxNodes) limits.maxNodes = defaults.maxNodes;
+
+    EnginePort& engine = link_->engine();
+    if (auto set = engine.setRules(game_.rules()); !set) {
+        return std::unexpected(refuse(set.error()).error());
+    }
+    const std::uint64_t id   = ++nextId_;
+    RequestSink&        sink = link_->newSink(id);
+    if (auto started = engine.startSearch(game_.position(), limits, sink); !started) {
+        return std::unexpected(refuse(started.error()).error());
+    }
+    state_    = SessionState::Searching{id};
+    searchId_ = id;
+    searched_ = game_.position();
+    best_.reset();
+    info_.reset();
+    result_.reset();
+    return Handled::Done;
+}
+
+std::expected<Handled, SessionError> Session::analyze() {
+    if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    const bool searching = std::holds_alternative<SessionState::Searching>(state_);
+    if (!searching && !std::holds_alternative<SessionState::Idle>(state_) &&
+        !std::holds_alternative<SessionState::NoAnswer>(state_)) {
+        return std::unexpected(refuse(EngineError::Busy).error());
+    }
+    const ProtocolCommands& protocol = link_->protocol();
+    const SearchRequest     request{game_.rules(), game_.position(), game_.limits()};
+    const auto              candidates = analysisCandidates(game_.position());
+    auto                    built      = protocol.analyze(request, candidates);
+    if (!built) return std::unexpected(refuse(built.error()).error());
+    auto* until = std::get_if<Command::Until>(&built->completion);
+    if (!until) return std::unexpected(refuse(EngineError::Unsupported).error());
+
+    const std::uint64_t id   = ++nextId_;
+    RequestSink&        sink = link_->newSink(id);
+    until->done = sink.until(std::move(until->done), [&protocol](const SearchEvent& e) {
+        return protocol.isNudgeReply(e);
+    });
+    // Over a search this is the planning's force: the library sends YXSTOP and writes the
+    // analysis only after the search's move reached its sink.
+    const std::uint64_t over = searching ? activeId() : 0;
+    if (auto sent = link_->commands().execute(*built, sink, {.force = searching}); !sent) {
+        return std::unexpected(refuse(sent.error()).error());
+    }
+    if (over != 0) {
+        pending_ = Pending{id, SessionState::Analyzing{id}, &sink};
+        state_   = SessionState::Stopping{over};
+    } else {
+        state_     = SessionState::Analyzing{id};
+        untilSink_ = &sink;
+        info_.reset();
+    }
+    return Handled::Done;
+}
+
+std::expected<Handled, SessionError> Session::command(const Cmd& cmd) {
+    if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    Command command{.name = cmd.name};
+    for (const auto& arg : cmd.args) command.args.push_back(argValue(arg, game_.size().height));
+
+    const std::uint64_t id   = ++nextId_;
+    RequestSink&        sink = link_->newSink(id);
+    if (cmd.until) {
+        const ProtocolCommands* protocol = &link_->protocol();
+        command.completion               = Command::Until{sink.until(
+            [protocol, token = *cmd.until](const SearchEvent& e) {
+                return isTerminal(e) || protocol->isErrorReply(e) || matchesToken(e, token);
+            },
+            [protocol](const SearchEvent& e) { return protocol->isNudgeReply(e); })};
+    }
+    if (!link_->commands().canExecute(command)) {
+        return std::unexpected(refuse(EngineError::Unsupported).error());
+    }
+    const std::uint64_t   over = cmd.force ? activeId() : 0;
+    SessionState::Variant next = SessionState::Idle{};
+    if (cmd.until) next = SessionState::Busy{id};
+    // A running Until is not ended by YXSTOP when its engine is idle: cancel it and nudge after
+    // the library has queued this command (planning "Risks", YXSTOP row).
+    RequestSink* stuck = over != 0 ? untilSink_ : nullptr;
+    if (stuck) stuck->cancel();
+    if (auto sent = link_->commands().execute(command, sink, {.force = cmd.force}); !sent) {
+        return std::unexpected(refuse(sent.error()).error());
+    }
+    if (stuck) (void)link_->engine().sendRaw(link_->protocol().nudgeLine());
+    if (over != 0) {
+        pending_ = Pending{id, next, cmd.until ? &sink : nullptr};
+        state_   = SessionState::Stopping{over};
+    } else if (cmd.until) {
+        state_     = next;
+        untilSink_ = &sink;
+        info_.reset();
+    }
+    return Handled::Done;
+}
+
+void Session::cancelUntil(std::uint64_t id) {
+    if (!untilSink_ || untilSink_->requestId() != id) return;
+    untilSink_->cancel();
+    // YXSTOP ends a thinking engine's analysis with its move; the nudge ends one whose engine is
+    // idle, because during an Until every line reaches the predicate (gomocup_engine.cpp).
+    link_->engine().stop();
+    (void)link_->engine().sendRaw(link_->protocol().nudgeLine());
+}
+
+std::expected<Handled, SessionError> Session::stop() {
+    if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    if (const auto* s = std::get_if<SessionState::Searching>(&state_)) {
+        const std::uint64_t id = s->id;
+        link_->engine().stop();
+        state_ = SessionState::Stopping{id};
+        return Handled::Done;
+    }
+    std::uint64_t id = 0;
+    if (const auto* s = std::get_if<SessionState::Analyzing>(&state_)) id = s->id;
+    if (const auto* s = std::get_if<SessionState::Busy>(&state_)) id = s->id;
+    if (id != 0) {
+        cancelUntil(id);
+        state_ = SessionState::Stopping{id};
+        return Handled::Done;
+    }
+    if (const auto* s = std::get_if<SessionState::Stopping>(&state_)) {
+        // A second stop repeats the request; an engine that drops lines while thinking may
+        // have missed the first nudge.
+        if (untilSink_) {
+            cancelUntil(s->id);
+        } else {
+            link_->engine().stop();
+        }
+        return Handled::Done;
+    }
+    return std::unexpected(refuse(std::string{"nothing to stop"}).error());
+}
+
+std::expected<Handled, SessionError> Session::raw(const Raw& raw) {
+    if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    if (auto sent = link_->engine().sendRaw(raw.line); !sent) {
+        return std::unexpected(refuse(sent.error()).error());
+    }
+    return Handled::Done;
+}
+
+std::vector<QueueItem> Session::processEvents() {
+    std::vector<QueueItem> items = queue_.drain();
+    for (const auto& item : items) {
+        if (const auto* event = std::get_if<EngineEvent>(&item)) {
+            onEngineEvent(*event);
+        } else if (const auto* closed = std::get_if<Closed>(&item)) {
+            // Sticky: the adapter's "connection closed" errors come after this item and must
+            // not move the state back to Idle (event_queue.hpp rule 4).
+            const SessionState::Closed state{closed->reason, closed->exitStatus};
+            state_     = state;
+            untilSink_ = nullptr;
+            pending_.reset();
+            error_ = describeClose(state);
+        }
+    }
+    return items;
+}
+
+void Session::onEngineEvent(const EngineEvent& item) {
+    const SearchEvent& event = item.event;
+    // Errors of any request are shown, also of one that no longer drives the state (a kept
+    // command after a timeout, a None command whose write failed). In Closed and NoAnswer the
+    // session's own text (exit status, "engine restart") stays; the console still has the line.
+    const bool keep = std::holds_alternative<SessionState::Closed>(state_) ||
+                      std::holds_alternative<SessionState::NoAnswer>(state_);
+    if (const auto* error = std::get_if<ErrorEvent>(&event); error && !keep) {
+        error_ = error->message;
+    }
+    if (link_ && link_->protocol().isErrorReply(event)) {
+        if (const auto* message = std::get_if<MessageEvent>(&event)) error_ = message->text;
+    }
+    if (item.requestId == 0 || item.requestId != activeId()) return;
+    if (const auto* info = std::get_if<InfoEvent>(&event)) info_ = *info;
+    if (item.last || isTerminal(event)) endRequest(event, item.requestId == searchId_);
+}
+
+void Session::endRequest(const SearchEvent& event, bool search) {
+    untilSink_ = nullptr;
+    if (search && isTerminal(event)) {
+        result_ = event;
+        if (const auto* best = std::get_if<BestMoveEvent>(&event)) best_ = best->coord;
+    }
+    if (link_ && link_->isNoAnswer(event)) {
+        // A command kept over this search is failed by the library right after (DeadlineEngine
+        // contract); it never runs, so it is dropped here too.
+        pending_.reset();
+        state_ = SessionState::NoAnswer{};
+        error_ = "engine did not answer: engine restart";
+        return;
+    }
+    if (pending_) {
+        state_     = pending_->next;
+        untilSink_ = pending_->sink;
+        pending_.reset();
+        info_.reset();
+        return;
+    }
+    state_ = SessionState::Idle{};
+}
+
+}  // namespace gomo::cli
