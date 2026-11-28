@@ -12,17 +12,22 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01 done. GOMO_BUILD_CLI option
-(ON in presets), FTXUI v7.0.3 vendored, three targets in `apps/gomo-cli/`, `gomo-cli --version`,
-`scripts/check-cli-deps.sh`, style checks widened to `apps/`, `docs/design/gomo-cli.md`.
-Suite 121/121; tsan `cli01_*` green.
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01, CLI-02 done. Core has
+`coord_notation`, `tokenizer`, `command_parser` (Action variant, ParseError{column,text}),
+`cli_args` (Config). Suite 126 entries; `cli02_*` 5/5.
 
 ## Next step
-CLI-02: coordinate notation, command parser, cli args (table-driven doctest, `cli02_*`).
-Then CLI-03..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
+CLI-03: game model (undo/redo by replay, move list, rules, layout, save/load; `cli03_*`).
+Then CLI-04..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
+- CLI-02 decisions not in the planning (listed in its Evidence): Actions carry an unresolved
+  `CoordSpec`; `Go::timeGiven`; `--rule` takes one quoted value in the `rule` grammar; `--grace`
+  empty = DeadlineEngine default; new public module `core/tokenizer`.
+- CLI-12 (backlog, no feature yet): a relative `--engine` path fails with the default `--cwd`
+  because ProcessTransport chdirs before spawn. Needs an owner feature and a layer decision.
+- `dead1_callback` failed once in a full parallel run (passed 26 reruns); timing flake to watch.
 - gomo-cli: manual runs use Rapfi V2 by path (`../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi`),
   not on PATH. `gomo_cli_engine` is an INTERFACE target until CLI-04 gives it sources.
   Design id `CLI-11` is taken by `docs/design/gomo-cli.md`; the next new CLI todo is CLI-12.

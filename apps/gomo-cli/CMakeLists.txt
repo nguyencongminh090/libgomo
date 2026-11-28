@@ -13,7 +13,8 @@ add_subdirectory(${PROJECT_SOURCE_DIR}/third_party/ftxui ${CMAKE_BINARY_DIR}/thi
                  EXCLUDE_FROM_ALL SYSTEM)
 
 # Session state, command parser and view-models. Depends on the ports only.
-add_library(gomo_cli_core STATIC core/version.cpp)
+add_library(gomo_cli_core STATIC core/version.cpp core/coord_notation.cpp core/tokenizer.cpp
+                               core/command_parser.cpp core/cli_args.cpp)
 target_include_directories(gomo_cli_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(gomo_cli_core PUBLIC cxx_std_23)
 target_compile_definitions(gomo_cli_core PRIVATE GOMO_CLI_VERSION="${PROJECT_VERSION}")
