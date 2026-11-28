@@ -28,8 +28,8 @@ constexpr std::size_t kConsoleRows = 500;
 
 }  // namespace
 
-Shell::Shell(Session& session, std::function<void()> quit)
-    : session_(session), quit_(std::move(quit)),
+Shell::Shell(Session& session, std::function<void()> quit, std::function<void()> wake)
+    : session_(session), quit_(std::move(quit)), wake_(std::move(wake)),
       cursor_(session.game().size().width, session.game().size().height),
       selected_(session.game().ply()) {}
 
@@ -40,10 +40,14 @@ void Shell::drain() {
 
 bool Shell::onEvent(const Event& event) {
     drain();
+    // Any event after the "restarting" frame runs the restart first: usually the wake render()
+    // posted, but a key read in the same pass comes after the frame too and then acts on the new
+    // engine. The drain above applied the old generation's last items while it was current.
+    if (restartFramed_ && session_.restartRequested()) performRestart();
     if (event == Event::Custom) return true;  // a wake: the drain above was the work
     // Ctrl-C is handled here, so FTXUI does not raise SIGINT past the session's destructor.
     if (event == Event::CtrlC) {
-        if (quit_) quit_();
+        quit();
         return true;
     }
     // Before every single-key binding: typed text belongs to the command line (CLI-06 Evidence).
@@ -54,7 +58,7 @@ bool Shell::onEvent(const Event& event) {
         return true;
     }
     if (event == Event::Character('q')) {
-        if (quit_) quit_();
+        quit();
         return true;
     }
     if (event == Event::Character('a')) {
@@ -218,6 +222,16 @@ bool Shell::onAnalysisKey(const Event& event) {
 
 void Shell::dispatch(const Action& action) {
     notice_.clear();
+    if (wake_ && std::holds_alternative<EngineRestart>(action)) {
+        // CLI-16: only marked here; render() draws "restarting" and wakes the loop, onEvent()
+        // restarts. A second restart before that is the same one: the old stack goes once.
+        message_.clear();
+        if (!session_.restartRequested()) {
+            session_.requestRestart();
+            restartFramed_ = false;
+        }
+        return;
+    }
     auto handled = session_.handle(action);
     if (!handled) {
         message_ = handled.error().text;
@@ -230,9 +244,29 @@ void Shell::dispatch(const Action& action) {
     followGame();
 }
 
+void Shell::quit() {
+    // FTXUI keeps running queued tasks after the exit closure, so the wake render() posted may
+    // still arrive: with the mark gone it finds nothing to do, and main closes the old engine.
+    session_.cancelRestart();
+    restartFramed_ = false;
+    if (quit_) quit_();
+}
+
+void Shell::performRestart() {
+    restartFramed_ = false;
+    // Session::restart keeps the planning's teardown: the old stack (transport first) goes, then
+    // nextGeneration(), then the new stack; it clears the mark either way.
+    if (auto restarted = session_.restart(); !restarted) {
+        message_ = restarted.error().text;
+        return;
+    }
+    message_.clear();
+    (void)session_.identify();
+}
+
 void Shell::runShellAction(const Action& action) {
     if (std::holds_alternative<Quit>(action)) {
-        if (quit_) quit_();
+        quit();
         return;
     }
     if (const auto* save = std::get_if<Save>(&action)) {
@@ -299,6 +333,17 @@ Element Shell::render() {
     }
     rows.push_back(
         renderStatusBar(makeStatusView(session_, message_, notice_, focus_, commandActive_)));
+    // CLI-16: the wake is posted from inside the frame on purpose. FTXUI v7.0.3 RunOnce runs
+    // task_runner.RunUntilIdle() and then Draw(); RunUntilIdle also runs tasks posted while it
+    // runs, so a wake posted from the Return key would restart before any frame. Draw() calls
+    // Render() (here), then writes and flushes the frame; an event posted now waits for the next
+    // RunOnce. An Event, not a Closure: only an event makes HandleTask invalidate the frame, so
+    // the new engine's status is drawn right after the restart. Once per mark: FTXUI and tests
+    // may render more than once.
+    if (wake_ && session_.restartRequested() && !restartFramed_) {
+        restartFramed_ = true;
+        wake_();
+    }
     return vbox(std::move(rows));
 }
 

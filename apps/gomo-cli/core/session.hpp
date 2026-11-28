@@ -145,8 +145,18 @@ class Session {
 
     /// Closes and destroys the engine stack (blocking until its process is reaped), starts a new
     /// generation and builds a new stack. Items of the old stack are dropped from then on.
-    /// engineName() is cleared; a successful restart also clears lastError().
+    /// engineName() is cleared; a successful restart also clears lastError(). Clears a
+    /// requestRestart() mark, also when it fails.
     [[nodiscard]] std::expected<void, SessionError> restart();
+
+    /// Marks a restart as due without blocking, so a frame can show "restarting" before the shell
+    /// calls restart() (CLI-16). Until then engine actions and identify() are refused ("engine is
+    /// restarting", nothing sent); board actions work and queue items are applied as before.
+    void requestRestart() noexcept { restartRequested_ = true; }
+    /// Drops a requestRestart() mark without restarting (quit before the restart ran).
+    void cancelRestart() noexcept { restartRequested_ = false; }
+    /// True between requestRestart() and the next restart() or cancelRestart().
+    [[nodiscard]] bool restartRequested() const noexcept { return restartRequested_; }
 
     /// Installs the extension-file commands (parseExtensionFile); handle(ExtCall) runs them. Keeps
     /// them across restarts. Call before the first ExtCall; UI thread.
@@ -254,6 +264,7 @@ class Session {
     std::string                 engineName_;
     std::vector<ExtCommandDef>  extensions_;
     std::vector<std::string>    extensionNames_;
+    bool                        restartRequested_{false};
 };
 
 }  // namespace gomo::cli

@@ -97,7 +97,9 @@ int main(int argc, char** argv) {
     // request goes out before the loop; a `go` typed before its reply is refused as busy.
     if (session->start()) (void)session->identify();
 
-    tui::Shell shell(*session, screen.ExitLoopClosure());
+    // The wake lets `engine restart` draw "restarting" before it blocks (Shell::render, CLI-16).
+    tui::Shell shell(*session, screen.ExitLoopClosure(),
+                     [&screen] { screen.PostEvent(ftxui::Event::Custom); });
     if (!extErrors.empty()) {
         std::string shown = extErrors.front();
         if (extErrors.size() > 1)

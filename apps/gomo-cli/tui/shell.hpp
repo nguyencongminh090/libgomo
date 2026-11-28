@@ -28,19 +28,27 @@ namespace gomo::cli::tui {
 class Shell {
   public:
     /// `session` must outlive the shell; `quit` ends the app loop (q, Ctrl-C, a Quit action).
-    Shell(Session& session, std::function<void()> quit);
+    /// `wake` posts an event to the app loop (UI thread). With it `engine restart` is deferred:
+    /// the next render() shows "restarting" and calls `wake` once, and the next onEvent() then
+    /// runs the blocking restart (CLI-16). Without it the restart runs inside dispatch().
+    Shell(Session& session, std::function<void()> quit, std::function<void()> wake = {});
 
     /// Drains the session's event queue (Session::processEvents) into the console. Call on every
     /// event and frame.
     void drain();
-    /// Handles one key or wake event; true when it was used. Drains first. While the command line
-    /// is active it takes every key but Ctrl-C, so typing `quit` does not quit on the `q`.
+    /// Handles one key or wake event; true when it was used. Drains first, then runs a deferred
+    /// restart whose "restarting" frame was rendered (blocking up to about 1 s), before the event
+    /// itself. While the command line is active it takes every key but Ctrl-C, so typing `quit`
+    /// does not quit on the `q`.
     bool onEvent(const ftxui::Event& event);
-    /// Builds the whole screen from fresh view-models.
+    /// Builds the whole screen from fresh view-models. The first render of a deferred restart
+    /// calls the `wake` hook, so the restart runs only after this frame is on the terminal.
     [[nodiscard]] ftxui::Element render();
 
     /// Carries out `action` through the session; a refusal is shown on the status line. `save`,
     /// `load` and `quit` are done here; after `engine restart` the engine is asked for its name.
+    /// With a `wake` hook `engine restart` only marks the restart (a second one is merged into
+    /// it) and a quit cancels a marked one.
     void dispatch(const Action& action);
 
     /// Shows `text` on the status line as an error until the next action (e.g. extension-file
@@ -76,9 +84,15 @@ class Shell {
     void runShellAction(const Action& action);
     // Moves the selection to the game's cursor after the game changed.
     void followGame();
+    // Every quit path: drops a marked restart first, then ends the loop.
+    void quit();
+    // The blocking half of a deferred restart, then ABOUT to the new engine.
+    void performRestart();
 
     Session&                   session_;
     std::function<void()>      quit_;
+    std::function<void()>      wake_;
+    bool                       restartFramed_{false};  // the "restarting" frame was rendered
     Panel                      focus_{Panel::Board};
     bool                       commandActive_{false};
     BoardCursor                cursor_;

@@ -134,9 +134,12 @@ StatusView makeStatusView(const Session& session, std::string_view message, std:
     const SessionState::Variant& state = session.state();
     StatusView                   view;
     view.engine = session.engineName().empty() ? "engine" : "engine " + session.engineName();
-    view.state  = describeState(state);
-    view.down   = std::holds_alternative<SessionState::Closed>(state) ||
-                std::holds_alternative<SessionState::NoAnswer>(state);
+    // CLI-16: the old engine's state no longer matters once its restart is due; the old name
+    // stays until restart() clears it.
+    const bool restarting = session.restartRequested();
+    view.state            = restarting ? std::string{"restarting"} : describeState(state);
+    view.down             = !restarting && (std::holds_alternative<SessionState::Closed>(state) ||
+                                std::holds_alternative<SessionState::NoAnswer>(state));
     view.rules =
         std::format("{}x{} {}", game.size().width, game.size().height, describeRules(game.rules()));
     view.side = game.position().sideToMove() == Side::Black ? "black to move" : "white to move";

@@ -114,7 +114,7 @@ struct ConsoleView {
 /// The status bar's content (F6). Every field is ready to draw.
 struct StatusView {
     std::string engine{};  ///< `engine` or `engine <name version>` once ABOUT answered.
-    std::string state{};   ///< `idle`, `searching`, ..., `closed (end of output), signal 9`.
+    std::string state{};   ///< `idle`, ..., `closed (end of output), signal 9`, `restarting`.
     bool        down{};    ///< The engine is closed or did not answer (drawn as a warning).
     std::string rules{};   ///< Board size and rules, e.g. `15x15 freestyle`.
     std::string side{};    ///< `black to move` or `white to move`.
@@ -132,7 +132,8 @@ struct StatusView {
 [[nodiscard]] std::string keyHints(Panel focus, bool commandLine);
 
 /// Builds the status bar from the session. `message` is the shell's last refusal; when empty
-/// the session's lastError() is shown.
+/// the session's lastError() is shown. While Session::restartRequested() the state reads
+/// `restarting` (not down), whatever the old engine's state.
 /// `notice` is the shell's last success message. Control characters in every text are shown
 /// escaped (escapeControls()).
 [[nodiscard]] StatusView makeStatusView(const Session& session, std::string_view message,

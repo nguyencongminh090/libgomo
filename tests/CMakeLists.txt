@@ -217,7 +217,7 @@ if(TARGET gomo_cli_core)
                                 cli/session_test.cpp cli/ui_state_test.cpp cli/tui_test.cpp
                                 cli/console_test.cpp cli/analysis_test.cpp
                                 cli/extension_file_test.cpp cli/extension_session_test.cpp
-                                cli/text_escape_test.cpp)
+                                cli/text_escape_test.cpp cli/restart_status_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -271,6 +271,10 @@ if(TARGET gomo_cli_core)
   # CLI-17: a pending forced command resets the analysis panel only when it would unforced.
   foreach(group keep reset)
     add_test(NAME cli17_${group} COMMAND gomo_cli_tests "-tc=cli17_${group}*")
+  endforeach()
+  # CLI-16: the restart mark and status (core), the deferred restart's frame order in the shell.
+  foreach(group mark status order merge quit keys)
+    add_test(NAME cli16_${group} COMMAND gomo_cli_tests "-tc=cli16_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

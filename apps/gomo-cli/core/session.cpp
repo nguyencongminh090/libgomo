@@ -95,7 +95,8 @@ std::expected<void, SessionError> Session::restart() {
     // Planning "Teardown": close and destroy the old stack before the new generation, so every
     // item it pushes while closing carries the old number and is dropped at the next drain.
     link_.reset();
-    untilSink_ = nullptr;
+    restartRequested_ = false;
+    untilSink_        = nullptr;
     pending_.reset();
     const Generation generation = queue_.nextGeneration();
     engineName_.clear();
@@ -183,6 +184,8 @@ std::expected<void, SessionError> Session::refuse(std::string text) {
 }
 
 std::expected<void, SessionError> Session::engineReady() const {
+    // CLI-16: the stack is about to be torn down; a request sent now would only be cut off.
+    if (restartRequested_) return std::unexpected(SessionError{"engine is restarting"});
     if (const auto* closed = std::get_if<SessionState::Closed>(&state_)) {
         return std::unexpected(SessionError{describe(*closed)});
     }

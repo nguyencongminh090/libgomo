@@ -2248,7 +2248,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli16_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli16_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-16-tsan",
@@ -2258,7 +2258,7 @@
         "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli16_'"
       ],
       "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli16_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-16-manual",
@@ -2268,7 +2268,7 @@
         "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :engine restart, capture the frames with script"
       ],
       "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :engine restart, capture the frames with script",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-14-tests",
