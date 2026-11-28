@@ -47,7 +47,8 @@ YXANALZ ends on a terminal event, exactly `ERROR No valid analyze move`, exactly
 `ERROR Unknown command: YXANALZ` (V3), or cancel + nudge; per-entry errors do not end it.
 
 Caveat on the live feature: Rapfi prints live depth/score/PV only after `YXSHOWINFO`, which the
-app does not send; the live run sent it by hand (`:raw YXSHOWINFO`). Open question to the owner.
+app does not send; the live run sent it by hand (`:raw YXSHOWINFO`). Owner decision 2026-11-28:
+never sent automatically; `rapfi.ext` offers it (CLI-09).
 Other decisions: the Analysis panel is reached with `a` (not in the Tab cycle, which cli06/07
 tests pin), sits under the console, previews a row's PV only while focused; `shownPv()` skips
 reports with only lower-ranked candidates (no flicker); `Game::load` rejects engine/app words

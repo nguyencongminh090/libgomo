@@ -292,6 +292,54 @@ sequenceDiagram
     Note over App,Deadline: Destroy DeadlineEngine (joins watchdog), then GomocupEngine, then ProcessTransport.
 ```
 
+## First consumer: gomo-cli
+
+`gomo-cli` ([`apps/gomo-cli/`](../../apps/gomo-cli/)) is a terminal analysis tool for Gomocup
+engines and the first application on libgomo. It uses the public API only. The top-level
+option `GOMO_BUILD_CLI` adds it (POSIX only; OFF in `CMakeLists.txt`, ON in the `default` and
+`tsan` presets), and FTXUI v7.0.3 is vendored for its screen. Design:
+[gomo-cli.md](gomo-cli.md); TUI library: [ADR-03](../adr/ADR-03-cli-tui-library.md); usage: the
+[README](../../README.md#gomo-cli).
+
+```mermaid
+flowchart LR
+    exe["gomo-cli (tui/main.cpp)"] --> tui["gomo_cli_tui (tui/)"]
+    exe --> wiring["gomo_cli_engine (wiring/)"]
+    tui --> cli["gomo_cli_core (core/)"]
+    tui --> ftxui["FTXUI"]
+    wiring --> cli
+    wiring --> libs["gomocup, engine, process, parse"]
+    cli --> core
+```
+
+| Target | Holds | May depend on |
+|---|---|---|
+| `gomo_cli_core` | game model, command parser, session state machine, event queue, view-models | `gomo::core` (plus `CloseReason` from `gomo/transport/transport.hpp`), the standard library |
+| `gomo_cli_engine` | `RawLogTransport`, the Gomocup engine stack, YXANALZ/ABOUT and `--ext` commands | the CLI core and every libgomo module, not FTXUI |
+| `gomo_cli_tui` | panels and key handling over the view-models | the CLI core and FTXUI |
+| `gomo-cli` (exe) | `main.cpp`: flags, wiring, FTXUI loop | all of the above |
+
+`scripts/check-cli-deps.sh` (ctest `cli01_deps`) proves three rules: the CLI core and the wiring
+include no FTXUI header; the CLI core includes no `gomo/gomocup`, `gomo/gtp`, `gomo/katagomo`,
+`gomo/process`, `wiring/` or `tui/` header; and no library file (`include/`, `src/`, the
+top-level `CMakeLists.txt` outside its `add_subdirectory`) refers to the app.
+
+**Engine stack.** One stack per engine process, built by the wiring
+([engine_stack.hpp](../../apps/gomo-cli/wiring/engine_stack.hpp)):
+`ProcessTransport` -> `RawLogTransport` (a `Transport` and `TransportListener` decorator that
+records every `>>` and `<<` line) -> `GomocupEngine` -> `DeadlineEngine`. The CLI core sees only
+the `EnginePort` and `CommandPort` of the `DeadlineEngine`, plus a `ProtocolCommands` object for
+Gomocup-specific commands. Teardown closes the transport first, then destroys the decorator and
+adapters, as in [Session lifecycle](#session-lifecycle).
+
+**Threads.** The engine's reader thread and the `DeadlineEngine` watchdog only push items
+(engine events, raw lines, close notices) onto the CLI core's `EventQueue` and call a
+non-blocking `wake()` (FTXUI `PostEvent`). The queue mutex is a leaf lock: nothing else is
+locked under it and `wake()` runs after it is released. The UI thread owns the `Session` and
+the game, makes every port call, and drains the queue on each wake and frame. Each item carries
+a generation number, so items from an engine stopped by `engine restart` are dropped.
+[event_queue.hpp](../../apps/gomo-cli/core/event_queue.hpp)
+
 ## Trade-offs
 
 The application coordinates shutdown because it owns the session objects. It calls

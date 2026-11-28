@@ -1,9 +1,11 @@
 # TODO
 
 ## Backlog
-- [ ] **CLI-10.** Document gomo-cli and get a review - size M - [detail](docs/todo/CLI-10-docs-review.md)
 - [ ] **CLI-13.** Escape engine text shown outside the console - size S - [detail](docs/todo/CLI-13-status-text-escaping.md)
 - [ ] **CLI-14.** Show parse-rule CustomEvents in the analysis panel - size S - [detail](docs/todo/CLI-14-custom-events-analysis-panel.md)
+- [ ] **CLI-15.** A refused force leaves the running Until cancelled - size S - [detail](docs/todo/CLI-15-refused-force-keeps-cancel.md)
+- [ ] **CLI-16.** Show "restarting" while the engine restarts - size S - [detail](docs/todo/CLI-16-restarting-status.md)
+- [ ] **CLI-17.** A forced plain command wipes the search's analysis - size S - [detail](docs/todo/CLI-17-forced-cmd-keeps-analysis.md)
 
 ## Active
 - [~] **CORE-08.** Rename the C++ namespace and public headers to gomo - size M - [detail](docs/todo/CORE-08-rename-cpp-integration.md)
@@ -20,6 +22,7 @@
 - [x] **CLI-07.** Console panel, command line and status bar - size M - [detail](docs/todo/CLI-07-tui-console-cmdline-status.md)
 - [x] **CLI-08.** Analysis panel, multi-PV table, PV preview and YXANALZ - size M - [detail](docs/todo/CLI-08-analysis-panel-yxanalz.md)
 - [x] **CLI-09.** Extension file: developer commands, parse rules and rule/layout keys - size M - [detail](docs/todo/CLI-09-extension-file.md)
+- [x] **CLI-10.** Document gomo-cli and get a review - size M - [detail](docs/todo/CLI-10-docs-review.md)
 - [x] **CLI-12.** Resolve a relative engine path before the engine's working directory changes - size M - [detail](docs/todo/CLI-12-engine-path-before-chdir.md)
 - [x] **CORE-01.** CMake skeleton and protocol-neutral core types - size M - [detail](docs/todo/CORE-01-cmake-skeleton-core-types.md)
 - [x] **CORE-02.** Tuần tự hóa callback của DeadlineEngine khi hết hạn - size M - [detail](docs/todo/CORE-02-serialize-deadline-callbacks.md)

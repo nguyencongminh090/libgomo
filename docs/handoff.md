@@ -12,16 +12,17 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..09 and CLI-12 done. Core
-has `coord_notation`, `tokenizer`, `command_parser`, `cli_args`, `game`, `view_models`,
-`ui_state`, `console`, `analysis`, `extension_file`, `event_queue`, `protocol`, `session`.
-Wiring has `raw_log_transport`, `gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` +
-`main.cpp`; sample `apps/gomo-cli/examples/rapfi.ext`. Suite 208/208; tsan `cli04/05/08/09_*`
-green. Live report `docs/reports/gomo-cli-live-2026-11-28.md`.
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..10 and CLI-12 done; the
+planned todos are complete. Documented in README (gomo-cli section), `docs/design/architecture.md`
+and `docs/design/gomo-cli.md` ("Decisions after the planning"). Suite 208/208; tsan `^cli`
+89/89. Live report `docs/reports/gomo-cli-live-2026-11-28.md`. Reviewer: thread boundary sound.
 
 ## Next step
-CLI-10: README/architecture docs and the `reviewer` agent. Backlog: CLI-13 (escape engine text
-in the status bar), CLI-14 (CustomEvents in the analysis panel); both need owner features. Separately: close CORE-08/09/10 once their acceptance edits are
+Owner adds features for the backlog, then pick from: CLI-15 (refused force leaves the Until
+cancelled, a real hang), CLI-13 (escape engine text in the status bar), CLI-16 ("restarting"
+status), CLI-17 (forced cmd wipes the analysis), CLI-14 (CustomEvents in the analysis panel).
+Owner questions: CLI-12's absolute argv[0]; `CLI-08-live` checks only the report's existence;
+manual feature steps say `../Lab/...` (from the repo `../../Lab/...`). Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
