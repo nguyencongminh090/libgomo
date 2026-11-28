@@ -19,7 +19,7 @@ gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..05 done. Core
 Suite 156/156; tsan `cli04_*`, `cli05_*` green. Paused after CLI-05 for the owner's review.
 
 ## Next step
-CLI-06: TUI shell and board. CLI-08 waits for the owner's analyze answer (see Uncertain).
+CLI-06 (active): TUI shell and board. CLI-08 has the owner's analyze grammar in its todo.
 Then CLI-07..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
@@ -30,20 +30,17 @@ approved.
 - CLI-03 decisions not in the planning (listed in its Evidence): script order and load
   whitelist (undo/redo added), block/portal toggles, `new` keeps rules and layout. A layout given
   through the API with duplicate cells does not survive save/load (toggles drop the duplicate).
-- CLI-04: core `event_queue.hpp` includes `gomo/transport/transport.hpp` for CloseReason. The
-  deps script and symbol map allow it; the owner table says core includes only `gomo/core/*`.
-  Owner to confirm. Refused writes (may contain `\n`) are still recorded; CLI-07 console must
+- CLI-04: refused writes (may contain `\n`) are still recorded; CLI-07 console must
   cope. The `style_doc_comments` ctest does not cover `apps/gomo-cli/wiring` (passes by hand).
 - CLI-05 interface decisions approved by the owner (2026-11-28): `EngineEvent::last`,
   EngineLink, RequestSink, EngineFactory, the ProtocolCommands shape, NoAnswer by error text.
 - CloseReason include in core: kept (dispatcher decision 2026-11-28, owner delegated): the
   header is declarations only and the deps script allows it; a copied enum would be duplication.
-- CLI-08 analyze, proposed to the owner and awaiting an answer: the YXANALZ predicate should end
-  only on a terminal event or `ERROR No valid analyze move` (per-entry "ignored" errors stay in
-  the console), and on V3's `Unknown command` (otherwise it never ends). Candidates: empty
-  unblocked cells within radius 2 of stones, nearest N (default 20); optional `analyze <coords>`
-  and `--analyze-max` extend the frozen F5 grammar and need the owner's yes.
-  `rule` with no Gomocup id is refused at `go`, not inline (needs a `supports` on the protocol).
+- CLI-08 analyze, owner decision 2026-11-28 (in the CLI-08 todo): `analyze <coord>...` analyzes
+  exactly the given cells; bare `analyze` is a parse error. The YXANALZ predicate ends on a
+  terminal event, `ERROR No valid analyze move`, V3's `Unknown command`, or cancel + nudge, not
+  on per-entry "ignored" errors. Tests using a bare `analyze` (cli02, cli05) get updated.
+- `rule` with no Gomocup id is refused at `go`, not inline (needs a `supports` on the protocol).
 - CLI-12 done (library): ProcessTransport makes a relative program path with '/' absolute when
   a workingDirectory is set. Rapfi path from the repo is `../../Lab/Rapfi_V2/...`.
 - `dead1_callback` failed once in a full parallel run (passed 26 reruns); timing flake to watch.
