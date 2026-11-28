@@ -7,6 +7,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(GOMO_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+# The gomo-cli app (apps/gomo-cli) and its vendored FTXUI; off so library consumers skip them.
+option(GOMO_BUILD_CLI "Build the gomo-cli terminal app (POSIX only)" OFF)
 
 function(gomo_enable_warnings target)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -85,6 +87,10 @@ if(UNIX)
   target_compile_features(gomo_process PUBLIC cxx_std_23)
   target_link_libraries(gomo_process PUBLIC gomo::transport)
   gomo_enable_warnings(gomo_process)
+endif()
+
+if(GOMO_BUILD_CLI AND UNIX)
+  add_subdirectory(apps/gomo-cli)
 endif()
 
 enable_testing()

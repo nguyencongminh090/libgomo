@@ -1,0 +1,32 @@
+# gomo-cli: terminal analysis tool for Gomocup engines (planning gomo-cli, ADR-03).
+# Three layers: gomo_cli_core (protocol and TUI free), gomo_cli_engine (protocol wiring) and the
+# gomo-cli executable (FTXUI). scripts/check-cli-deps.sh keeps the layers apart.
+
+# Vendored FTXUI (third_party/ftxui/VERSION). SYSTEM keeps its headers out of our warnings, and
+# gomo_enable_warnings is never applied to its targets.
+set(FTXUI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(FTXUI_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(FTXUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(FTXUI_ENABLE_INSTALL OFF CACHE BOOL "" FORCE)
+set(FTXUI_QUIET ON CACHE BOOL "" FORCE)
+add_subdirectory(${PROJECT_SOURCE_DIR}/third_party/ftxui ${CMAKE_BINARY_DIR}/third_party/ftxui
+                 EXCLUDE_FROM_ALL SYSTEM)
+
+# Session state, command parser and view-models. Depends on the ports only.
+add_library(gomo_cli_core STATIC core/version.cpp)
+target_include_directories(gomo_cli_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(gomo_cli_core PUBLIC cxx_std_23)
+target_compile_definitions(gomo_cli_core PRIVATE GOMO_CLI_VERSION="${PROJECT_VERSION}")
+target_link_libraries(gomo_cli_core PUBLIC gomo::core)
+gomo_enable_warnings(gomo_cli_core)
+
+# Protocol wiring: engine stack, Gomocup encoder and commands. Sources arrive with CLI-04/05.
+add_library(gomo_cli_engine INTERFACE)
+target_link_libraries(gomo_cli_engine INTERFACE gomo_cli_core gomo::gomocup gomo::engine
+                                                gomo::process gomo::parse)
+
+# The TUI: renders view-models and turns keys into actions. Only this target sees FTXUI.
+add_executable(gomo-cli tui/main.cpp)
+target_link_libraries(gomo-cli PRIVATE gomo_cli_engine ftxui::component ftxui::dom
+                                       ftxui::screen)
+gomo_enable_warnings(gomo-cli)

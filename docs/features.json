@@ -1968,7 +1968,7 @@
         "cmake --preset default && cmake --build --preset default"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-01-version",
@@ -1978,7 +1978,7 @@
         "build/default/apps/gomo-cli/gomo-cli --version | grep -q '^gomo-cli '"
       ],
       "checked_by": "build/default/apps/gomo-cli/gomo-cli --version | grep -q '^gomo-cli '",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-01-libonly",
@@ -1988,7 +1988,7 @@
         "cmake -S . -B build/libonly -G Ninja -DGOMO_WARNINGS_AS_ERRORS=ON -DGOMO_BUILD_CLI=OFF && cmake --build build/libonly && ! grep -qi ftxui build/libonly/CMakeCache.txt"
       ],
       "checked_by": "cmake -S . -B build/libonly -G Ninja -DGOMO_WARNINGS_AS_ERRORS=ON -DGOMO_BUILD_CLI=OFF && cmake --build build/libonly && ! grep -qi ftxui build/libonly/CMakeCache.txt",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-01-deps",
@@ -1998,7 +1998,7 @@
         "scripts/check-cli-deps.sh && scripts/check-core-deps.sh"
       ],
       "checked_by": "scripts/check-cli-deps.sh && scripts/check-core-deps.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-01-wake",
@@ -2008,7 +2008,7 @@
         "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli01_'"
       ],
       "checked_by": "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli01_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-01-format",
@@ -2018,7 +2018,7 @@
         "grep -q apps scripts/check-format.sh && grep -q apps scripts/check-line-length.sh && scripts/check-format.sh && scripts/check-line-length.sh"
       ],
       "checked_by": "grep -q apps scripts/check-format.sh && grep -q apps scripts/check-line-length.sh && scripts/check-format.sh && scripts/check-line-length.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-02-tests",

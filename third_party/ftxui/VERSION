@@ -1,0 +1,9 @@
+FTXUI v7.0.3
+upstream: https://github.com/ArthurSonzogni/FTXUI
+commit: f921fad208912747c17d129a8ef75ec7624b6eec
+license: MIT (LICENSE)
+copied: 2026-11-28 (ADR-03-cli-tui-library)
+kept: include/, src/ (without *_test.cpp, *_fuzzer.cpp), cmake/, CMakeLists.txt, LICENSE,
+      examples/CMakeLists.txt and doc/CMakeLists.txt (both return at once unless
+      FTXUI_BUILD_EXAMPLES / FTXUI_BUILD_DOCS is ON; the top-level CMakeLists adds them).
+Not edited. To upgrade: replace this folder from a new tag and update this file.

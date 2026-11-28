@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lists every C++ line over 100 columns (characters, UTF-8 aware) in the given directories or files.
-# Usage: scripts/check-line-length.sh [dir|file...]   (default: include src tests)
+# Usage: scripts/check-line-length.sh [dir|file...]   (default: include src tests apps)
 # Exit 0 = clean, 1 = long line(s) printed as file:line:text, 2 = bad argument or grep error.
 # Rule: .claude/rules/coding-style.md. third_party/ is never scanned.
 set -euo pipefail
@@ -10,7 +10,7 @@ cd "$root"
 limit=100
 
 paths=("$@")
-[ "${#paths[@]}" -gt 0 ] || paths=(include src tests)
+[ "${#paths[@]}" -gt 0 ] || paths=(include src tests apps)
 
 status=0
 scan() {

@@ -199,8 +199,19 @@ add_test(NAME ctest_coverage
 
 # Style checks over the whole tree (rule: .claude/rules/coding-style.md).
 add_test(NAME style_line_length
-         COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-line-length.sh include src tests)
+         COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-line-length.sh include src tests apps)
 add_test(NAME style_doc_comments
-         COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-doc-comments.sh include)
+         COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-doc-comments.sh include apps/gomo-cli/core)
 add_test(NAME style_format
          COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-format.sh)
+
+# gomo-cli tests (planning gomo-cli). Only when the app is built.
+if(TARGET gomo_cli_core)
+  add_executable(gomo_cli_tests main.cpp cli/wake_test.cpp)
+  target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine ftxui::component ftxui::dom
+                                               ftxui::screen)
+  target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+  gomo_enable_warnings(gomo_cli_tests)
+  add_test(NAME cli01_wake COMMAND gomo_cli_tests "-tc=cli01_wake*")
+endif()
+add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

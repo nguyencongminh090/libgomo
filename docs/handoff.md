@@ -12,19 +12,20 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L): wrote `features/gomo-cli/planning.md` (draft) and
-`docs/adr/ADR-03-cli-tui-library.md` (draft: FTXUI, vendored). Waiting for owner approval and
-answers to the six open questions. No code written. Baseline: build OK, 119/119 tests,
-core-deps, format and harness checks green.
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01 done. GOMO_BUILD_CLI option
+(ON in presets), FTXUI v7.0.3 vendored, three targets in `apps/gomo-cli/`, `gomo-cli --version`,
+`scripts/check-cli-deps.sh`, style checks widened to `apps/`, `docs/design/gomo-cli.md`.
+Suite 121/121; tsan `cli01_*` green.
 
 ## Next step
-After approval: planning -> approved, ADR-03 -> active, add `CLI` to harness.json, write todos
-CLI-01..CLI-10 with their features in docs/features.json, then start CLI-01.
-Separately: close CORE-08/09/10 once their acceptance-file edits are approved.
+CLI-02: coordinate notation, command parser, cli args (table-driven doctest, `cli02_*`).
+Then CLI-03..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
+approved.
 
 ## Uncertain
-- gomo-cli: `pbrain-rapfi` is not on PATH (planning open question 1). FTXUI PostEvent thread
-  safety is to be confirmed under tsan in CLI-01 (ADR-03).
+- gomo-cli: manual runs use Rapfi V2 by path (`../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi`),
+  not on PATH. `gomo_cli_engine` is an INTERFACE target until CLI-04 gives it sources.
+  Design id `CLI-11` is taken by `docs/design/gomo-cli.md`; the next new CLI todo is CLI-12.
 - LIVE-01: YXANALZ asserts one of the two listed moves (spike saw only 9,9; 6,6 also appears).
   V3 stable and the AUD-08 drop race are not covered.
 - TSAN-01: the same g++ 15 warnings also break any other -O2 build with

@@ -9,7 +9,8 @@
       "binaryDir": "${sourceDir}/build/default",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "GOMO_WARNINGS_AS_ERRORS": "ON"
+        "GOMO_WARNINGS_AS_ERRORS": "ON",
+        "GOMO_BUILD_CLI": "ON"
       }
     },
     {
