@@ -12,14 +12,15 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..03 done. Core has
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..04 done. Core has
 `coord_notation`, `tokenizer`, `command_parser` (Action variant, ParseError{column,text}),
 `cli_args` (Config), `game` (replay undo/redo, save/load as a script string), `view_models`
-(board, move list). Suite 135/135.
+(board, move list), `event_queue` (leaf-locked, generation, edge wake). Wiring has
+`raw_log_transport`. Suite 143/143; tsan `cli04_*` green.
 
 ## Next step
-CLI-04: raw-log Transport decorator and the UI event queue (`cli04_*`, tsan).
-Then CLI-05..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
+CLI-05: fake Gomocup engine and the session integration test (`cli05_*`).
+Then CLI-06..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
@@ -29,6 +30,10 @@ approved.
 - CLI-03 decisions not in the planning (listed in its Evidence): script order and load
   whitelist (undo/redo added), block/portal toggles, `new` keeps rules and layout. A layout given
   through the API with duplicate cells does not survive save/load (toggles drop the duplicate).
+- CLI-04: core `event_queue.hpp` includes `gomo/transport/transport.hpp` for CloseReason. The
+  deps script and symbol map allow it; the owner table says core includes only `gomo/core/*`.
+  Owner to confirm. Refused writes (may contain `\n`) are still recorded; CLI-07 console must
+  cope. The `style_doc_comments` ctest does not cover `apps/gomo-cli/wiring` (passes by hand).
 - CLI-12 (backlog, no feature yet): a relative `--engine` path fails with the default `--cwd`
   because ProcessTransport chdirs before spawn. Needs an owner feature and a layer decision.
 - `dead1_callback` failed once in a full parallel run (passed 26 reruns); timing flake to watch.

@@ -2048,7 +2048,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli04_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli04_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-04-tsan",
@@ -2058,7 +2058,7 @@
         "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli04_'"
       ],
       "checked_by": "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli04_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-05-tests",

@@ -209,7 +209,8 @@ add_test(NAME style_format
 if(TARGET gomo_cli_core)
   add_executable(gomo_cli_tests main.cpp cli/wake_test.cpp cli/coord_notation_test.cpp
                                 cli/command_parser_test.cpp cli/cli_args_test.cpp
-                                cli/game_test.cpp cli/view_models_test.cpp)
+                                cli/game_test.cpp cli/view_models_test.cpp
+                                cli/event_queue_test.cpp cli/raw_log_transport_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine ftxui::component ftxui::dom
                                                ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -220,6 +221,9 @@ if(TARGET gomo_cli_core)
   endforeach()
   foreach(group undo jump layout rules new bounds save load view)
     add_test(NAME cli03_${group} COMMAND gomo_cli_tests "-tc=cli03_${group}*")
+  endforeach()
+  foreach(group kind queue wake gen order classify close threads)
+    add_test(NAME cli04_${group} COMMAND gomo_cli_tests "-tc=cli04_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)
