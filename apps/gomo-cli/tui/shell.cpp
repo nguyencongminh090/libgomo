@@ -97,14 +97,14 @@ bool Shell::onCommandKey(const Event& event) {
             return true;
         }
         // A parse error keeps the line open with the error under it; nothing reaches the session.
-        auto action = commandLine_.submit();
+        auto action = commandLine_.submit(session_.extensionNames());
         if (!action) return true;
         commandActive_ = false;
         dispatch(*action);
         return true;
     }
     if (event == Event::Tab) {
-        (void)commandLine_.complete();
+        (void)commandLine_.complete(session_.extensionNames());
         return true;
     }
     if (event == Event::ArrowUp) {

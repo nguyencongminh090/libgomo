@@ -17,8 +17,8 @@
 //                       coordinate lines and DONE that follow are unknown commands too
 //   --die-on-search N   the first search exits with status N at once
 // Commands: START n, RECTSTART w,h, INFO ..., BEGIN, BOARD/YXBOARD ... DONE (x,y,c; c=3 is a
-// wall), TURN x,y, YXSTOP, YXANALZ x,y ... DONE, ABOUT, END. Like Rapfi, lines other than YXSTOP
-// that arrive while thinking are dropped.
+// wall), TURN x,y, YXSTOP, YXANALZ x,y ... DONE, ABOUT, ECHO <text> (prints <text>), END. Like
+// Rapfi, lines other than YXSTOP that arrive while thinking are dropped.
 #include <algorithm>
 #include <cstddef>
 #include <cstdio>
@@ -259,6 +259,9 @@ int main(int argc, char** argv) {
             say(std::to_string(list.front().first) + "," + std::to_string(list.front().second));
         } else if (head == "ABOUT") {
             say("name=\"fake\", version=\"1.0\", author=\"libgomo tests\", country=\"none\"");
+        } else if (head == "ECHO") {
+            // CLI-09: prints the rest of the line, so a test can script any reply.
+            say(line.size() > 5 ? line.substr(5) : std::string{});
         } else if (head == "END") {
             return 0;
         } else {

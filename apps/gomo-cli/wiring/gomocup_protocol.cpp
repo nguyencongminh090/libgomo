@@ -1,5 +1,7 @@
 #include "wiring/gomocup_protocol.hpp"
 
+#include <memory>
+#include <regex>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -147,6 +149,101 @@ bool GomocupProtocol::isNudgeReply(const SearchEvent& event) const {
 bool GomocupProtocol::isErrorReply(const SearchEvent& event) const {
     const auto* message = std::get_if<MessageEvent>(&event);
     return message && message->text.starts_with("ERROR");
+}
+
+}  // namespace gomo::cli
+
+namespace gomo::cli {
+
+namespace {
+
+// Lines a parse rule must leave alone: moves and SWAP end a search, ERROR is a terminal event or
+// an error reply, and the ABOUT reply drives identify() and the stop nudge.
+constexpr std::string_view kProtectedLines[] = {
+    "7,7",
+    "0,0",
+    "14,14",
+    "19,19",
+    "SWAP",
+    "ERROR",
+    "ERROR Unknown command: YXVCF",
+    "ERROR No valid analyze move",
+    R"(name="Rapfi", version="0.44.01", author="Rapfi developers", country="China")"};
+
+bool isProtected(std::string_view line) {
+    return isTerminal(parse::parseGomocupLine(line)) ||
+           std::holds_alternative<CustomEvent>(parseAboutLine(line));
+}
+
+SearchEvent matchRules(const std::vector<ExtParseRule>& rules, std::string_view line) {
+    if (isProtected(line)) return UnparsedEvent{std::string{line}};
+    std::match_results<std::string_view::const_iterator> match;
+    for (const ExtParseRule& rule : rules) {
+        if (!std::regex_search(line.begin(), line.end(), match, *rule.regex)) continue;
+        CustomEvent event{.tag = rule.tag};
+        bool        fits = true;
+        for (std::size_t i = 0; i < rule.fields.size() && fits; ++i) {
+            const auto& group = match[i + 1];
+            // An optional group that took no part becomes an empty string field.
+            auto value =
+                fieldValue(rule.fields[i].type, std::string_view{group.first, group.second});
+            fits = value.has_value();
+            if (fits) event.fields.emplace_back(rule.fields[i].name, std::move(*value));
+        }
+        if (fits) return event;
+    }
+    return UnparsedEvent{std::string{line}};
+}
+
+}  // namespace
+
+std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules) {
+    std::vector<ExtError> errors;
+    std::erase_if(rules, [&](const ExtParseRule& rule) {
+        for (std::string_view line : kProtectedLines) {
+            if (!std::regex_search(line.begin(), line.end(), *rule.regex)) continue;
+            errors.push_back(ExtError{rule.source, "parse rule '" + rule.tag +
+                                                       "' matches the Gomocup line '" +
+                                                       std::string(line) +
+                                                       "' (a rule may not claim moves, SWAP, "
+                                                       "ERROR or the ABOUT reply)"});
+            return true;
+        }
+        return false;
+    });
+    return errors;
+}
+
+parse::LineParser extensionLineParser(std::vector<ExtParseRule> rules) {
+    if (rules.empty()) return {};
+    // Immutable after this point: the reader threads of every stack share it.
+    auto shared = std::make_shared<const std::vector<ExtParseRule>>(std::move(rules));
+    return [shared](std::string_view line) { return matchRules(*shared, line); };
+}
+
+std::expected<Command, EngineError> GomocupProtocol::extension(const ExtCommandDef&   def,
+                                                               std::span<const Value> args,
+                                                               const SearchRequest& request) const {
+    std::vector<std::string> lines;
+    const auto               walls = wallLines(request.position.layout());
+    if (def.setupPosition) {
+        auto setup = gomocupSetupLines(request);
+        if (!setup) return std::unexpected(setup.error());
+        lines = std::move(*setup);
+        // YXBOARD sets the position without a search, as for YXANALZ.
+        auto block = encode::boardBlock("YXBOARD", request.position.moves(), walls);
+        lines.insert(lines.end(), block.begin(), block.end());
+    }
+    std::string head = def.head;
+    for (const Value& arg : args) head += " " + format(arg);
+    lines.push_back(std::move(head));
+    if (def.blockPosition) {
+        // boardBlock's own head and DONE are dropped: the definition names its terminator.
+        const auto block = encode::boardBlock("", request.position.moves(), walls);
+        lines.insert(lines.end(), block.begin() + 1, block.end() - 1);
+    }
+    if (def.terminator) lines.push_back(*def.terminator);
+    return Command{.lines = std::move(lines)};
 }
 
 }  // namespace gomo::cli

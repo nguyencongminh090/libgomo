@@ -212,6 +212,7 @@ std::expected<Handled, SessionError> Session::handle(const Action& action) {
     if (const auto* go = std::get_if<Go>(&action)) return this->go(*go);
     if (const auto* cells = std::get_if<Analyze>(&action)) return analyze(*cells);
     if (const auto* cmd = std::get_if<Cmd>(&action)) return command(*cmd);
+    if (const auto* call = std::get_if<ExtCall>(&action)) return extension(*call);
     if (std::holds_alternative<Stop>(action)) return stop();
     if (const auto* line = std::get_if<Raw>(&action)) return raw(*line);
     if (std::holds_alternative<EngineRestart>(action)) {
@@ -340,35 +341,79 @@ std::expected<Handled, SessionError> Session::command(const Cmd& cmd) {
     if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
     Command command{.name = cmd.name};
     for (const auto& arg : cmd.args) command.args.push_back(argValue(arg, game_.size().height));
-
-    const std::uint64_t id   = ++nextId_;
-    RequestSink&        sink = link_->newSink(id);
+    RequestSink::Predicate done;
     if (cmd.until) {
         const ProtocolCommands* protocol = &link_->protocol();
-        command.completion               = Command::Until{sink.until(
-            [protocol, token = *cmd.until](const SearchEvent& e) {
-                return isTerminal(e) || protocol->isErrorReply(e) || matchesToken(e, token);
-            },
-            [protocol](const SearchEvent& e) { return protocol->isNudgeReply(e); })};
+        done                             = [protocol, token = *cmd.until](const SearchEvent& e) {
+            return isTerminal(e) || protocol->isErrorReply(e) || matchesToken(e, token);
+        };
+    }
+    return run(std::move(command), std::move(done), cmd.force);
+}
+
+void Session::setExtensions(std::vector<ExtCommandDef> commands) {
+    extensions_ = std::move(commands);
+    extensionNames_.clear();
+    for (const auto& def : extensions_) extensionNames_.push_back(def.name);
+}
+
+std::expected<Handled, SessionError> Session::extension(const ExtCall& call) {
+    const auto def = std::ranges::find(extensions_, call.name, &ExtCommandDef::name);
+    if (def == extensions_.end()) {
+        return std::unexpected(refuse("unknown extension command '" + call.name + "'").error());
+    }
+    if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    auto args = commandArgs(*def, call.args, game_.size().width, game_.size().height);
+    if (!args) return std::unexpected(refuse(std::move(args.error())).error());
+    const ProtocolCommands* protocol = &link_->protocol();
+    auto                    built =
+        protocol->extension(*def, *args, {game_.rules(), game_.position(), game_.limits()});
+    if (!built) return std::unexpected(refuse(built.error()).error());
+    RequestSink::Predicate done;
+    if (def->until) {
+        // A terminal event always ends it too, so a stray move never leaves the session Busy.
+        done = [protocol, until = *def->until](const SearchEvent& e) {
+            if (isTerminal(e) || (until.error && protocol->isErrorReply(e))) return true;
+            if (const auto* c = std::get_if<CustomEvent>(&e)) {
+                if (std::ranges::contains(until.customTags, c->tag)) return true;
+            }
+            return std::ranges::any_of(until.tokens,
+                                       [&](const std::string& t) { return matchesToken(e, t); });
+        };
+    }
+    return run(std::move(*built), std::move(done), call.force || def->force);
+}
+
+std::expected<Handled, SessionError> Session::run(Command command, RequestSink::Predicate done,
+                                                  bool force) {
+    const bool          until = static_cast<bool>(done);
+    const std::uint64_t id    = ++nextId_;
+    RequestSink&        sink  = link_->newSink(id);
+    if (until) {
+        const ProtocolCommands* protocol = &link_->protocol();
+        command.completion =
+            Command::Until{sink.until(std::move(done), [protocol](const SearchEvent& e) {
+                return protocol->isNudgeReply(e);
+            })};
     }
     if (!link_->commands().canExecute(command)) {
         return std::unexpected(refuse(EngineError::Unsupported).error());
     }
-    const std::uint64_t   over = cmd.force ? activeId() : 0;
+    const std::uint64_t   over = force ? activeId() : 0;
     SessionState::Variant next = SessionState::Idle{};
-    if (cmd.until) next = SessionState::Busy{id};
+    if (until) next = SessionState::Busy{id};
     // A running Until is not ended by YXSTOP when its engine is idle: cancel it and nudge after
     // the library has queued this command (planning "Risks", YXSTOP row).
     RequestSink* stuck = over != 0 ? untilSink_ : nullptr;
     if (stuck) stuck->cancel();
-    if (auto sent = link_->commands().execute(command, sink, {.force = cmd.force}); !sent) {
+    if (auto sent = link_->commands().execute(command, sink, {.force = force}); !sent) {
         return std::unexpected(refuse(sent.error()).error());
     }
     if (stuck) (void)link_->engine().sendRaw(link_->protocol().nudgeLine());
     if (over != 0) {
-        pending_ = Pending{id, next, cmd.until ? &sink : nullptr, game_.position()};
+        pending_ = Pending{id, next, until ? &sink : nullptr, game_.position()};
         state_   = SessionState::Stopping{over};
-    } else if (cmd.until) {
+    } else if (until) {
         state_     = next;
         untilSink_ = &sink;
         requested_ = game_.position();

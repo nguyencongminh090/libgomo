@@ -1,7 +1,11 @@
 // Entry point of gomo-cli (TUI layer): parses the flags, builds the session over a Gomocup engine
 // stack and runs the FTXUI loop (planning gomo-cli, "Thread model").
+#include <format>
+#include <fstream>
 #include <iostream>
+#include <iterator>
 #include <memory>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -12,11 +16,39 @@
 
 #include "core/cli_args.hpp"
 #include "core/event_queue.hpp"
+#include "core/extension_file.hpp"
 #include "core/game.hpp"
 #include "core/session.hpp"
 #include "core/version.hpp"
 #include "tui/shell.hpp"
 #include "wiring/engine_stack.hpp"
+#include "wiring/gomocup_protocol.hpp"
+
+namespace {
+
+// Reads the `--ext` files in order (planning F8). A bad line or file is skipped and reported as
+// `file:line: text`; the app starts without it.
+gomo::cli::Extensions loadExtensions(const std::vector<std::string>& paths,
+                                     std::vector<std::string>&       errors) {
+    gomo::cli::Extensions extensions;
+    for (const std::string& path : paths) {
+        std::ifstream in(path, std::ios::binary);
+        if (!in) {
+            errors.push_back(path + ": cannot read the extension file");
+            continue;
+        }
+        const std::string text{std::istreambuf_iterator<char>{in}, {}};
+        for (const auto& error : gomo::cli::parseExtensionFile(path, text, extensions)) {
+            errors.push_back(error.message());
+        }
+    }
+    for (const auto& error : gomo::cli::checkGomocupParseRules(extensions.parseRules)) {
+        errors.push_back(error.message());
+    }
+    return extensions;
+}
+
+}  // namespace
 
 int main(int argc, char** argv) {
     using namespace gomo::cli;
@@ -43,23 +75,40 @@ int main(int argc, char** argv) {
     }
     game->setLimits(gomo::Limits{.turnTime = config->turnTime});
 
+    std::vector<std::string> extErrors;
+    Extensions               extensions = loadExtensions(config->extFiles, extErrors);
+    for (const ExtEntry& entry : extensions.entries) {
+        if (auto applied = game->apply(ExtSet{entry.target, entry.key, entry.value}); !applied) {
+            extErrors.push_back(ExtError{entry.source, applied.error().text}.message());
+        }
+    }
+    EngineStackOptions options = engineStackOptions(*config);
+    options.extraParser        = extensionLineParser(std::move(extensions.parseRules));
+
     // Declaration order is the teardown contract: the session (and its engine threads) goes
     // before the queue whose wake it may still fire, and the queue before the screen that wake
     // posts to. The wake only posts; the UI thread drains on that event (event_queue.hpp rule 3).
     auto       screen = ftxui::ScreenInteractive::Fullscreen();
     EventQueue queue{[&screen] { screen.PostEvent(ftxui::Event::Custom); }};
-    auto       session = std::make_unique<Session>(std::move(*game), queue,
-                                                   gomocupFactory(engineStackOptions(*config)));
+    auto       session =
+        std::make_unique<Session>(std::move(*game), queue, gomocupFactory(std::move(options)));
+    session->setExtensions(std::move(extensions.commands));
     // A failed start leaves the session Closed; its lastError() is on the status line. The ABOUT
     // request goes out before the loop; a `go` typed before its reply is refused as busy.
     if (session->start()) (void)session->identify();
 
     tui::Shell shell(*session, screen.ExitLoopClosure());
-    auto       view = ftxui::Renderer([&shell] {
+    if (!extErrors.empty()) {
+        std::string shown = extErrors.front();
+        if (extErrors.size() > 1)
+            shown += std::format(" (+{} more, printed on exit)", extErrors.size() - 1);
+        shell.showError(std::move(shown));
+    }
+    auto view = ftxui::Renderer([&shell] {
         shell.drain();  // rule 5: drain on every frame too, then render once
         return shell.render();
     });
-    auto       root = ftxui::CatchEvent(
+    auto root = ftxui::CatchEvent(
         view, [&shell](const ftxui::Event& event) { return shell.onEvent(event); });
     // FTXUI v7.0.3 defaults to raising SIGINT on Ctrl-C even when it is handled (app.cpp
     // force_handle_ctrl_c_ = true), which would kill the app before the engine is closed below.
@@ -69,5 +118,7 @@ int main(int argc, char** argv) {
 
     // Close the engine on the UI thread while the queue and the screen still exist.
     session.reset();
+    // The fullscreen loop hid stderr: the load errors are printed once it has ended.
+    for (const auto& error : extErrors) std::cerr << "gomo-cli: " << error << '\n';
     return 0;
 }

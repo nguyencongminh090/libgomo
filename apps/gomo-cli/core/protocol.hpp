@@ -18,6 +18,7 @@
 #include <string_view>
 
 #include "core/event_queue.hpp"
+#include "core/extension_file.hpp"
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/coord.hpp"
 #include "gomo/core/engine_port.hpp"
@@ -61,6 +62,13 @@ class ProtocolCommands {
     /// True when `event` is an engine error reply that does not end a search by itself (for
     /// Gomocup an `ERROR` line, which the adapter turns into a MessageEvent).
     [[nodiscard]] virtual bool isErrorReply(const SearchEvent& event) const = 0;
+
+    /// Builds the lines of extension command `def` with its typed `args` (commandArgs), using
+    /// `request` for `setup=position` and `block=position`. The completion is left None: the
+    /// session sets it from `def.until`. Errors: Unsupported (the default, for a protocol without
+    /// extension commands) when the protocol cannot express it.
+    [[nodiscard]] virtual std::expected<Command, EngineError> extension(
+        const ExtCommandDef& def, std::span<const Value> args, const SearchRequest& request) const;
 };
 
 /// The sink of one session request: pushes every event onto the queue with its request id.

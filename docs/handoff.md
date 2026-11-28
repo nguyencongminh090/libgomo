@@ -12,16 +12,16 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..08 and CLI-12 done. Core
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..09 and CLI-12 done. Core
 has `coord_notation`, `tokenizer`, `command_parser`, `cli_args`, `game`, `view_models`,
-`ui_state`, `console`, `analysis`, `event_queue`, `protocol`, `session`. Wiring has
-`raw_log_transport`, `gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` + `main.cpp`.
-Suite 199/199; tsan `cli04_*`, `cli05_*`, `cli08_*` green. Live report
-`docs/reports/gomo-cli-live-2026-11-28.md`.
+`ui_state`, `console`, `analysis`, `extension_file`, `event_queue`, `protocol`, `session`.
+Wiring has `raw_log_transport`, `gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` +
+`main.cpp`; sample `apps/gomo-cli/examples/rapfi.ext`. Suite 208/208; tsan `cli04/05/08/09_*`
+green. Live report `docs/reports/gomo-cli-live-2026-11-28.md`.
 
 ## Next step
-CLI-09 (active): extension file (`--ext`), then
-CLI-10. CLI-13 (backlog) escapes engine text in the status bar. Separately: close CORE-08/09/10 once their acceptance edits are
+CLI-10: README/architecture docs and the `reviewer` agent. Backlog: CLI-13 (escape engine text
+in the status bar), CLI-14 (CustomEvents in the analysis panel); both need owner features. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain

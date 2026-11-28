@@ -101,8 +101,9 @@ class CommandLine {
     /// Parses the text (Enter). On success the line goes to the history (not repeating the last
     /// entry) and the text is cleared. On a parse error the text is kept for fixing and error()
     /// holds the error; nothing else changes. The shell leaves an empty line
-    /// unsubmitted.
-    [[nodiscard]] std::expected<Action, ParseError> submit();
+    /// unsubmitted. `extensions` are the extension-file command names (parseCommand).
+    [[nodiscard]] std::expected<Action, ParseError> submit(
+        std::span<const std::string> extensions = {});
 
     /// The parse error of the last submit(), until the text is edited.
     [[nodiscard]] const std::optional<ParseError>& error() const noexcept { return error_; }

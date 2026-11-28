@@ -120,8 +120,8 @@ std::vector<std::string> CommandLine::complete(std::span<const std::string> extr
     return matches;
 }
 
-std::expected<Action, ParseError> CommandLine::submit() {
-    auto parsed = parseCommand(text_);
+std::expected<Action, ParseError> CommandLine::submit(std::span<const std::string> extensions) {
+    auto parsed = parseCommand(text_, extensions);
     if (!parsed) {
         error_ = parsed.error();
         return parsed;

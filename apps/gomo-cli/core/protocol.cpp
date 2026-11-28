@@ -4,6 +4,12 @@
 
 namespace gomo::cli {
 
+std::expected<Command, EngineError> ProtocolCommands::extension(const ExtCommandDef&,
+                                                                std::span<const Value>,
+                                                                const SearchRequest&) const {
+    return std::unexpected(EngineError::Unsupported);
+}
+
 RequestSink::RequestSink(EventQueue& queue, Generation generation, std::uint64_t requestId)
     : queue_(queue), generation_(generation), requestId_(requestId) {}
 

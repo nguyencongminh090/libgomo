@@ -12,6 +12,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include <ftxui/component/event.hpp>
 #include <ftxui/dom/elements.hpp>
@@ -41,6 +42,10 @@ class Shell {
     /// Carries out `action` through the session; a refusal is shown on the status line. `save`,
     /// `load` and `quit` are done here; after `engine restart` the engine is asked for its name.
     void dispatch(const Action& action);
+
+    /// Shows `text` on the status line as an error until the next action (e.g. extension-file
+    /// load errors at startup).
+    void showError(std::string text) { message_ = std::move(text); }
 
     /// The panel holding the keyboard focus (the one Esc returns to from the command line).
     [[nodiscard]] Panel focus() const noexcept { return focus_; }

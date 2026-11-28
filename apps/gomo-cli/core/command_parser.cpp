@@ -258,7 +258,22 @@ Result parseExt(Args args, int end) {
     return ExtSet{target, rest[0].text, inferValue(rest[1])};
 }
 
-Result parseTokens(Args tokens, int end) {
+Result parseExtCall(const Token& head, Args args) {
+    ExtCall call{.name = head.text, .args = {}, .force = false};
+    for (const Token& token : args) {
+        if (is(token, "--force")) {
+            if (call.force) return fail(token.column, "'--force' given twice");
+            call.force = true;
+        } else if (!token.quoted && token.text.starts_with("--")) {
+            return fail(token.column, "unknown option '" + token.text + "' (--force)");
+        } else {
+            call.args.push_back(token.text);
+        }
+    }
+    return call;
+}
+
+Result parseTokens(Args tokens, int end, std::span<const std::string> extensions) {
     const Token& head = tokens[0];
     const Args   args = tokens.subspan(1);
     const auto   bare = [&](Action action) -> Result {
@@ -292,12 +307,15 @@ Result parseTokens(Args tokens, int end) {
     }
     if (name == "quit") return bare(Quit{});
     if (name == "ext") return parseExt(args, end);
+    // After every built-in name: the extension loader refuses a clash, this keeps it harmless.
+    if (std::ranges::contains(extensions, name)) return parseExtCall(head, args);
     return fail(head.column, "unknown command '" + name + "'");
 }
 
 }  // namespace
 
-std::expected<Action, ParseError> parseCommand(std::string_view line) {
+std::expected<Action, ParseError> parseCommand(std::string_view             line,
+                                               std::span<const std::string> extensions) {
     const int end = static_cast<int>(line.size()) + 1;
     // `raw` keeps the rest of the line verbatim, so it is cut before tokenizing: an engine line
     // may hold quotes the tokenizer would reject or strip.
@@ -315,7 +333,7 @@ std::expected<Action, ParseError> parseCommand(std::string_view line) {
     const auto tokens = tokenize(line);
     if (!tokens) return std::unexpected(tokens.error());
     if (tokens->empty()) return fail(1, "empty command");
-    return parseTokens(*tokens, end);
+    return parseTokens(*tokens, end, extensions);
 }
 
 Value inferValue(const Token& token) {

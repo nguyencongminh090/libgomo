@@ -20,6 +20,7 @@
 #include "core/analysis.hpp"
 #include "core/command_parser.hpp"
 #include "core/event_queue.hpp"
+#include "core/extension_file.hpp"
 #include "core/game.hpp"
 #include "core/protocol.hpp"
 #include "gomo/core/coord.hpp"
@@ -130,6 +131,8 @@ class Session {
     /// with nothing sent, while occupied or blocked cells go to the engine, which rejects them.
     /// `stop` ends a search with YXSTOP and an Until with its cancel flag plus the nudge line.
     /// `cmd` without `--until` needs no reply; with `--force` it is queued over the running work.
+    /// An ExtCall runs an installed extension command the same way (args typed by commandArgs,
+    /// lines built by ProtocolCommands::extension, `until=` as its Until predicate).
     /// Errors: Busy and Unsupported from the library (shown, never retried), a closed engine, `play
     /// best` without a best move for this position, the game's own errors.
     [[nodiscard]] std::expected<Handled, SessionError> handle(const Action& action);
@@ -142,6 +145,14 @@ class Session {
     /// generation and builds a new stack. Items of the old stack are dropped from then on.
     /// engineName() is cleared; a successful restart also clears lastError().
     [[nodiscard]] std::expected<void, SessionError> restart();
+
+    /// Installs the extension-file commands (parseExtensionFile); handle(ExtCall) runs them. Keeps
+    /// them across restarts. Call before the first ExtCall; UI thread.
+    void setExtensions(std::vector<ExtCommandDef> commands);
+    /// The CLI names of the installed extension commands, in definition order.
+    [[nodiscard]] const std::vector<std::string>& extensionNames() const noexcept {
+        return extensionNames_;
+    }
 
     /// The engine's name and the first word of its version from its identification reply; empty
     /// until it answered, and again after a restart.
@@ -200,6 +211,11 @@ class Session {
     // Clears the reports of the previous request (info_, analysis_, analysisEnd_).
     void                                 resetReports();
     std::expected<Handled, SessionError> command(const Cmd& cmd);
+    std::expected<Handled, SessionError> extension(const ExtCall& call);
+    // Sends `command` as a new request: a None command when `done` is empty, else an Until that
+    // ends on `done` (Busy). With `force` it is queued over the running work.
+    std::expected<Handled, SessionError> run(Command command, RequestSink::Predicate done,
+                                             bool force);
     std::expected<Handled, SessionError> stop();
     std::expected<Handled, SessionError> raw(const Raw& raw);
     std::expected<void, SessionError>    engineReady() const;
@@ -230,6 +246,8 @@ class Session {
     std::optional<SearchEvent>  result_;
     std::optional<std::string>  error_;
     std::string                 engineName_;
+    std::vector<ExtCommandDef>  extensions_;
+    std::vector<std::string>    extensionNames_;
 };
 
 }  // namespace gomo::cli

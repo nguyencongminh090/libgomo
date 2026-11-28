@@ -215,7 +215,8 @@ if(TARGET gomo_cli_core)
                                 cli/game_test.cpp cli/view_models_test.cpp
                                 cli/event_queue_test.cpp cli/raw_log_transport_test.cpp
                                 cli/session_test.cpp cli/ui_state_test.cpp cli/tui_test.cpp
-                                cli/console_test.cpp cli/analysis_test.cpp)
+                                cli/console_test.cpp cli/analysis_test.cpp
+                                cli/extension_file_test.cpp cli/extension_session_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -255,6 +256,10 @@ if(TARGET gomo_cli_core)
   foreach(group parse report nps score select yxanalz analyze offboard entries novalid unsupported
                 stop force preview panel keys)
     add_test(NAME cli08_${group} COMMAND gomo_cli_tests "-tc=cli08_${group}*")
+  endforeach()
+  # CLI-09: the extension file (core), its Gomocup wiring and the session against the fake engine.
+  foreach(group load malformed args parser encode rules threads session entries)
+    add_test(NAME cli09_${group} COMMAND gomo_cli_tests "-tc=cli09_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

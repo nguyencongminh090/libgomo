@@ -2148,7 +2148,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli09_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli09_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-09-manual",
@@ -2158,7 +2158,7 @@
         "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext"
       ],
       "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-10-suite",

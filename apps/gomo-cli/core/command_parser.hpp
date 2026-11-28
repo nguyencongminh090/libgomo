@@ -194,15 +194,28 @@ struct ExtClear {
     bool operator==(const ExtClear&) const = default;
 };
 
+/// `<ext-command> [args...] [--force]`: run a command from an `--ext` file (CLI-09).
+struct ExtCall {
+    std::string name{};  ///< The extension command's CLI name.
+    /// Arguments as typed (quotes removed); the session types them against the definition.
+    std::vector<std::string> args{};
+    bool                     force{};  ///< `--force`: stop the running work first.
+
+    /// Compares every field.
+    bool operator==(const ExtCall&) const = default;
+};
+
 /// One parsed command line.
 using Action = std::variant<Play, PlayBest, Undo, Redo, NewGame, Go, Analyze, Stop, SetRule,
                             LayoutBlock, LayoutTorus, LayoutPortal, Cmd, Raw, EngineRestart, Save,
-                            Load, Quit, ExtSet, ExtClear>;
+                            Load, Quit, ExtSet, ExtClear, ExtCall>;
 
 /// Parses one command line. Nothing is sent and no state changes; coordinates are not checked
-/// against a board. Errors point at the offending word (or the value after `=`), or one past the
-/// end of the line when an argument is missing.
-[[nodiscard]] std::expected<Action, ParseError> parseCommand(std::string_view line);
+/// against a board. A first word in `extensions` (extension-file command names, never a built-in
+/// one) gives ExtCall. Errors point at the offending word (or the value after `=`), or one past
+/// the end of the line when an argument is missing.
+[[nodiscard]] std::expected<Action, ParseError> parseCommand(
+    std::string_view line, std::span<const std::string> extensions = {});
 
 /// Types an extension value: `true`/`false` -> bool, an integer -> int64, a decimal -> double,
 /// `x,y` -> Coord, anything else (or a quoted word) -> string. A `h8` word stays a string because
