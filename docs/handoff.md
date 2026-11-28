@@ -21,18 +21,12 @@ the blocking restart; CLI-14 parse-rule CustomEvents in the analysis panel. Suit
 tsan `^cli` green. Live report `docs/reports/gomo-cli-live-2026-11-28.md`.
 
 ## Next step
-Owner: confirm the CLI-13/14/16 decisions under Uncertain (or open a todo; next code CLI-18).
-Optionally a `reviewer` second opinion on CLI-13..17. Separately: close CORE-08/09/10 once
-their acceptance edits are approved.
+Owner approved the CLI-13/14/16 decisions (2026-11-28; recorded in `docs/design/gomo-cli.md`
+"Decisions after the planning"). New work becomes a todo (next code CLI-18). Optionally a
+`reviewer` second opinion on CLI-13..17. Separately: close CORE-08/09/10 once their acceptance
+edits are approved.
 
 ## Uncertain
-- CLI-14 (in its Evidence): CustomEvents are kept only for the active request, so those of a
-  plain None `cmd` are not listed; shown even for another position; max 4 rows + `+N more`.
-- CLI-13: the shared escape also escapes every non-UTF-8 byte in the console (not only C1), so
-  a Latin-1/GBK engine line shows `\xNN` instead of mojibake. Owner to confirm.
-- CLI-16 (subagent decisions, in its Evidence): restart deferral is opt-in through `Shell`'s new
-  `wake` argument; while "restarting" every engine action, `stop` included, is refused; quit
-  before the frame cancels the restart. `Shell::render` posts the wake (a side effect in render).
 - CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`. Owner decision 2026-11-28:
   gomo-cli never sends it; the sample `rapfi.ext` (CLI-09) offers it as a user command (it puts
   V3 into GUI mode, where unknown commands get no reply). The Analysis panel is reached with

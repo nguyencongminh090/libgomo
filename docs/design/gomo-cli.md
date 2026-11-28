@@ -74,3 +74,12 @@ each todo's Evidence.
 - Extension commands take `setup=position` to send START and YXBOARD first (CLI-09).
 - A relative engine path with `/` is resolved from the caller's directory before the child's
   chdir, in ProcessTransport (CLI-12).
+- Engine text shown on the terminal goes through one `escapeControls`: C0, DEL, C1 and every
+  byte that is not valid UTF-8 become `\xNN`, in the console too; the engine name is capped at
+  64 characters (CLI-13, owner 2026-11-28).
+- `engine restart` draws "restarting" first: the shell marks the restart and `render()` posts
+  the wake that runs it; while marked every engine action, `stop` included, is refused, and a
+  quit before the frame cancels it (CLI-16, owner 2026-11-28).
+- The analysis panel lists the latest parse-rule CustomEvent per tag (never `about`) for the
+  active request only, so a plain `cmd`'s events are not listed; rows stay for another
+  position, like the table; at most 4 rows (CLI-14, owner 2026-11-28).
