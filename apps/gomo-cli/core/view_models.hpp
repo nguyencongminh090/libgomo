@@ -33,12 +33,22 @@ struct BoardView {
     std::vector<std::pair<Coord, Coord>> portals{};  ///< Linked cell pairs.
     std::vector<std::string> columnLabels{};         ///< Left to right: `a`, `b`, ..., `z`, `aa`.
     std::vector<std::string> rowLabels{};            ///< Top to bottom: `15` ... `1` on 15 rows.
+    std::optional<Coord>     cursor{};    ///< The board cursor; empty when no cursor is drawn.
+    std::optional<Coord>     bestMove{};  ///< The engine's best move for this position.
+    std::vector<Coord>       pv{};  ///< Current principal variation; entry i is drawn as i + 1.
 
     /// Returns the cell at `c`, which must be on the board.
     [[nodiscard]] CellView at(Coord c) const {
         return cells[static_cast<std::size_t>(c.y) * static_cast<std::size_t>(width) +
                      static_cast<std::size_t>(c.x)];
     }
+};
+
+/// What the board draws over the position: UI and engine state the Game does not hold.
+struct BoardOverlay {
+    std::optional<Coord> cursor{};    ///< The board cursor.
+    std::optional<Coord> bestMove{};  ///< Session::bestMove().
+    std::vector<Coord>   pv{};        ///< Session::shownPv().
 };
 
 /// One row of the move list.
@@ -58,6 +68,10 @@ struct MoveListView {
 
 /// Builds the board view of the position at the game's cursor.
 [[nodiscard]] BoardView makeBoardView(const Game& game);
+
+/// Builds the board view of the game's position with `overlay` drawn over it; overlay cells off
+/// the board are dropped.
+[[nodiscard]] BoardView makeBoardView(const Game& game, const BoardOverlay& overlay);
 
 /// Builds the move list view of the game's record.
 [[nodiscard]] MoveListView makeMoveListView(const Game& game);

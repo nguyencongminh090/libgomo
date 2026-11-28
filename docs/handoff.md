@@ -12,15 +12,16 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..05 done. Core has
-`coord_notation`, `tokenizer`, `command_parser`, `cli_args`, `game`, `view_models`,
-`event_queue`, `protocol` (EngineLink, RequestSink), `session` (state machine). Wiring has
-`raw_log_transport`, `gomocup_protocol`, `engine_stack`. Fake engine in `tests/fake_engine/`.
-Suite 156/156; tsan `cli04_*`, `cli05_*` green. Paused after CLI-05 for the owner's review.
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..06 and CLI-12 done. Core
+has `coord_notation`, `tokenizer`, `command_parser`, `cli_args`, `game`, `view_models`,
+`ui_state`, `event_queue`, `protocol`, `session`. Wiring has `raw_log_transport`,
+`gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` (panels, shell) + `main.cpp`: board
+and move list run against Rapfi V2. Suite 170/170; tsan `cli04_*`, `cli05_*` green.
 
 ## Next step
-CLI-06 (active): TUI shell and board. CLI-08 has the owner's analyze grammar in its todo.
-Then CLI-07..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
+CLI-07: console, command line, status bar (`cli07_*`). Route typed keys to the command line
+before the global `q/u/r/g/s` keys. CLI-08 has the owner's analyze grammar in its todo.
+Then CLI-08..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain

@@ -1,0 +1,132 @@
+#include "tui/panels.hpp"
+
+#include <algorithm>
+#include <cstddef>
+#include <format>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "core/coord_notation.hpp"
+
+namespace gomo::cli::tui {
+
+using namespace ftxui;
+
+namespace {
+
+// Two digits fit a three-column cell; a longer line is cut there.
+constexpr std::size_t kMaxPvNumbers = 99;
+
+// A label centred in a three-column cell: ` a `, `aa `, ` 9 `, `12 `.
+std::string cellLabel(const std::string& label) {
+    return label.size() == 1 ? " " + label + " " : label + " ";
+}
+
+std::optional<std::size_t> pvIndex(const BoardView& view, Coord c) {
+    const std::size_t shown = std::min(view.pv.size(), kMaxPvNumbers);
+    for (std::size_t i = 0; i < shown; ++i) {
+        if (view.pv[i] == c) return i;
+    }
+    return std::nullopt;
+}
+
+bool isPortal(const BoardView& view, Coord c) {
+    return std::ranges::any_of(
+        view.portals, [c](const auto& link) { return link.first == c || link.second == c; });
+}
+
+Element cell(const BoardView& view, Coord c) {
+    const CellView content = view.at(c);
+    const bool     last    = view.lastMove == c;
+    Element        out;
+    if (content == CellView::Black || content == CellView::White) {
+        const std::string stone = content == CellView::Black ? "X" : "O";
+        out                     = text(last ? "[" + stone + "]" : " " + stone + " ");
+        if (content == CellView::Black) out = out | bold;
+        if (last) out = out | color(Color::Yellow);
+    } else if (content == CellView::Blocked) {
+        out = text(" # ") | dim;
+    } else if (view.bestMove == c) {
+        out = text(" * ") | bold | color(Color::Green);
+    } else if (auto index = pvIndex(view, c)) {
+        out = text(std::format("{:>2} ", *index + 1)) | color(Color::Cyan);
+    } else if (isPortal(view, c)) {
+        out = text(" @ ") | color(Color::Magenta);
+    } else {
+        out = text(" . ") | dim;
+    }
+    if (view.cursor == c) out = out | inverted;
+    return out;
+}
+
+std::string sideName(Side side) { return side == Side::Black ? "black (X)" : "white (O)"; }
+
+}  // namespace
+
+Element panelFrame(const std::string& title, Element content, bool focused) {
+    Element head = text(" " + title + " ");
+    if (focused) head = head | bold;
+    return window(std::move(head), std::move(content),
+                  focused ? BorderStyle::DOUBLE : BorderStyle::ROUNDED);
+}
+
+Element renderBoard(const BoardView& view) {
+    const std::size_t labelWidth = std::to_string(std::max(view.height, 1)).size();
+    const std::string margin(labelWidth + 1, ' ');
+
+    Elements columns{text(margin)};
+    for (const auto& label : view.columnLabels) columns.push_back(text(cellLabel(label)));
+    Elements rows{hbox(std::move(columns)) | dim};
+
+    for (int y = 0; y < view.height; ++y) {
+        const std::string& label = view.rowLabels[static_cast<std::size_t>(y)];
+        Elements line{text(std::string(labelWidth - label.size(), ' ') + label + " ") | dim};
+        for (int x = 0; x < view.width; ++x) line.push_back(cell(view, Coord{x, y}));
+        rows.push_back(hbox(std::move(line)));
+    }
+    if (view.torus) rows.push_back(text(margin + "~ torus: edges wrap ~") | dim);
+    if (!view.portals.empty()) {
+        std::string links = margin + "portals:";
+        for (const auto& [a, b] : view.portals) {
+            links += " " + formatLetter(a, view.height) + "-" + formatLetter(b, view.height);
+        }
+        rows.push_back(text(links) | dim);
+    }
+    return vbox(std::move(rows));
+}
+
+Element renderBoardPanel(const BoardView& view, bool focused) {
+    const std::string title =
+        std::format("Board {}x{}, {} to move", view.width, view.height, sideName(view.sideToMove));
+    return panelFrame(title, renderBoard(view), focused);
+}
+
+Element renderMoveList(const MoveListView& view, int selected, bool focused) {
+    Elements   rows;
+    const auto row = [&](int ply, std::string body, bool undone) {
+        const bool chosen = ply == selected;
+        Element    line   = text(std::format("{}{:>3} {}", chosen ? ">" : " ", ply, body));
+        if (undone) line = line | dim;
+        if (ply == view.cursor) line = line | bold;
+        if (chosen) {
+            line = line | focus;
+            if (focused) line = line | inverted;
+        }
+        rows.push_back(std::move(line));
+    };
+    row(0, "start", false);
+    for (const MoveEntry& move : view.moves) {
+        const std::string side = move.side == Side::Black ? "X" : "O";
+        row(move.ply, std::format("{} {:<4}{}", side, move.label, move.undone ? " undone" : ""),
+            move.undone);
+    }
+    return vbox(std::move(rows)) | vscroll_indicator | yframe;
+}
+
+Element renderMoveListPanel(const MoveListView& view, int selected, bool focused) {
+    return panelFrame("Moves", renderMoveList(view, selected, focused), focused);
+}
+
+}  // namespace gomo::cli::tui

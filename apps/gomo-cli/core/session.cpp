@@ -1,5 +1,6 @@
 #include "core/session.hpp"
 
+#include <algorithm>
 #include <utility>
 
 #include "core/coord_notation.hpp"
@@ -68,6 +69,14 @@ std::vector<Coord> analysisCandidates(const Position& position) {
     return cells;
 }
 
+std::vector<Coord> principalVariation(const InfoEvent& info) {
+    if (!info.principalVariation.empty()) return info.principalVariation;
+    if (info.candidates.empty()) return {};
+    const auto best = std::ranges::find(info.candidates, std::optional<int>{1}, &Candidate::rank);
+    return best != info.candidates.end() ? best->principalVariation
+                                         : info.candidates.front().principalVariation;
+}
+
 Session::Session(Game game, EventQueue& queue, EngineFactory factory)
     : game_(std::move(game)), queue_(queue), factory_(std::move(factory)) {}
 
@@ -96,6 +105,7 @@ std::expected<void, SessionError> Session::restart() {
     link_  = std::move(*built);
     state_ = SessionState::Idle{};
     info_.reset();
+    pv_.clear();
     return {};
 }
 
@@ -111,6 +121,18 @@ std::expected<void, LoadError> Session::loadScript(std::string_view script) {
 std::optional<Coord> Session::bestMove() const {
     if (best_ && searched_ && *searched_ == game_.position()) return best_;
     return std::nullopt;
+}
+
+std::vector<Coord> Session::shownPv() const {
+    if (!requested_ || *requested_ != game_.position()) return {};
+    return pv_;
+}
+
+std::expected<void, SessionError> Session::jumpTo(int ply) {
+    if (auto jumped = game_.jumpTo(ply); !jumped) {
+        return std::unexpected(refuse(jumped.error().text).error());
+    }
+    return {};
 }
 
 std::expected<void, SessionError> Session::refuse(EngineError error) {
@@ -209,11 +231,13 @@ std::expected<Handled, SessionError> Session::go(const Go& go) {
     if (auto started = engine.startSearch(game_.position(), limits, sink); !started) {
         return std::unexpected(refuse(started.error()).error());
     }
-    state_    = SessionState::Searching{id};
-    searchId_ = id;
-    searched_ = game_.position();
+    state_     = SessionState::Searching{id};
+    searchId_  = id;
+    searched_  = game_.position();
+    requested_ = game_.position();
     best_.reset();
     info_.reset();
+    pv_.clear();
     result_.reset();
     return Handled::Done;
 }
@@ -245,12 +269,14 @@ std::expected<Handled, SessionError> Session::analyze() {
         return std::unexpected(refuse(sent.error()).error());
     }
     if (over != 0) {
-        pending_ = Pending{id, SessionState::Analyzing{id}, &sink};
+        pending_ = Pending{id, SessionState::Analyzing{id}, &sink, game_.position()};
         state_   = SessionState::Stopping{over};
     } else {
         state_     = SessionState::Analyzing{id};
         untilSink_ = &sink;
+        requested_ = game_.position();
         info_.reset();
+        pv_.clear();
     }
     return Handled::Done;
 }
@@ -285,12 +311,14 @@ std::expected<Handled, SessionError> Session::command(const Cmd& cmd) {
     }
     if (stuck) (void)link_->engine().sendRaw(link_->protocol().nudgeLine());
     if (over != 0) {
-        pending_ = Pending{id, next, cmd.until ? &sink : nullptr};
+        pending_ = Pending{id, next, cmd.until ? &sink : nullptr, game_.position()};
         state_   = SessionState::Stopping{over};
     } else if (cmd.until) {
         state_     = next;
         untilSink_ = &sink;
+        requested_ = game_.position();
         info_.reset();
+        pv_.clear();
     }
     return Handled::Done;
 }
@@ -373,7 +401,11 @@ void Session::onEngineEvent(const EngineEvent& item) {
         if (const auto* message = std::get_if<MessageEvent>(&event)) error_ = message->text;
     }
     if (item.requestId == 0 || item.requestId != activeId()) return;
-    if (const auto* info = std::get_if<InfoEvent>(&event)) info_ = *info;
+    if (const auto* info = std::get_if<InfoEvent>(&event)) {
+        info_ = *info;
+        // Rapfi's closing summary line has no PV: keep the last line that had one.
+        if (auto line = principalVariation(*info); !line.empty()) pv_ = std::move(line);
+    }
     if (item.last || isTerminal(event)) endRequest(event, item.requestId == searchId_);
 }
 
@@ -394,8 +426,10 @@ void Session::endRequest(const SearchEvent& event, bool search) {
     if (pending_) {
         state_     = pending_->next;
         untilSink_ = pending_->sink;
+        requested_ = pending_->position;
         pending_.reset();
         info_.reset();
+        pv_.clear();
         return;
     }
     state_ = SessionState::Idle{};

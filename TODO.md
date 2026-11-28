@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **CLI-06.** TUI shell, focus, board panel and move list - size M - [detail](docs/todo/CLI-06-tui-shell-board.md)
 - [ ] **CLI-07.** Console panel, command line and status bar - size M - [detail](docs/todo/CLI-07-tui-console-cmdline-status.md)
 - [ ] **CLI-08.** Analysis panel, multi-PV table, PV preview and YXANALZ - size M - [detail](docs/todo/CLI-08-analysis-panel-yxanalz.md)
 - [ ] **CLI-09.** Extension file: developer commands, parse rules and rule/layout keys - size M - [detail](docs/todo/CLI-09-extension-file.md)
@@ -18,6 +17,7 @@
 - [x] **CLI-03.** Game model: undo/redo by replay, move list, rules, layout, save/load - size M - [detail](docs/todo/CLI-03-game-model.md)
 - [x] **CLI-04.** Raw-log Transport decorator and the UI event queue - size M - [detail](docs/todo/CLI-04-raw-log-event-queue.md)
 - [x] **CLI-05.** Fake Gomocup engine and the session integration test - size M - [detail](docs/todo/CLI-05-fake-engine-session.md)
+- [x] **CLI-06.** TUI shell, focus, board panel and move list - size M - [detail](docs/todo/CLI-06-tui-shell-board.md)
 - [x] **CLI-12.** Resolve a relative engine path before the engine's working directory changes - size M - [detail](docs/todo/CLI-12-engine-path-before-chdir.md)
 - [x] **CORE-01.** CMake skeleton and protocol-neutral core types - size M - [detail](docs/todo/CORE-01-cmake-skeleton-core-types.md)
 - [x] **CORE-02.** Tuần tự hóa callback của DeadlineEngine khi hết hạn - size M - [detail](docs/todo/CORE-02-serialize-deadline-callbacks.md)

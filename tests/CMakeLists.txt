@@ -214,9 +214,9 @@ if(TARGET gomo_cli_core)
                                 cli/command_parser_test.cpp cli/cli_args_test.cpp
                                 cli/game_test.cpp cli/view_models_test.cpp
                                 cli/event_queue_test.cpp cli/raw_log_transport_test.cpp
-                                cli/session_test.cpp)
-  target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine ftxui::component ftxui::dom
-                                               ftxui::screen)
+                                cli/session_test.cpp cli/ui_state_test.cpp cli/tui_test.cpp)
+  target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
+                                               ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
   gomo_enable_warnings(gomo_cli_tests)
   add_test(NAME cli01_wake COMMAND gomo_cli_tests "-tc=cli01_wake*")
@@ -239,6 +239,10 @@ if(TARGET gomo_cli_core)
   foreach(group search stop force error refuse cmd timeout death restart blocking encode about
                 sink)
     add_test(NAME cli05_${group} COMMAND gomo_cli_tests "-tc=cli05_${group}*")
+  endforeach()
+  # CLI-06: UI state and session additions in core, panel snapshots and shell keys in the TUI.
+  foreach(group focus cursor selection overlay pv jump board marks frame movelist keys)
+    add_test(NAME cli06_${group} COMMAND gomo_cli_tests "-tc=cli06_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

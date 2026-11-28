@@ -2088,7 +2088,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli06_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli06_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-06-manual",
@@ -2098,7 +2098,7 @@
         "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list"
       ],
       "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-07-tests",

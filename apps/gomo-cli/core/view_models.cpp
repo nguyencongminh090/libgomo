@@ -32,6 +32,21 @@ BoardView makeBoardView(const Game& game) {
     return view;
 }
 
+BoardView makeBoardView(const Game& game, const BoardOverlay& overlay) {
+    BoardView  view = makeBoardView(game);
+    const auto on   = [&view](Coord c) {
+        return c.x >= 0 && c.y >= 0 && c.x < view.width && c.y < view.height;
+    };
+    if (overlay.cursor && on(*overlay.cursor)) view.cursor = overlay.cursor;
+    if (overlay.bestMove && on(*overlay.bestMove)) view.bestMove = overlay.bestMove;
+    // An off-board PV move ends the drawn line: the numbers after it would skip one.
+    for (Coord c : overlay.pv) {
+        if (!on(c)) break;
+        view.pv.push_back(c);
+    }
+    return view;
+}
+
 MoveListView makeMoveListView(const Game& game) {
     MoveListView view;
     view.cursor      = game.ply();
