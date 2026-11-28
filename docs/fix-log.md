@@ -175,3 +175,37 @@ cleared and refused. The `EnginePort` contract is unchanged (owner decision, POR
 `ctest --preset default -R '^port3_'`: a fake transport closes (or GTP rejects setup) during
 startSearch; the call succeeds and the sink gets exactly one ErrorEvent. A failed write while
 the search is live is still refused with no event and leaves no sink.
+
+## CLI-12-01-relative-program-after-chdir (2026-11-28, owner claude)
+
+### Symptom
+
+`gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi` failed with IoError: the
+engine's working directory defaults to its own directory, and the relative path was then looked
+up from there. Found by the CLI-02 subagent; reproduced by `cli12_relative_program`
+(`./cli12_tree_<pid>/bin/where.sh` with a workingDirectory: `start()` returned IoError).
+
+### First fix
+
+None. The bug was noticed in the CLI, but the owner chose the library (2026-11-28): the CLI's
+argument parser is in the core and does no I/O, and every `ProcessTransport` user has the bug.
+
+### Real source
+
+`ProcessTransport::start` adds `posix_spawn_file_actions_addchdir_np` before `posix_spawnp`, so
+the child chdirs first and execs second; a program path with '/' was resolved against the new
+directory instead of the caller's.
+
+### Corrected fix
+
+With a non-empty `workingDirectory`, a relative program path containing '/' is made absolute
+(`std::filesystem::absolute`, caller's cwd) before the spawn and is used as argv[0] too, so an
+engine that finds its files next to argv[0] still works. A bare name keeps the PATH lookup; an
+absolute path and an empty `workingDirectory` are unchanged. Documented on
+`ProcessOptions::program`.
+
+### Regression check
+
+`ctest --preset default -R '^cli12_'`: a relative script path with a workingDirectory starts,
+prints an absolute argv[0] and runs in that directory; `sh` with a workingDirectory still goes
+through PATH; an absolute path is used as given.

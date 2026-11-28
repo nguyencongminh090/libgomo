@@ -19,7 +19,7 @@ gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..05 done. Core
 Suite 156/156; tsan `cli04_*`, `cli05_*` green. Paused after CLI-05 for the owner's review.
 
 ## Next step
-Owner confirms the CLI-05 interface decisions (see Uncertain), then CLI-06: TUI shell and board.
+CLI-06: TUI shell and board. CLI-08 waits for the owner's analyze answer (see Uncertain).
 Then CLI-07..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
@@ -34,14 +34,18 @@ approved.
   deps script and symbol map allow it; the owner table says core includes only `gomo/core/*`.
   Owner to confirm. Refused writes (may contain `\n`) are still recorded; CLI-07 console must
   cope. The `style_doc_comments` ctest does not cover `apps/gomo-cli/wiring` (passes by hand).
-- CLI-05 interface decisions awaiting the owner: `EngineEvent::last` added to the CLI-04 queue
-  item; new core interfaces EngineLink, RequestSink, EngineFactory; ProtocolCommands shape
-  differs from the planning (SearchRequest + candidates, nudge helpers); NoAnswer by error text.
-  Risks for CLI-08: analyze candidates = all empty cells (225 on Rapfi); the YXANALZ predicate
-  ends on any ERROR line, so V2's per-entry "ignored" errors end it while Rapfi keeps searching.
+- CLI-05 interface decisions approved by the owner (2026-11-28): `EngineEvent::last`,
+  EngineLink, RequestSink, EngineFactory, the ProtocolCommands shape, NoAnswer by error text.
+- CloseReason include in core: kept (dispatcher decision 2026-11-28, owner delegated): the
+  header is declarations only and the deps script allows it; a copied enum would be duplication.
+- CLI-08 analyze, proposed to the owner and awaiting an answer: the YXANALZ predicate should end
+  only on a terminal event or `ERROR No valid analyze move` (per-entry "ignored" errors stay in
+  the console), and on V3's `Unknown command` (otherwise it never ends). Candidates: empty
+  unblocked cells within radius 2 of stones, nearest N (default 20); optional `analyze <coords>`
+  and `--analyze-max` extend the frozen F5 grammar and need the owner's yes.
   `rule` with no Gomocup id is refused at `go`, not inline (needs a `supports` on the protocol).
-- CLI-12 (backlog, no feature yet): a relative `--engine` path fails with the default `--cwd`
-  because ProcessTransport chdirs before spawn. Needs an owner feature and a layer decision.
+- CLI-12 done (library): ProcessTransport makes a relative program path with '/' absolute when
+  a workingDirectory is set. Rapfi path from the repo is `../../Lab/Rapfi_V2/...`.
 - `dead1_callback` failed once in a full parallel run (passed 26 reruns); timing flake to watch.
 - gomo-cli: manual runs use Rapfi V2 by path (`../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi`),
   not on PATH. `gomo_cli_engine` is an INTERFACE target until CLI-04 gives it sources.

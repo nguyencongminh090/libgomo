@@ -2179,6 +2179,16 @@
       ],
       "checked_by": "grep -q gomo-cli README.md && grep -q gomo-cli docs/design/architecture.md",
       "passes": false
+    },
+    {
+      "id": "CLI-12-relative-program",
+      "todo": "CLI-12",
+      "description": "WHEN ProcessTransport starts a relative program path containing '/' with a workingDirectory set THEN the program is found relative to the caller's directory and the child runs in workingDirectory; a bare name is still looked up in PATH",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli12_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli12_'",
+      "passes": true
     }
   ]
 }

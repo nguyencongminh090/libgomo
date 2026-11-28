@@ -6,6 +6,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <filesystem>
 #include <fstream>
 #include <mutex>
 #include <optional>
@@ -224,4 +225,70 @@ TEST_CASE("proc_nohandler: the process-wide SIGPIPE disposition is left alone") 
     REQUIRE(::sigaction(SIGPIPE, nullptr, &after) == 0);
     CHECK(after.sa_handler == before.sa_handler);
     CHECK((after.sa_flags & SA_SIGINFO) == (before.sa_flags & SA_SIGINFO));
+}
+
+namespace {
+
+// A scratch tree under the test's cwd, so a path relative to that cwd reaches it:
+// <root>/bin/where.sh prints its $0 and physical cwd; <root>/work is the child's directory.
+struct Cli12Tree {
+    Cli12Tree() : root("cli12_tree_" + std::to_string(::getpid())) {
+        std::filesystem::remove_all(root);
+        std::filesystem::create_directories(root / "bin");
+        std::filesystem::create_directories(root / "work");
+        std::ofstream(root / "bin" / "where.sh") << "#!/bin/sh\necho \"$0\"\npwd -P\n";
+        std::filesystem::permissions(root / "bin" / "where.sh", std::filesystem::perms::owner_all);
+        work = std::filesystem::canonical(root / "work").string();
+    }
+    ~Cli12Tree() { std::filesystem::remove_all(root); }
+    Cli12Tree(const Cli12Tree&)            = delete;
+    Cli12Tree& operator=(const Cli12Tree&) = delete;
+
+    std::filesystem::path root;
+    std::string           work;
+};
+
+}  // namespace
+
+TEST_CASE("cli12_relative_program: a relative path with '/' resolves against the caller's cwd") {
+    Cli12Tree      tree;
+    ProcessOptions o;
+    o.program          = "./" + (tree.root / "bin" / "where.sh").string();
+    o.workingDirectory = tree.work;
+    ProcessTransport t(o);
+    Recorder         r;
+    REQUIRE(t.start(r));
+    REQUIRE(r.waitClosed());
+    REQUIRE(r.lines.size() == 2);
+    // argv[0] is the absolute path, so the child can find files next to itself.
+    CHECK(std::filesystem::path(r.lines[0]).is_absolute());
+    CHECK(std::filesystem::equivalent(r.lines[0], tree.root / "bin" / "where.sh"));
+    CHECK(r.lines[1] == tree.work);
+    CHECK(t.exitStatus() == 0);
+}
+
+TEST_CASE("cli12_bare_name: a name without '/' is still found through PATH") {
+    Cli12Tree      tree;
+    ProcessOptions o;
+    o.program          = "sh";
+    o.args             = {"-c", "echo \"$0\"; pwd -P"};
+    o.workingDirectory = tree.work;
+    ProcessTransport t(o);
+    Recorder         r;
+    REQUIRE(t.start(r));
+    REQUIRE(r.waitClosed());
+    CHECK(r.lines == std::vector<std::string>{"sh", tree.work});
+}
+
+TEST_CASE("cli12_absolute_program: an absolute path is used as given") {
+    Cli12Tree         tree;
+    const std::string abs = std::filesystem::absolute(tree.root / "bin" / "where.sh").string();
+    ProcessOptions    o;
+    o.program          = abs;
+    o.workingDirectory = tree.work;
+    ProcessTransport t(o);
+    Recorder         r;
+    REQUIRE(t.start(r));
+    REQUIRE(r.waitClosed());
+    CHECK(r.lines == std::vector<std::string>{abs, tree.work});
 }

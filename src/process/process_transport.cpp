@@ -11,6 +11,7 @@
 #include <csignal>
 #include <cstring>
 #include <ctime>
+#include <filesystem>
 #include <mutex>
 
 extern char** environ;
@@ -62,6 +63,18 @@ std::expected<void, TransportError> ProcessTransport::start(TransportListener& l
     if (started_.exchange(true)) return std::unexpected(TransportError::AlreadyStarted);
     if (requested_) return std::unexpected(TransportError::Closed);
 
+    // The chdir file action runs before the exec lookup, so a relative path with '/' would be
+    // resolved from the new directory; the caller wrote it from its own (CLI-12). argv[0] gets
+    // the absolute path too, so an engine that locates files next to argv[0] still finds them.
+    std::string program = options_.program;
+    if (!options_.workingDirectory.empty() && !program.starts_with('/') &&
+        program.find('/') != std::string::npos) {
+        std::error_code ec;
+        auto            abs = std::filesystem::absolute(program, ec);
+        if (ec) return std::unexpected(TransportError::IoError);
+        program = abs.string();
+    }
+
     int  in[2] = {-1, -1}, out[2] = {-1, -1}, wake[2] = {-1, -1};
     auto cleanup = [&] {
         for (int* p : {in, out, wake}) {
@@ -97,12 +110,12 @@ std::expected<void, TransportError> ProcessTransport::start(TransportListener& l
     posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
 
     std::vector<char*> argv;
-    argv.push_back(options_.program.data());
+    argv.push_back(program.data());
     for (auto& a : options_.args) argv.push_back(a.data());
     argv.push_back(nullptr);
 
     pid_t pid = -1;
-    int   rc  = ::posix_spawnp(&pid, options_.program.c_str(), &fa, &attr, argv.data(), environ);
+    int   rc  = ::posix_spawnp(&pid, program.c_str(), &fa, &attr, argv.data(), environ);
     posix_spawn_file_actions_destroy(&fa);
     posix_spawnattr_destroy(&attr);
     if (rc != 0) {

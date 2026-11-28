@@ -15,9 +15,11 @@ namespace gomo {
 
 /// How to launch the child for ProcessTransport.
 struct ProcessOptions {
-    std::string              program;             ///< Looked up in PATH when it has no '/'.
+    /// Looked up in PATH when it has no '/'. A relative path with '/' is relative to the caller's
+    /// current directory, also with a workingDirectory (then it is made absolute, argv[0] too).
+    std::string              program;
     std::vector<std::string> args{};              ///< Arguments after the program name.
-    std::string              workingDirectory{};  ///< Empty: inherit.
+    std::string              workingDirectory{};  ///< Empty: inherit. Does not affect `program`.
     bool                     mergeStderr{false};  ///< false: the child's stderr goes to /dev/null.
     std::size_t maxLineLength{1U << 20};  ///< Longer lines end the transport with LineTooLong.
     /// After stdin is closed the child gets this long to exit, then SIGTERM, then this long
