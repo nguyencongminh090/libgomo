@@ -152,6 +152,17 @@ struct AnalysisRow {
     std::vector<Coord> line{};      ///< The line itself, for the board preview.
 };
 
+/// One row of the analysis panel's custom area (F8): a parse rule's latest CustomEvent, ready to
+/// draw. Control characters are escaped (escapeControls()).
+struct CustomRow {
+    std::string tag{};     ///< The rule name.
+    std::string fields{};  ///< `key=value` pairs in line order, separated by a space; cells in
+                           ///< letter form (`h8`), other values as gomo::format() writes them.
+};
+
+/// Most custom rows the analysis panel lists; the rest are counted in AnalysisView::customHidden.
+inline constexpr std::size_t kMaxCustomRows = 4;
+
 /// The analysis panel's content (F2): the merged reports of the current or last request.
 struct AnalysisView {
     std::string depth{};                ///< Plies, `-` when unknown.
@@ -167,6 +178,9 @@ struct AnalysisView {
     /// The selected row's line when it may be drawn (the report is for the current position);
     /// empty otherwise.
     std::vector<Coord> preview{};
+    /// Session::customReports() in first-seen tag order, at most kMaxCustomRows.
+    std::vector<CustomRow> custom{};
+    std::size_t            customHidden{0};  ///< Tags past kMaxCustomRows, not listed.
 };
 
 /// Returns a score as the table shows it: an Eval with its sign (`+34`, `-12`, `0`), MateIn as
@@ -177,7 +191,8 @@ struct AnalysisView {
 [[nodiscard]] std::string formatCount(std::int64_t count);
 
 /// Builds the analysis panel from the session's analysis() with row `selected` (clamped onto
-/// the table, empty for none). The preview is set only while analysisCurrent().
+/// the table, empty for none). The preview is set only while analysisCurrent(); the custom rows,
+/// like the table, are listed either way (the status says when they are of another position).
 [[nodiscard]] AnalysisView makeAnalysisView(const Session&             session,
                                             std::optional<std::size_t> selected);
 

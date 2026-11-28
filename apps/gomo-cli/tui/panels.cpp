@@ -191,6 +191,18 @@ Element renderAnalysis(const AnalysisView& view, bool focused) {
         table.push_back(std::move(line));
     }
     rows.push_back(vbox(std::move(table)) | vscroll_indicator | yframe | flex);
+    // Outside the table's frame, so a long table shrinks and the custom area stays in view. Only
+    // drawn when there is something to show (F8).
+    if (!view.custom.empty()) {
+        rows.push_back(text("custom") | dim);
+        for (const CustomRow& row : view.custom) {
+            rows.push_back(text(row.tag + "  " + row.fields) |
+                           color(consoleColor(ConsoleKind::Custom)));
+        }
+        if (view.customHidden > 0) {
+            rows.push_back(text(std::format("+{} more", view.customHidden)) | dim);
+        }
+    }
     // No xframe: it would scroll sideways to a selected row wider than the panel. Long lines
     // are cut at the frame like the console's.
     return vbox(std::move(rows));

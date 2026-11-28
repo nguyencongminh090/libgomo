@@ -165,6 +165,7 @@ void Session::resetReports() {
     info_.reset();
     analysis_.clear();
     analysisEnd_ = AnalysisEnd::None;
+    customs_.clear();
 }
 
 std::expected<void, SessionError> Session::jumpTo(int ply) {
@@ -513,6 +514,16 @@ void Session::onEngineEvent(const EngineEvent& item) {
         info_ = *info;
         // Also the shown best line: the report keeps the last one (AnalysisReport::bestLine).
         analysis_.add(*info);
+    }
+    // F8 custom area: the latest event per tag, in first-seen order so rows do not jump. `about`
+    // is identify's and the stop nudge's reply, not a parse rule's (CLI-14).
+    if (const auto* custom = std::get_if<CustomEvent>(&event); custom && custom->tag != "about") {
+        const auto kept = std::ranges::find(customs_, custom->tag, &CustomEvent::tag);
+        if (kept != customs_.end()) {
+            *kept = *custom;
+        } else {
+            customs_.push_back(*custom);
+        }
     }
     // An analysis ended by a reply instead of a search result: say why (no valid cell, or no
     // YXANALZ at all) in the analysis panel. lastError() keeps the ERROR line of a rejected

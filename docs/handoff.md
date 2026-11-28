@@ -12,26 +12,22 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..10 and CLI-12 done; the
-planned todos are complete. Documented in README (gomo-cli section), `docs/design/architecture.md`
-and `docs/design/gomo-cli.md` ("Decisions after the planning"). Suite 208/208; tsan `^cli`
-89/89. Live report `docs/reports/gomo-cli-live-2026-11-28.md`. Reviewer: thread boundary sound.
-
-Backlog session (prompt `prompts/gomo-cli-backlog.md`): owner approved features for CLI-13..17
-(2026-11-28, incl. `CLI-17-dead-api`, which removes the `analysisCandidates` test line). CLI-15
-done (cancel a stuck Until only after the force is accepted). CLI-13 done (one shared
-`escapeControls` for console and status bar). CLI-17 done (a forced plain cmd keeps the
-analysis; `analysisCandidates` removed with owner approval). CLI-16 done ("restarting" frame
-before the blocking restart). Suite 221/221; tsan `^cli` 102/102.
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..10, CLI-12 and the backlog
+CLI-13..17 are done; no open CLI todo. Backlog session 2026-11-28 (prompt
+`prompts/gomo-cli-backlog.md`): CLI-15 cancels a stuck Until only after the force is accepted;
+CLI-13 one shared `escapeControls` for console and status bar; CLI-17 a forced plain cmd keeps
+the analysis (`analysisCandidates` removed, owner approved); CLI-16 "restarting" frame before
+the blocking restart; CLI-14 parse-rule CustomEvents in the analysis panel. Suite 224/224;
+tsan `^cli` green. Live report `docs/reports/gomo-cli-live-2026-11-28.md`.
 
 ## Next step
-CLI-14 (CustomEvents in the analysis panel), the last backlog todo.
-Owner answers 2026-11-28: CLI-12's absolute argv[0] kept; `CLI-08-live` now also greps the
-report for depth, YXSTOP and an analyze ending; manual feature steps now say `../../Lab/...`.
-Prompt for the next session: `prompts/gomo-cli-backlog.md`. Separately: close CORE-08/09/10 once their acceptance edits are
-approved.
+Owner: confirm the CLI-13/14/16 decisions under Uncertain (or open a todo; next code CLI-18).
+Optionally a `reviewer` second opinion on CLI-13..17. Separately: close CORE-08/09/10 once
+their acceptance edits are approved.
 
 ## Uncertain
+- CLI-14 (in its Evidence): CustomEvents are kept only for the active request, so those of a
+  plain None `cmd` are not listed; shown even for another position; max 4 rows + `+N more`.
 - CLI-13: the shared escape also escapes every non-UTF-8 byte in the console (not only C1), so
   a Latin-1/GBK engine line shows `\xNN` instead of mojibake. Owner to confirm.
 - CLI-16 (subagent decisions, in its Evidence): restart deferral is opt-in through `Shell`'s new

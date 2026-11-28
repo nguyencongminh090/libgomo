@@ -6,6 +6,7 @@
 
 #include "core/coord_notation.hpp"
 #include "core/text_escape.hpp"
+#include "gomo/core/value.hpp"
 
 namespace gomo::cli {
 
@@ -174,6 +175,22 @@ std::string percent(const std::optional<double>& rate) {
     return rate ? std::format("{:.1f}%", *rate * 100.0) : "-";
 }
 
+// Cells read like the table's (`h8`); the rest in the library's default text form.
+std::string valueText(const Value& value, const Game& game) {
+    if (const auto* c = std::get_if<Coord>(&value)) return cellText(*c, game);
+    if (const auto* line = std::get_if<std::vector<Coord>>(&value)) return lineText(*line, game);
+    return gomo::format(value);
+}
+
+// Escaped once the whole row is built: the values are engine text (CLI-13).
+CustomRow customRow(const CustomEvent& event, const Game& game) {
+    std::string fields;
+    for (const auto& [key, value] : event.fields) {
+        fields += (fields.empty() ? "" : " ") + key + "=" + valueText(value, game);
+    }
+    return CustomRow{.tag = escapeControls(event.tag), .fields = escapeControls(fields)};
+}
+
 }  // namespace
 
 std::string formatScore(const Score& score) {
@@ -229,6 +246,13 @@ AnalysisView makeAnalysisView(const Session& session, std::optional<std::size_t>
     view.selected      = stepRow(selected, 0, view.rows.size());
     const bool current = session.analysisCurrent();
     if (current && view.selected) view.preview = view.rows[*view.selected].line;
+    for (const CustomEvent& event : session.customReports()) {
+        if (view.custom.size() == kMaxCustomRows) {
+            ++view.customHidden;
+        } else {
+            view.custom.push_back(customRow(event, game));
+        }
+    }
     switch (session.analysisEnd()) {
     case AnalysisEnd::NoValidMove: view.status = "no valid analyze move"; break;
     case AnalysisEnd::Unsupported: view.status = "YXANALZ unsupported"; break;

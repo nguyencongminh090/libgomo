@@ -202,6 +202,12 @@ class Session {
     /// Why the last analysis ended without a search result (NoValidMove or Unsupported); None
     /// otherwise, and again when a new request starts.
     [[nodiscard]] AnalysisEnd analysisEnd() const noexcept { return analysisEnd_; }
+    /// The latest parse-rule CustomEvent per tag of the current or last request, in the order
+    /// the tags were first seen (F8 custom area); cleared with analysis(). The `about` tag
+    /// (identify, stop nudge) is never kept. Fields are raw engine text: escape before showing.
+    [[nodiscard]] const std::vector<CustomEvent>& customReports() const noexcept {
+        return customs_;
+    }
     /// The last search's terminal event (best move, swap, pass, resign or error).
     [[nodiscard]] const std::optional<SearchEvent>& lastResult() const noexcept { return result_; }
     /// The last error: an engine ERROR reply, an ErrorEvent, a refused call or a failed start.
@@ -224,7 +230,7 @@ class Session {
     std::expected<Handled, SessionError> boardAction(const Action& action);
     std::expected<Handled, SessionError> go(const Go& go);
     std::expected<Handled, SessionError> analyze(const Analyze& analyze);
-    // Clears the reports of the previous request (info_, analysis_, analysisEnd_).
+    // Clears the reports of the previous request (info_, analysis_, analysisEnd_, customs_).
     void                                 resetReports();
     std::expected<Handled, SessionError> command(const Cmd& cmd);
     std::expected<Handled, SessionError> extension(const ExtCall& call);
@@ -259,12 +265,14 @@ class Session {
     std::optional<InfoEvent>    info_;
     AnalysisReport              analysis_;
     AnalysisEnd                 analysisEnd_{AnalysisEnd::None};
-    std::optional<SearchEvent>  result_;
-    std::optional<std::string>  error_;
-    std::string                 engineName_;
-    std::vector<ExtCommandDef>  extensions_;
-    std::vector<std::string>    extensionNames_;
-    bool                        restartRequested_{false};
+    // One entry per tag, replaced in place; bounded by the parse rules' names (tag = rule name).
+    std::vector<CustomEvent>   customs_;
+    std::optional<SearchEvent> result_;
+    std::optional<std::string> error_;
+    std::string                engineName_;
+    std::vector<ExtCommandDef> extensions_;
+    std::vector<std::string>   extensionNames_;
+    bool                       restartRequested_{false};
 };
 
 }  // namespace gomo::cli

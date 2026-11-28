@@ -50,7 +50,9 @@ namespace gomo::cli::tui {
 /// Draws the analysis panel body (F2): a summary row (`depth`, `nodes`, `nps`, `time`, `score`),
 /// the best line, the status in yellow when set, then the multi-PV table (`#`, move, score,
 /// visits, win, draw, PV). `>` marks the selected row (inverted when focused) and keeps it in
-/// view; long lines are cut at the panel edge.
+/// view; long lines are cut at the panel edge. Under the table, only when there are any, a
+/// `custom` header and one `tag  key=value ...` row per parse-rule tag in the console's custom
+/// colour, then `+N more` for the tags past the cap.
 [[nodiscard]] ftxui::Element renderAnalysis(const AnalysisView& view, bool focused);
 
 /// The analysis panel: the body in a frame titled `Analysis`.
