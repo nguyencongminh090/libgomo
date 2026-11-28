@@ -2189,6 +2189,96 @@
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli12_'",
       "passes": true
+    },
+    {
+      "id": "CLI-15-tests",
+      "todo": "CLI-15",
+      "description": "WHEN an Until is running and a forced command is refused by the engine (Busy) THEN the Until is not left cancelled, and a later `ERROR No valid analyze move` still ends it without a second `stop`",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli15_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli15_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-15-tsan",
+      "todo": "CLI-15",
+      "description": "WHEN the cli15 tests run under ThreadSanitizer THEN no data race is reported on the cancel flag",
+      "steps": [
+        "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli15_'"
+      ],
+      "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli15_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-13-tests",
+      "todo": "CLI-13",
+      "description": "WHEN an engine's ABOUT reply or ERROR line contains ESC or a C1 control (U+0080-U+009F) THEN the status bar view-model holds it escaped as `\\xNN`, and an engine name longer than the cap is cut off",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli13_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli13_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-17-tests",
+      "todo": "CLI-17",
+      "description": "WHEN search A ends while a forced plain `cmd --force` is pending THEN A's report and best line stay in the analysis panel, and WHEN the pending command is a search or an analysis THEN the panel is reset for it",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli17_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli17_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-17-dead-api",
+      "todo": "CLI-17",
+      "description": "WHEN the sources are searched THEN `analysisCandidates` no longer exists",
+      "steps": [
+        "! grep -rn analysisCandidates apps tests"
+      ],
+      "checked_by": "! grep -rn analysisCandidates apps tests",
+      "passes": false
+    },
+    {
+      "id": "CLI-16-tests",
+      "todo": "CLI-16",
+      "description": "WHEN `engine restart` is issued THEN the status shows \"restarting\" in a frame drawn before the blocking restart, and after it the new generation's status replaces it",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli16_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli16_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-16-tsan",
+      "todo": "CLI-16",
+      "description": "WHEN the cli16 tests run under ThreadSanitizer THEN no race is reported",
+      "steps": [
+        "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli16_'"
+      ],
+      "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli16_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-16-manual",
+      "todo": "CLI-16",
+      "description": "WHEN gomo-cli runs against Rapfi V2 and `:engine restart` is typed THEN \"restarting\" appears in the status bar before the new engine's name",
+      "steps": [
+        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :engine restart, capture the frames with script"
+      ],
+      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :engine restart, capture the frames with script",
+      "passes": false
+    },
+    {
+      "id": "CLI-14-tests",
+      "todo": "CLI-14",
+      "description": "WHEN a parse rule emits CustomEvents THEN the analysis panel shows the latest one per tag (tag and fields) under the table, and the reserved `about` tag is never listed",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli14_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli14_'",
+      "passes": false
     }
   ]
 }
