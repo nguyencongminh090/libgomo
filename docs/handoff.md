@@ -20,7 +20,10 @@ move list, console, command line and status run against Rapfi V2. Suite 183/183;
 `cli04_*`, `cli05_*` green.
 
 ## Next step
-CLI-08: analysis panel and YXANALZ with the owner's analyze grammar (in its todo; update the
+CLI-08 is active and was being implemented by an Opus subagent when the session hit its usage
+limit: the working tree may hold its uncommitted, unverified changes. Check `git status`,
+re-run every CLI-08 `checked_by`, and finish or discard. CLI-13 (backlog) escapes engine text
+in the status bar. CLI-08: analysis panel and YXANALZ with the owner's analyze grammar (in its todo; update the
 bare-`analyze` rows of the cli02/cli05 tests). Then CLI-09, CLI-10. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
