@@ -3,25 +3,28 @@ id: handoff
 type: handoff
 size: S
 status: active
-owner: antigravity
-created: 2026-11-26
+owner: claude
+created: 2026-11-28
 supersedes: []
-links: []
+links: [gomo-cli, ADR-03-cli-tui-library]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-Published the repository publicly to GitHub at `https://github.com/nguyencongminh090/libgomo` on
-default branch `main` (preserving commit history), added the MIT `LICENSE`, and ignored `.codex/`.
-Prior session: CORE-10 updated the README migration instructions, contributor commands, guide and
-architecture; a clean `default` build passed all 119 CTest entries.
+gomo-cli (L): wrote `features/gomo-cli/planning.md` (draft) and
+`docs/adr/ADR-03-cli-tui-library.md` (draft: FTXUI, vendored). Waiting for owner approval and
+answers to the six open questions. No code written. Baseline: build OK, 119/119 tests,
+core-deps, format and harness checks green.
 
 ## Next step
-Close CORE-10 once its acceptance-file edits are approved and checked. CORE-08 and CORE-09
-also have verified implementation and pending acceptance-file edits.
+After approval: planning -> approved, ADR-03 -> active, add `CLI` to harness.json, write todos
+CLI-01..CLI-10 with their features in docs/features.json, then start CLI-01.
+Separately: close CORE-08/09/10 once their acceptance-file edits are approved.
 
 ## Uncertain
+- gomo-cli: `pbrain-rapfi` is not on PATH (planning open question 1). FTXUI PostEvent thread
+  safety is to be confirmed under tsan in CLI-01 (ADR-03).
 - LIVE-01: YXANALZ asserts one of the two listed moves (spike saw only 9,9; 6,6 also appears).
   V3 stable and the AUD-08 drop race are not covered.
 - TSAN-01: the same g++ 15 warnings also break any other -O2 build with

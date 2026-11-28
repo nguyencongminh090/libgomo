@@ -1959,6 +1959,226 @@
       ],
       "checked_by": "grep -qx 'status: approved' features/rename-libgomo/planning.md && node scripts/harness/harness-check.mjs",
       "passes": true
+    },
+    {
+      "id": "CLI-01-build",
+      "todo": "CLI-01",
+      "description": "WHEN the default preset is configured and built THEN gomo-cli builds with no warning",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default",
+      "passes": false
+    },
+    {
+      "id": "CLI-01-version",
+      "todo": "CLI-01",
+      "description": "WHEN gomo-cli --version runs THEN it prints gomo-cli and its version and exits 0",
+      "steps": [
+        "build/default/apps/gomo-cli/gomo-cli --version | grep -q '^gomo-cli '"
+      ],
+      "checked_by": "build/default/apps/gomo-cli/gomo-cli --version | grep -q '^gomo-cli '",
+      "passes": false
+    },
+    {
+      "id": "CLI-01-libonly",
+      "todo": "CLI-01",
+      "description": "WHEN the project is configured with GOMO_BUILD_CLI=OFF THEN the library builds and FTXUI is not configured",
+      "steps": [
+        "cmake -S . -B build/libonly -G Ninja -DGOMO_WARNINGS_AS_ERRORS=ON -DGOMO_BUILD_CLI=OFF && cmake --build build/libonly && ! grep -qi ftxui build/libonly/CMakeCache.txt"
+      ],
+      "checked_by": "cmake -S . -B build/libonly -G Ninja -DGOMO_WARNINGS_AS_ERRORS=ON -DGOMO_BUILD_CLI=OFF && cmake --build build/libonly && ! grep -qi ftxui build/libonly/CMakeCache.txt",
+      "passes": false
+    },
+    {
+      "id": "CLI-01-deps",
+      "todo": "CLI-01",
+      "description": "WHEN the CLI dependency check runs THEN the core and wiring include no FTXUI, the core no protocol adapter or process header, and no library file references apps/",
+      "steps": [
+        "scripts/check-cli-deps.sh && scripts/check-core-deps.sh"
+      ],
+      "checked_by": "scripts/check-cli-deps.sh && scripts/check-core-deps.sh",
+      "passes": false
+    },
+    {
+      "id": "CLI-01-wake",
+      "todo": "CLI-01",
+      "description": "WHEN another thread posts a wake event to the FTXUI screen under ThreadSanitizer THEN the event is received and tsan reports nothing",
+      "steps": [
+        "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli01_'"
+      ],
+      "checked_by": "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli01_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-01-format",
+      "todo": "CLI-01",
+      "description": "WHEN the format and line-length checks run THEN they cover apps/ and pass",
+      "steps": [
+        "grep -q apps scripts/check-format.sh && grep -q apps scripts/check-line-length.sh && scripts/check-format.sh && scripts/check-line-length.sh"
+      ],
+      "checked_by": "grep -q apps scripts/check-format.sh && grep -q apps scripts/check-line-length.sh && scripts/check-format.sh && scripts/check-line-length.sh",
+      "passes": false
+    },
+    {
+      "id": "CLI-02-tests",
+      "todo": "CLI-02",
+      "description": "WHEN the cli02 tests run THEN every command, coordinate form, flag and the malformed-input table parse as specified",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli02_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli02_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-03-tests",
+      "todo": "CLI-03",
+      "description": "WHEN the cli03 tests run THEN undo, redo, jump, layout change, rules validation and save/load round trips behave as specified",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli03_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli03_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-04-tests",
+      "todo": "CLI-04",
+      "description": "WHEN the cli04 tests run THEN raw lines are recorded in wire order before their events, each is classified by type, and close is forwarded once",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli04_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli04_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-04-tsan",
+      "todo": "CLI-04",
+      "description": "WHEN the cli04 tests run under ThreadSanitizer with writers on several threads THEN tsan reports nothing",
+      "steps": [
+        "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli04_'"
+      ],
+      "checked_by": "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli04_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-05-tests",
+      "todo": "CLI-05",
+      "description": "WHEN the cli05 tests run against the fake engine THEN search, stop, force, ERROR, timeout, death and restart move the session through the planned states",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli05_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli05_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-05-tsan",
+      "todo": "CLI-05",
+      "description": "WHEN the cli05 tests run under ThreadSanitizer THEN they pass and tsan reports nothing",
+      "steps": [
+        "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli05_'"
+      ],
+      "checked_by": "ctest --preset tsan --no-tests=error --output-on-failure -R '^cli05_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-06-tests",
+      "todo": "CLI-06",
+      "description": "WHEN the cli06 snapshot tests run THEN the board, overlays, focus highlight and move list render as expected",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli06_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli06_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-06-manual",
+      "todo": "CLI-06",
+      "description": "WHEN gomo-cli runs against Rapfi V2 THEN moves can be placed with the cursor, undone and selected in the move list",
+      "steps": [
+        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list"
+      ],
+      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; place stones, undo, redo, jump in the move list",
+      "passes": false
+    },
+    {
+      "id": "CLI-07-tests",
+      "todo": "CLI-07",
+      "description": "WHEN the cli07 tests run THEN console colours, filters, pause, command history, completion and status text render as expected",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli07_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli07_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-07-manual",
+      "todo": "CLI-07",
+      "description": "WHEN gomo-cli runs against Rapfi V2 THEN a raw command is echoed in the console, a bad command shows an inline error, and killing the engine shows Closed and its exit status, recovered by engine restart",
+      "steps": [
+        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart"
+      ],
+      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart",
+      "passes": false
+    },
+    {
+      "id": "CLI-08-tests",
+      "todo": "CLI-08",
+      "description": "WHEN the cli08 tests run THEN the analysis view, candidate table, PV preview and analyze completion behave as expected",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli08_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli08_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-08-live",
+      "todo": "CLI-08",
+      "description": "WHEN gomo-cli runs against Rapfi V2 THEN a live search updates depth, score and PV, stop ends it, YXANALZ answers or shows unsupported; the run is recorded",
+      "steps": [
+        "ls docs/reports/gomo-cli-live-*.md"
+      ],
+      "checked_by": "ls docs/reports/gomo-cli-live-*.md",
+      "passes": false
+    },
+    {
+      "id": "CLI-09-tests",
+      "todo": "CLI-09",
+      "description": "WHEN the cli09 tests run THEN valid extension files load, malformed lines are reported with file and line, and definitions become the expected commands, events and encoder lines",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli09_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli09_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-09-manual",
+      "todo": "CLI-09",
+      "description": "WHEN gomo-cli runs against Rapfi V2 with the sample extension file THEN its commands appear in completion and send the defined lines",
+      "steps": [
+        "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext"
+      ],
+      "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi --ext apps/gomo-cli/examples/rapfi.ext",
+      "passes": false
+    },
+    {
+      "id": "CLI-10-suite",
+      "todo": "CLI-10",
+      "description": "WHEN the full default and tsan suites and all checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default && cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R '^cli' && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default && cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R '^cli' && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "CLI-10-docs",
+      "todo": "CLI-10",
+      "description": "WHEN README and architecture are read THEN they describe gomo-cli, GOMO_BUILD_CLI and its layers",
+      "steps": [
+        "grep -q gomo-cli README.md && grep -q gomo-cli docs/design/architecture.md"
+      ],
+      "checked_by": "grep -q gomo-cli README.md && grep -q gomo-cli docs/design/architecture.md",
+      "passes": false
     }
   ]
 }

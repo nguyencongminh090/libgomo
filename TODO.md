@@ -1,6 +1,16 @@
 # TODO
 
 ## Backlog
+- [ ] **CLI-01.** CMake skeleton for gomo-cli with vendored FTXUI - size M - [detail](docs/todo/CLI-01-cmake-skeleton-ftxui.md)
+- [ ] **CLI-02.** Pure command parser, coordinate notation and argument parser - size M - [detail](docs/todo/CLI-02-command-parser.md)
+- [ ] **CLI-03.** Game model: undo/redo by replay, move list, rules, layout, save/load - size M - [detail](docs/todo/CLI-03-game-model.md)
+- [ ] **CLI-04.** Raw-log Transport decorator and the UI event queue - size M - [detail](docs/todo/CLI-04-raw-log-event-queue.md)
+- [ ] **CLI-05.** Fake Gomocup engine and the session integration test - size M - [detail](docs/todo/CLI-05-fake-engine-session.md)
+- [ ] **CLI-06.** TUI shell, focus, board panel and move list - size M - [detail](docs/todo/CLI-06-tui-shell-board.md)
+- [ ] **CLI-07.** Console panel, command line and status bar - size M - [detail](docs/todo/CLI-07-tui-console-cmdline-status.md)
+- [ ] **CLI-08.** Analysis panel, multi-PV table, PV preview and YXANALZ - size M - [detail](docs/todo/CLI-08-analysis-panel-yxanalz.md)
+- [ ] **CLI-09.** Extension file: developer commands, parse rules and rule/layout keys - size M - [detail](docs/todo/CLI-09-extension-file.md)
+- [ ] **CLI-10.** Document gomo-cli and get a review - size M - [detail](docs/todo/CLI-10-docs-review.md)
 
 ## Active
 - [~] **CORE-08.** Rename the C++ namespace and public headers to gomo - size M - [detail](docs/todo/CORE-08-rename-cpp-integration.md)
