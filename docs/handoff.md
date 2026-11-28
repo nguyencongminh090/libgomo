@@ -20,15 +20,15 @@ Suite 199/199; tsan `cli04_*`, `cli05_*`, `cli08_*` green. Live report
 `docs/reports/gomo-cli-live-2026-11-28.md`.
 
 ## Next step
-Owner answers the YXSHOWINFO question (see Uncertain). CLI-09: extension file (`--ext`), then
+CLI-09 (active): extension file (`--ext`), then
 CLI-10. CLI-13 (backlog) escapes engine text in the status bar. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
-- CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`; gomo-cli does not send it
-  (the live run sent it by hand). Sending it puts V3 into GUI mode, where unknown commands print
-  nothing, so `analyze` on V3 would hang until `stop`. Owner to choose: automatic, a flag, or
-  never. The Analysis panel is reached with `a`, not Tab.
+- CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`. Owner decision 2026-11-28:
+  gomo-cli never sends it; the sample `rapfi.ext` (CLI-09) offers it as a user command (it puts
+  V3 into GUI mode, where unknown commands get no reply). The Analysis panel is reached with
+  `a`, not Tab.
 - CLI-02 decisions not in the planning (listed in its Evidence): Actions carry an unresolved
   `CoordSpec`; `Go::timeGiven`; `--rule` takes one quoted value in the `rule` grammar; `--grace`
   empty = DeadlineEngine default; new public module `core/tokenizer`.
