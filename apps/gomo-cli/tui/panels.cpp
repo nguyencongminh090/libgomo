@@ -129,4 +129,75 @@ Element renderMoveListPanel(const MoveListView& view, int selected, bool focused
     return panelFrame("Moves", renderMoveList(view, selected, focused), focused);
 }
 
+Color consoleColor(ConsoleKind kind) {
+    switch (kind) {
+    case ConsoleKind::Sent: return Color::Blue;
+    case ConsoleKind::Info: return Color::Cyan;
+    case ConsoleKind::BestMove: return Color::Green;
+    case ConsoleKind::Message: return Color::White;
+    case ConsoleKind::Error: return Color::Red;
+    case ConsoleKind::Unparsed: return Color::GrayDark;
+    case ConsoleKind::Custom: return Color::Magenta;
+    case ConsoleKind::Closed: return Color::Yellow;
+    }
+    return Color::Default;
+}
+
+Element renderConsole(const ConsoleView& view) {
+    Elements filters;
+    for (std::size_t i = 0; i < kConsoleKinds; ++i) {
+        const auto kind  = static_cast<ConsoleKind>(i);
+        Element    label = text(std::format("{}:{}", i + 1, consoleKindLabel(kind)));
+        label = view.shown[i] ? label | color(consoleColor(kind)) : label | dim | strikethrough;
+        if (i > 0) filters.push_back(text(" "));
+        filters.push_back(std::move(label));
+    }
+    Elements rows;
+    for (const ConsoleRow& row : view.rows) {
+        rows.push_back(text(row.text) | color(consoleColor(row.kind)));
+    }
+    if (!rows.empty()) rows.back() = rows.back() | focus;  // keeps the newest shown row in view
+    return vbox({hbox(std::move(filters)) | xframe,
+                 vbox(std::move(rows)) | vscroll_indicator | yframe | flex});
+}
+
+Element renderConsolePanel(const ConsoleView& view, bool focused) {
+    std::string title = "Console";
+    if (view.paused) title += std::format(", paused, {} new", view.newRows);
+    if (view.below > 0) title += std::format(", {} below", view.below);
+    return panelFrame(title, renderConsole(view), focused);
+}
+
+Element renderCommandLine(const std::string& line, const std::optional<ParseError>& error,
+                          const std::vector<std::string>& candidates) {
+    Element input = hbox({text(":" + line), text(" ") | inverted});
+    if (error) {
+        // The column is 1-based in the typed text; the `:` takes display column 0.
+        const auto  column = static_cast<std::size_t>(std::max(error->column, 1));
+        std::string note   = std::string(column, ' ') + "^ " + error->text;
+        if (error->column > 0) note += std::format(" (column {})", error->column);
+        return vbox({std::move(input), text(note) | color(Color::Red)});
+    }
+    if (!candidates.empty()) {
+        std::string list;
+        for (const auto& name : candidates) list += (list.empty() ? " " : "  ") + name;
+        return vbox({std::move(input), text(list) | dim});
+    }
+    return input;
+}
+
+Element renderStatusBar(const StatusView& view) {
+    Elements parts{text(view.engine + ": ")};
+    Element  state = text(view.state);
+    if (view.down) state = state | color(Color::Red) | bold;
+    parts.push_back(std::move(state));
+    parts.push_back(text(" | " + view.rules + " | " + view.side));
+    if (!view.error.empty())
+        parts.push_back(hbox({text(" | "), text(view.error) | color(Color::Red)}));
+    if (!view.notice.empty()) parts.push_back(text(" | " + view.notice));
+    parts.push_back(text(" | " + view.hints) | dim);
+    // xframe: a narrow terminal cuts the end (the hints) instead of squeezing every part.
+    return hbox(std::move(parts)) | xframe;
+}
+
 }  // namespace gomo::cli::tui

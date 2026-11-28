@@ -1,14 +1,20 @@
 // Plain view-model structs the TUI renders (app core layer, planning gomo-cli "Module layout").
-// Built from the Game on the UI thread; they hold copies, so a panel never reaches into the game.
+// Built from the Game and the Session on the UI thread; they hold copies, so a panel never reaches
+// into the game.
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
+#include "core/event_queue.hpp"
 #include "core/game.hpp"
+#include "core/session.hpp"
+#include "core/ui_state.hpp"
 #include "gomo/core/coord.hpp"
 #include "gomo/core/side.hpp"
 
@@ -65,6 +71,70 @@ struct MoveListView {
     std::vector<MoveEntry> moves{};  ///< The record in order, redo tail included.
     int cursor{};  ///< Moves on the board; selecting entry `ply` jumps to Game::jumpTo(ply).
 };
+
+/// What a console row is, for its colour and its filter toggle (F3): the LineKind of a raw line,
+/// plus Closed for the end of the engine's transport.
+enum class ConsoleKind {
+    Sent,      ///< `>>` a line written to the engine.
+    Info,      ///< `<<` a progress report.
+    BestMove,  ///< `<<` a search result (move, swap, pass, resign).
+    Message,   ///< `<<` a MESSAGE or ERROR reply.
+    Error,     ///< `<<` an error event.
+    Unparsed,  ///< `<<` a line no parser understood.
+    Custom,    ///< `<<` a line an application parser turned into a CustomEvent (ABOUT).
+    Closed     ///< `--` the engine's transport ended.
+};
+
+/// Number of ConsoleKind values; the filter toggles are indexed by the kind.
+inline constexpr std::size_t kConsoleKinds = 8;
+
+/// Returns the console kind of a raw line's kind.
+[[nodiscard]] ConsoleKind consoleKind(LineKind kind) noexcept;
+
+/// Returns the short label of `kind` on the console's filter bar (`>>`, `info`, `best`, ...).
+[[nodiscard]] std::string_view consoleKindLabel(ConsoleKind kind) noexcept;
+
+/// One console row: a wire line, or one piece of a line that held a line break.
+struct ConsoleRow {
+    ConsoleKind kind{ConsoleKind::Unparsed};  ///< Colour and filter.
+    std::string text{};  ///< With its `>> `, `<< ` or `-- ` prefix; control characters escaped.
+};
+
+/// The console panel's content (F3): the rows to draw, oldest first, ending at the newest row
+/// shown (the live end, or where the view was frozen or scrolled to).
+struct ConsoleView {
+    std::vector<ConsoleRow>         rows{};     ///< Rows that pass the filters, oldest first.
+    std::array<bool, kConsoleKinds> shown{};    ///< Filter state per ConsoleKind.
+    bool                            paused{};   ///< The view is frozen; new rows are kept.
+    std::size_t                     newRows{};  ///< Rows added since the pause (any kind).
+    std::size_t                     below{};    ///< Filtered rows below the view (scrolled back).
+};
+
+/// The status bar's content (F6). Every field is ready to draw.
+struct StatusView {
+    std::string engine{};  ///< `engine` or `engine <name version>` once ABOUT answered.
+    std::string state{};   ///< `idle`, `searching`, ..., `closed (end of output), signal 9`.
+    bool        down{};    ///< The engine is closed or did not answer (drawn as a warning).
+    std::string rules{};   ///< Board size and rules, e.g. `15x15 freestyle`.
+    std::string side{};    ///< `black to move` or `white to move`.
+    std::string error{};   ///< The last refusal or engine error; empty when none.
+    std::string notice{};  ///< The shell's last notice (e.g. `saved game.txt`); empty when none.
+    std::string hints{};   ///< Key hints for the focused panel.
+};
+
+/// Returns the state text of the status bar: `idle`, `searching`, `analyzing`, `busy`,
+/// `stopping`, `no answer` or `closed` with its reason and exit status or signal.
+[[nodiscard]] std::string describeState(const SessionState::Variant& state);
+
+/// Returns the key hints for the panel holding the focus, or the command line's when
+/// `commandLine` is true.
+[[nodiscard]] std::string keyHints(Panel focus, bool commandLine);
+
+/// Builds the status bar from the session. `message` is the shell's last refusal; when empty
+/// the session's lastError() is shown.
+/// `notice` is the shell's last success message.
+[[nodiscard]] StatusView makeStatusView(const Session& session, std::string_view message,
+                                        std::string_view notice, Panel focus, bool commandLine);
 
 /// Builds the board view of the position at the game's cursor.
 [[nodiscard]] BoardView makeBoardView(const Game& game);

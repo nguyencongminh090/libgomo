@@ -1,6 +1,9 @@
 #include "tui/shell.hpp"
 
 #include <format>
+#include <fstream>
+#include <iterator>
+#include <sstream>
 #include <string>
 #include <utility>
 #include <variant>
@@ -17,22 +20,8 @@ namespace {
 // Width of the move list panel: `> 225 O aa30 undone` plus the frame and scroll indicator.
 constexpr int kMoveListWidth = 24;
 
-// Placeholder state text until the CLI-07 status bar (StatusView) replaces it.
-std::string stateText(const SessionState::Variant& state) {
-    struct Name {
-        std::string operator()(const SessionState::Idle&) const { return "idle"; }
-        std::string operator()(const SessionState::Searching&) const { return "searching"; }
-        std::string operator()(const SessionState::Analyzing&) const { return "analyzing"; }
-        std::string operator()(const SessionState::Busy&) const { return "busy"; }
-        std::string operator()(const SessionState::Stopping&) const { return "stopping"; }
-        std::string operator()(const SessionState::NoAnswer&) const { return "no answer"; }
-        std::string operator()(const SessionState::Closed& closed) const {
-            return closed.exitStatus ? std::format("closed (exit {})", *closed.exitStatus)
-                                     : std::string{"closed"};
-        }
-    };
-    return std::visit(Name{}, state);
-}
+// Console rows handed to the panel per frame; more than any terminal shows, few enough to draw.
+constexpr std::size_t kConsoleRows = 500;
 
 }  // namespace
 
@@ -42,24 +31,34 @@ Shell::Shell(Session& session, std::function<void()> quit)
       selected_(session.game().ply()) {}
 
 void Shell::drain() {
-    // TODO(CLI-07): hand these items to the console panel; CLI-06 has no console, and the
-    // session has already applied every item to its state.
-    (void)session_.processEvents();
+    // The session has already applied every item to its state; the console shows them all.
+    for (const QueueItem& item : session_.processEvents()) console_.append(item);
 }
 
 bool Shell::onEvent(const Event& event) {
     drain();
     if (event == Event::Custom) return true;  // a wake: the drain above was the work
     // Ctrl-C is handled here, so FTXUI does not raise SIGINT past the session's destructor.
-    if (event == Event::CtrlC || event == Event::Character('q')) {
+    if (event == Event::CtrlC) {
+        if (quit_) quit_();
+        return true;
+    }
+    // Before every single-key binding: typed text belongs to the command line (CLI-06 Evidence).
+    if (commandActive_) return onCommandKey(event);
+    if (event == Event::Character(':')) {
+        commandActive_ = true;
+        commandLine_.clear();
+        return true;
+    }
+    if (event == Event::Character('q')) {
         if (quit_) quit_();
         return true;
     }
     if (event == Event::Tab || event == Event::TabReverse) {
-        focus_ = nextPanel(focus_, event == Event::Tab ? 1 : -1);
+        focus_ = nextPanel(focus_, event == Event::Tab ? 1 : -1, kShellPanelOrder);
         return true;
     }
-    // Board and engine keys that work from every panel; the CLI-07 command line types them.
+    // Board and engine keys that work from every panel.
     const std::pair<Event, Action> global[] = {{Event::Character('u'), Undo{}},
                                                {Event::Character('r'), Redo{}},
                                                {Event::Character('g'), Go{}},
@@ -72,8 +71,49 @@ bool Shell::onEvent(const Event& event) {
     switch (focus_) {
     case Panel::Board: return onBoardKey(event);
     case Panel::MoveList: return onMoveListKey(event);
+    case Panel::Console: return onConsoleKey(event);
     }
     return false;
+}
+
+bool Shell::onCommandKey(const Event& event) {
+    if (event == Event::Escape) {
+        commandActive_ = false;
+        commandLine_.clear();
+        return true;
+    }
+    if (event == Event::Return) {
+        if (commandLine_.text().find_first_not_of(' ') == std::string::npos) {
+            commandActive_ = false;
+            commandLine_.clear();
+            return true;
+        }
+        // A parse error keeps the line open with the error under it; nothing reaches the session.
+        auto action = commandLine_.submit();
+        if (!action) return true;
+        commandActive_ = false;
+        dispatch(*action);
+        return true;
+    }
+    if (event == Event::Tab) {
+        (void)commandLine_.complete();
+        return true;
+    }
+    if (event == Event::ArrowUp) {
+        (void)commandLine_.previous();
+        return true;
+    }
+    if (event == Event::ArrowDown) {
+        (void)commandLine_.next();
+        return true;
+    }
+    if (event == Event::Backspace) {
+        // Backspace on an empty line leaves it, like Esc.
+        if (!commandLine_.erase()) commandActive_ = false;
+        return true;
+    }
+    if (event.is_character()) commandLine_.insert(event.character());
+    return true;  // every other key is swallowed, never reaching the global bindings
 }
 
 bool Shell::onBoardKey(const Event& event) {
@@ -123,28 +163,84 @@ bool Shell::onMoveListKey(const Event& event) {
     return false;
 }
 
+bool Shell::onConsoleKey(const Event& event) {
+    // Digits 1..8 toggle the kinds in ConsoleKind order, as numbered on the filter bar.
+    if (event.is_character() && event.character().size() == 1) {
+        const char c = event.character().front();
+        if (c >= '1' && c < static_cast<char>('1' + kConsoleKinds)) {
+            console_.toggle(static_cast<ConsoleKind>(c - '1'));
+            return true;
+        }
+    }
+    if (event == Event::Character(' ')) {
+        console_.setPaused(!console_.paused());
+        return true;
+    }
+    if (event == Event::End) {
+        console_.setPaused(false);
+        return true;
+    }
+    int rows = 0;
+    if (event == Event::ArrowUp || event == Event::Character('k')) rows = 1;
+    if (event == Event::ArrowDown || event == Event::Character('j')) rows = -1;
+    if (event == Event::PageUp) rows = 10;
+    if (event == Event::PageDown) rows = -10;
+    if (rows == 0) return false;
+    console_.scroll(rows);
+    return true;
+}
+
 void Shell::dispatch(const Action& action) {
+    notice_.clear();
     auto handled = session_.handle(action);
     if (!handled) {
         message_ = handled.error().text;
         return;
     }
     message_.clear();
-    // Save and load arrive with the CLI-07 command line; quit is the only shell action here.
-    if (*handled == Handled::Shell && std::holds_alternative<Quit>(action) && quit_) quit_();
+    // CLI-05 leaves ABOUT to the UI: a fresh engine is asked its name before the user can act.
+    if (std::holds_alternative<EngineRestart>(action)) (void)session_.identify();
+    if (*handled == Handled::Shell) runShellAction(action);
     followGame();
 }
 
-void Shell::followGame() { selected_ = session_.game().ply(); }
-
-Element Shell::statusLine() const {
-    const std::string& error =
-        message_.empty() && session_.lastError() ? *session_.lastError() : message_;
-    std::string line = "engine: " + stateText(session_.state());
-    if (!error.empty()) line += " | " + error;
-    line += " | Tab focus, arrows/hjkl, Enter play, u/r undo/redo, g go, s stop, p best, q quit";
-    return text(line);
+void Shell::runShellAction(const Action& action) {
+    if (std::holds_alternative<Quit>(action)) {
+        if (quit_) quit_();
+        return;
+    }
+    if (const auto* save = std::get_if<Save>(&action)) {
+        auto script = session_.game().save();
+        if (!script) {
+            message_ = "save: " + script.error().text;
+            return;
+        }
+        std::ofstream out(save->path, std::ios::binary | std::ios::trunc);
+        out << *script;
+        out.close();
+        if (!out) {
+            message_ = "save: cannot write " + save->path;
+            return;
+        }
+        notice_ = "saved " + save->path;
+        return;
+    }
+    if (const auto* load = std::get_if<Load>(&action)) {
+        std::ifstream in(load->path, std::ios::binary);
+        if (!in) {
+            message_ = "load: cannot read " + load->path;
+            return;
+        }
+        const std::string script{std::istreambuf_iterator<char>{in}, {}};
+        if (auto loaded = session_.loadScript(script); !loaded) {
+            message_ = std::format("load: line {}: {}", loaded.error().line, loaded.error().text);
+            return;
+        }
+        notice_ = "loaded " + load->path;
+    }
 }
+
+void Shell::followGame() { selected_ = session_.game().ply(); }
 
 Element Shell::render() {
     const Game& game = session_.game();
@@ -158,7 +254,17 @@ Element Shell::render() {
     Element moves =
         renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
         size(WIDTH, EQUAL, kMoveListWidth);
-    return vbox({hbox({std::move(board), std::move(moves) | yflex}) | flex, statusLine()});
+    Element console = renderConsolePanel(console_.makeView(kConsoleRows), focus_ == Panel::Console);
+
+    Elements rows{hbox({std::move(board), std::move(moves) | yflex, std::move(console) | flex}) |
+                  flex};
+    if (commandActive_) {
+        rows.push_back(renderCommandLine(commandLine_.text(), commandLine_.error(),
+                                         commandLine_.candidates()));
+    }
+    rows.push_back(
+        renderStatusBar(makeStatusView(session_, message_, notice_, focus_, commandActive_)));
+    return vbox(std::move(rows));
 }
 
 }  // namespace gomo::cli::tui

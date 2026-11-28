@@ -12,16 +12,16 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..06 and CLI-12 done. Core
+gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..07 and CLI-12 done. Core
 has `coord_notation`, `tokenizer`, `command_parser`, `cli_args`, `game`, `view_models`,
-`ui_state`, `event_queue`, `protocol`, `session`. Wiring has `raw_log_transport`,
-`gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` (panels, shell) + `main.cpp`: board
-and move list run against Rapfi V2. Suite 170/170; tsan `cli04_*`, `cli05_*` green.
+`ui_state`, `console`, `event_queue`, `protocol`, `session`. Wiring has `raw_log_transport`,
+`gomocup_protocol`, `engine_stack`. TUI lib `gomo_cli_tui` (panels, shell) + `main.cpp`: board,
+move list, console, command line and status run against Rapfi V2. Suite 183/183; tsan
+`cli04_*`, `cli05_*` green.
 
 ## Next step
-CLI-07: console, command line, status bar (`cli07_*`). Route typed keys to the command line
-before the global `q/u/r/g/s` keys. CLI-08 has the owner's analyze grammar in its todo.
-Then CLI-08..10 in order. Separately: close CORE-08/09/10 once their acceptance edits are
+CLI-08: analysis panel and YXANALZ with the owner's analyze grammar (in its todo; update the
+bare-`analyze` rows of the cli02/cli05 tests). Then CLI-09, CLI-10. Separately: close CORE-08/09/10 once their acceptance edits are
 approved.
 
 ## Uncertain
@@ -41,6 +41,11 @@ approved.
   exactly the given cells; bare `analyze` is a parse error. The YXANALZ predicate ends on a
   terminal event, `ERROR No valid analyze move`, V3's `Unknown command`, or cancel + nudge, not
   on per-entry "ignored" errors. Tests using a bare `analyze` (cli02, cli05) get updated.
+- CLI-07: ABOUT is sent by `Session::identify()` after start/restart; an engine that answers
+  ABOUT with `UNKNOWN` or never stays Busy until `engine restart` (ABOUT is standard Gomocup,
+  so not fixed). Typing `quit` without `:` quits on `q` but FTXUI still runs the queued `u`
+  before the loop ends (CLI-06 behaviour). The feature steps say `../Lab/...`; from the repo it
+  is `../../Lab/...`.
 - `rule` with no Gomocup id is refused at `go`, not inline (needs a `supports` on the protocol).
 - CLI-12 done (library): ProcessTransport makes a relative program path with '/' absolute when
   a workingDirectory is set. Rapfi path from the repo is `../../Lab/Rapfi_V2/...`.

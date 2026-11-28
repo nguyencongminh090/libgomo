@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <utility>
 
 namespace gomo::cli {
 
@@ -35,6 +36,87 @@ Action BoardCursor::play() const {
 
 int stepSelection(int selected, int delta, int plies) noexcept {
     return std::clamp(selected + delta, 0, std::max(plies, 0));
+}
+
+CommandLine::CommandLine(std::size_t historyLimit)
+    : limit_(std::max<std::size_t>(historyLimit, 1)) {}
+
+void CommandLine::insert(std::string_view typed) {
+    text_ += typed;
+    error_.reset();
+    candidates_.clear();
+}
+
+bool CommandLine::erase() {
+    if (text_.empty()) return false;
+    // Drop UTF-8 continuation bytes with their lead byte, so a code point goes in one press.
+    std::size_t cut = text_.size() - 1;
+    while (cut > 0 && (static_cast<unsigned char>(text_[cut]) & 0xC0U) == 0x80U) --cut;
+    text_.erase(cut);
+    error_.reset();
+    candidates_.clear();
+    return true;
+}
+
+void CommandLine::clear() {
+    text_.clear();
+    draft_.clear();
+    browse_ = history_.size();
+    error_.reset();
+    candidates_.clear();
+}
+
+bool CommandLine::previous() {
+    if (browse_ == 0 || history_.empty()) return false;
+    if (browse_ >= history_.size()) {
+        draft_  = text_;
+        browse_ = history_.size();
+    }
+    --browse_;
+    text_ = history_[browse_];
+    error_.reset();
+    candidates_.clear();
+    return true;
+}
+
+bool CommandLine::next() {
+    if (browse_ >= history_.size()) return false;
+    ++browse_;
+    text_ = browse_ == history_.size() ? draft_ : history_[browse_];
+    error_.reset();
+    candidates_.clear();
+    return true;
+}
+
+std::vector<std::string> CommandLine::complete(std::span<const std::string> extra) {
+    if (text_.find(' ') != std::string::npos) return {};
+    auto matches = completeCommandName(text_, extra);
+    error_.reset();
+    candidates_.clear();
+    if (matches.size() == 1) {
+        text_ = matches.front() + " ";
+    } else if (matches.size() > 1) {
+        // Sorted, so the common prefix of all is that of the first and the last.
+        const std::string& first = matches.front();
+        const std::string& last  = matches.back();
+        std::size_t        same  = 0;
+        while (same < first.size() && same < last.size() && first[same] == last[same]) ++same;
+        if (same > text_.size()) text_ = first.substr(0, same);
+        candidates_ = matches;
+    }
+    return matches;
+}
+
+std::expected<Action, ParseError> CommandLine::submit() {
+    auto parsed = parseCommand(text_);
+    if (!parsed) {
+        error_ = parsed.error();
+        return parsed;
+    }
+    if (history_.empty() || history_.back() != text_) history_.push_back(text_);
+    if (history_.size() > limit_) history_.erase(history_.begin());
+    clear();
+    return parsed;
 }
 
 }  // namespace gomo::cli

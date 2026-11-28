@@ -2,10 +2,13 @@
 // session access, so snapshot tests render them to a fixed-size Screen.
 #pragma once
 
+#include <optional>
 #include <string>
+#include <vector>
 
 #include <ftxui/dom/elements.hpp>
 
+#include "core/command_parser.hpp"
 #include "core/view_models.hpp"
 
 namespace gomo::cli::tui {
@@ -31,5 +34,27 @@ namespace gomo::cli::tui {
 /// The move list panel: the list in a frame.
 [[nodiscard]] ftxui::Element renderMoveListPanel(const MoveListView& view, int selected,
                                                  bool focused);
+
+/// Returns the foreground colour of console rows of `kind`: `>>` blue, info cyan, best move green,
+/// message white, error red, unparsed grey, custom magenta, closed yellow.
+[[nodiscard]] ftxui::Color consoleColor(ConsoleKind kind);
+
+/// Draws the console (F3): a filter bar (`1:>> 2:info ...`, hidden kinds dimmed and struck
+/// through), then the rows coloured by kind, the last row kept in view.
+[[nodiscard]] ftxui::Element renderConsole(const ConsoleView& view);
+
+/// The console panel: the console in a frame titled `Console`, plus `paused, N new` and
+/// `N below` while the view is frozen or scrolled back.
+[[nodiscard]] ftxui::Element renderConsolePanel(const ConsoleView& view, bool focused);
+
+/// Draws the command line (F5) while it is active: `:` and the text with a cursor block, then a
+/// row with a caret under the column of `error` and its text, or the completion candidates.
+[[nodiscard]] ftxui::Element renderCommandLine(const std::string&               text,
+                                               const std::optional<ParseError>& error,
+                                               const std::vector<std::string>&  candidates);
+
+/// Draws the one-row status bar (F6): `engine[ name]: state | rules | side | error | notice |
+/// hints`; the state is red when the engine is down, the error red, the hints dimmed.
+[[nodiscard]] ftxui::Element renderStatusBar(const StatusView& view);
 
 }  // namespace gomo::cli::tui

@@ -93,6 +93,10 @@ enum class Handled {
 /// Returns a short user message for `error` (e.g. "engine is busy").
 [[nodiscard]] std::string_view describe(EngineError error) noexcept;
 
+/// Returns the user text of a closed engine with its reason and exit status or signal, e.g.
+/// "engine closed (end of output), exit status 3: engine restart".
+[[nodiscard]] std::string describe(const SessionState::Closed& closed);
+
 /// Returns the moves `analyze` asks about: every empty, unblocked cell in row-major order.
 [[nodiscard]] std::vector<Coord> analysisCandidates(const Position& position);
 
@@ -116,6 +120,12 @@ class Session {
     /// reason and lastError() holds the text.
     [[nodiscard]] std::expected<void, SessionError> start();
 
+    /// Asks the engine for its name with the protocol's identification command (ABOUT), as a
+    /// Busy request so it never overlaps a search: call it right after start() or restart(); a
+    /// `go` before the reply is refused as busy. The reply sets engineName(). Errors: the engine is
+    /// closed or a request runs (nothing sent), or the library refused the write.
+    [[nodiscard]] std::expected<void, SessionError> identify();
+
     /// Carries out one action. Board actions change the game (also while the engine runs).
     /// `go` and `analyze` need Idle or NoAnswer (`analyze` over a search forces: YXSTOP, then the
     /// analysis after the move). `stop` ends a search with YXSTOP and an Until with its cancel flag
@@ -131,8 +141,12 @@ class Session {
 
     /// Closes and destroys the engine stack (blocking until its process is reaped), starts a new
     /// generation and builds a new stack. Items of the old stack are dropped from then on.
+    /// engineName() is cleared; a successful restart also clears lastError().
     [[nodiscard]] std::expected<void, SessionError> restart();
 
+    /// The engine's name and the first word of its version from its identification reply; empty
+    /// until it answered, and again after a restart.
+    [[nodiscard]] const std::string& engineName() const noexcept { return engineName_; }
     /// The current engine state.
     [[nodiscard]] const SessionState::Variant& state() const noexcept { return state_; }
     /// Id of a command forced over the running work, until that work ends.
@@ -203,6 +217,7 @@ class Session {
     std::vector<Coord>          pv_;  // last non-empty principalVariation() of info_'s request
     std::optional<SearchEvent>  result_;
     std::optional<std::string>  error_;
+    std::string                 engineName_;
 };
 
 }  // namespace gomo::cli

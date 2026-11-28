@@ -50,8 +50,9 @@ int main(int argc, char** argv) {
     EventQueue queue{[&screen] { screen.PostEvent(ftxui::Event::Custom); }};
     auto       session = std::make_unique<Session>(std::move(*game), queue,
                                                    gomocupFactory(engineStackOptions(*config)));
-    // A failed start leaves the session Closed; its lastError() is on the status line.
-    (void)session->start();
+    // A failed start leaves the session Closed; its lastError() is on the status line. The ABOUT
+    // request goes out before the loop; a `go` typed before its reply is refused as busy.
+    if (session->start()) (void)session->identify();
 
     tui::Shell shell(*session, screen.ExitLoopClosure());
     auto       view = ftxui::Renderer([&shell] {

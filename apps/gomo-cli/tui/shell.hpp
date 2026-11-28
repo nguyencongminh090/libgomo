@@ -1,10 +1,11 @@
 // The gomo-cli shell (TUI layer): panel layout, keyboard focus and key -> Action mapping over one
-// Session. UI thread only; it holds UI state (focus, board cursor, move list selection) and
-// renders view-models built from the session on every frame.
+// Session. UI thread only; it holds UI state (focus, board cursor, move list selection, console
+// history, command line) and renders view-models built from the session on every frame.
 //
-// Extending (CLI-07/08): add the panel to core Panel and the order passed to nextPanel(), render
-// it in render(), and route its keys in onEvent(). Every game or engine change goes through
-// dispatch() (an Action) or a Session method, never through FTXUI state.
+// Extending (CLI-08): add the panel to core Panel and kShellPanelOrder, render it in render(), and
+// route its keys in onEvent(). Every game or engine change goes through dispatch() (an Action) or
+// a Session method, never through FTXUI state. File I/O of `save` and `load` lives here, so the
+// core stays free of it.
 #pragma once
 
 #include <functional>
@@ -14,49 +15,68 @@
 #include <ftxui/dom/elements.hpp>
 
 #include "core/command_parser.hpp"
+#include "core/console.hpp"
 #include "core/session.hpp"
 #include "core/ui_state.hpp"
 
 namespace gomo::cli::tui {
 
-/// Keyboard focus, board cursor and move list selection over one Session.
+/// Keyboard focus, board cursor, move list selection, console and command line over one Session.
 class Shell {
   public:
     /// `session` must outlive the shell; `quit` ends the app loop (q, Ctrl-C, a Quit action).
     Shell(Session& session, std::function<void()> quit);
 
-    /// Drains the session's event queue (Session::processEvents). Call on every event and frame.
+    /// Drains the session's event queue (Session::processEvents) into the console. Call on every
+    /// event and frame.
     void drain();
-    /// Handles one key or wake event; true when it was used. Drains first.
+    /// Handles one key or wake event; true when it was used. Drains first. While the command line
+    /// is active it takes every key but Ctrl-C, so typing `quit` does not quit on the `q`.
     bool onEvent(const ftxui::Event& event);
     /// Builds the whole screen from fresh view-models.
     [[nodiscard]] ftxui::Element render();
 
-    /// Carries out `action` through the session; a refusal is shown on the status line.
+    /// Carries out `action` through the session; a refusal is shown on the status line. `save`,
+    /// `load` and `quit` are done here; after `engine restart` the engine is asked for its name.
     void dispatch(const Action& action);
 
-    /// The panel holding the keyboard focus.
+    /// The panel holding the keyboard focus (the one Esc returns to from the command line).
     [[nodiscard]] Panel focus() const noexcept { return focus_; }
+    /// True while the command line takes the keys (after `:`).
+    [[nodiscard]] bool commandActive() const noexcept { return commandActive_; }
     /// The board cursor.
     [[nodiscard]] const BoardCursor& cursor() const noexcept { return cursor_; }
     /// The selected move list row (a ply, 0 is the empty board).
     [[nodiscard]] int selected() const noexcept { return selected_; }
     /// The last refusal or error shown on the status line; empty when the last action worked.
     [[nodiscard]] const std::string& message() const noexcept { return message_; }
+    /// The last success notice (`saved <file>`, `loaded <file>`); empty when none.
+    [[nodiscard]] const std::string& notice() const noexcept { return notice_; }
+    /// The console history.
+    [[nodiscard]] const ConsoleLog& console() const noexcept { return console_; }
+    /// The command line.
+    [[nodiscard]] const CommandLine& commandLine() const noexcept { return commandLine_; }
 
   private:
+    bool onCommandKey(const ftxui::Event& event);
     bool onBoardKey(const ftxui::Event& event);
     bool onMoveListKey(const ftxui::Event& event);
+    bool onConsoleKey(const ftxui::Event& event);
+    // `save`, `load`, `quit`: the actions the session leaves to the shell.
+    void runShellAction(const Action& action);
     // Moves the selection to the game's cursor after the game changed.
-    void                         followGame();
-    [[nodiscard]] ftxui::Element statusLine() const;
+    void followGame();
 
     Session&              session_;
     std::function<void()> quit_;
     Panel                 focus_{Panel::Board};
+    bool                  commandActive_{false};
     BoardCursor           cursor_;
     int                   selected_{0};
     std::string           message_;
+    std::string           notice_;
+    ConsoleLog            console_;
+    CommandLine           commandLine_;
 };
 
 }  // namespace gomo::cli::tui

@@ -171,6 +171,13 @@ std::string_view describe(RulesError error) noexcept {
     return "invalid rules";
 }
 
+std::string describeRules(const Rules& rules) {
+    std::string out = ruleWord(rules.board);
+    if (rules.opening != OpeningRule::FreeOpen) out += ", opening " + openingWord(rules.opening);
+    if (rules.maxMoves) out += ", maxmoves " + std::to_string(*rules.maxMoves);
+    return out;
+}
+
 static_assert(Position::kMaxSide == 1024, "update describe(PositionError::InvalidBoardSize)");
 
 Game::Game(BoardSize size, Rules rules, Position position)

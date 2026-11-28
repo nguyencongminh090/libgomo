@@ -29,7 +29,24 @@ bool matchesToken(const SearchEvent& event, const std::string& token) {
     return false;
 }
 
-std::string describeClose(const SessionState::Closed& closed) {
+// `name version` from the ABOUT reply's fields; a missing field is left out.
+std::string aboutName(const CustomEvent& about) {
+    std::string name;
+    std::string version;
+    for (const auto& [key, value] : about.fields) {
+        const auto* text = std::get_if<std::string>(&value);
+        if (!text) continue;
+        if (key == "name") name = *text;
+        // Rapfi appends its compiler and CPU flags after a space; the status bar keeps the number.
+        if (key == "version") version = text->substr(0, text->find(' '));
+    }
+    if (name.empty()) return version.empty() ? std::string{} : "version " + version;
+    return version.empty() ? name : name + " " + version;
+}
+
+}  // namespace
+
+std::string describe(const SessionState::Closed& closed) {
     std::string text = "engine closed";
     if (closed.reason) {
         switch (*closed.reason) {
@@ -45,8 +62,6 @@ std::string describeClose(const SessionState::Closed& closed) {
     }
     return text + ": engine restart";
 }
-
-}  // namespace
 
 std::string_view describe(EngineError error) noexcept {
     switch (error) {
@@ -93,6 +108,7 @@ std::expected<void, SessionError> Session::restart() {
     untilSink_ = nullptr;
     pending_.reset();
     const Generation generation = queue_.nextGeneration();
+    engineName_.clear();
     if (!factory_) {
         state_ = SessionState::Closed{};
         return refuse(std::string{"no engine configured"});
@@ -102,10 +118,35 @@ std::expected<void, SessionError> Session::restart() {
         state_ = SessionState::Closed{};
         return refuse(std::move(built.error()));
     }
-    link_  = std::move(*built);
+    link_ = std::move(*built);
+    // The old engine's close text ("...: engine restart") no longer applies.
+    error_.reset();
     state_ = SessionState::Idle{};
     info_.reset();
     pv_.clear();
+    return {};
+}
+
+std::expected<void, SessionError> Session::identify() {
+    if (auto ready = engineReady(); !ready) return std::unexpected(ready.error());
+    if (!std::holds_alternative<SessionState::Idle>(state_)) {
+        return std::unexpected(SessionError{std::string{describe(EngineError::Busy)}});
+    }
+    const ProtocolCommands& protocol = link_->protocol();
+    Command                 command  = protocol.about();
+    auto*                   until    = std::get_if<Command::Until>(&command.completion);
+    if (!until) return std::unexpected(refuse(EngineError::Unsupported).error());
+    const std::uint64_t id   = ++nextId_;
+    RequestSink&        sink = link_->newSink(id);
+    until->done = sink.until(std::move(until->done), [&protocol](const SearchEvent& e) {
+        return protocol.isNudgeReply(e);
+    });
+    if (auto sent = link_->commands().execute(command, sink); !sent) {
+        return std::unexpected(refuse(sent.error()).error());
+    }
+    // Busy like a `cmd --until`: `go` is refused by the session, `stop` cancels and nudges.
+    state_     = SessionState::Busy{id};
+    untilSink_ = &sink;
     return {};
 }
 
@@ -146,7 +187,7 @@ std::expected<void, SessionError> Session::refuse(std::string text) {
 
 std::expected<void, SessionError> Session::engineReady() const {
     if (const auto* closed = std::get_if<SessionState::Closed>(&state_)) {
-        return std::unexpected(SessionError{describeClose(*closed)});
+        return std::unexpected(SessionError{describe(*closed)});
     }
     if (!link_) return std::unexpected(SessionError{"engine is not started"});
     return {};
@@ -381,7 +422,7 @@ std::vector<QueueItem> Session::processEvents() {
             state_     = state;
             untilSink_ = nullptr;
             pending_.reset();
-            error_ = describeClose(state);
+            error_ = describe(state);
         }
     }
     return items;
@@ -399,6 +440,10 @@ void Session::onEngineEvent(const EngineEvent& item) {
     }
     if (link_ && link_->protocol().isErrorReply(event)) {
         if (const auto* message = std::get_if<MessageEvent>(&event)) error_ = message->text;
+    }
+    // Any identification reply names the engine, also the reply to a stop nudge.
+    if (const auto* custom = std::get_if<CustomEvent>(&event); custom && custom->tag == "about") {
+        if (auto name = aboutName(*custom); !name.empty()) engineName_ = std::move(name);
     }
     if (item.requestId == 0 || item.requestId != activeId()) return;
     if (const auto* info = std::get_if<InfoEvent>(&event)) {

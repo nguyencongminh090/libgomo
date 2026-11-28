@@ -44,6 +44,10 @@ struct LoadError {
 /// Returns a short user message for `error`.
 [[nodiscard]] std::string_view describe(RulesError error) noexcept;
 
+/// Returns the rules in command words for the status bar: `freestyle`, `renju, opening swap2`,
+/// `standard, maxmoves 100` (a free opening and no move limit are left out).
+[[nodiscard]] std::string describeRules(const Rules& rules);
+
 /// The game record and the position at its cursor. The record outlives undo: moves past the
 /// cursor are the redo tail until a new move truncates them. Every change validates first and
 /// leaves the game unchanged on error. Not thread-safe; the UI thread owns it.

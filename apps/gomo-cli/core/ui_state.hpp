@@ -1,8 +1,15 @@
-// Panel focus, board cursor and move list selection (app core layer, planning gomo-cli F1, F4).
+// Panel focus, board cursor, move list selection and the command line (app core layer, planning
+// gomo-cli F1, F4, F5).
 // Plain UI state the TUI keeps between frames; no FTXUI here, so every rule is unit-tested.
 #pragma once
 
+#include <cstddef>
+#include <expected>
+#include <optional>
 #include <span>
+#include <string>
+#include <string_view>
+#include <vector>
 
 #include "core/command_parser.hpp"
 #include "gomo/core/coord.hpp"
@@ -11,13 +18,17 @@ namespace gomo::cli {
 
 /// A panel that can hold the keyboard focus.
 enum class Panel {
-    Board,    ///< F1: cursor keys move the cursor, Enter plays.
-    MoveList  ///< F4: Up/Down select a ply, Enter jumps to it.
+    Board,     ///< F1: cursor keys move the cursor, Enter plays.
+    MoveList,  ///< F4: Up/Down select a ply, Enter jumps to it.
+    Console    ///< F3: filter toggles, pause, scroll back.
 };
 
 /// Tab order of the panels CLI-06 builds. Later panels (console, analysis) extend the order the
 /// shell passes to nextPanel().
 inline constexpr Panel kPanelOrder[] = {Panel::Board, Panel::MoveList};
+
+/// Tab order of the shell since CLI-07: the console joins after the move list.
+inline constexpr Panel kShellPanelOrder[] = {Panel::Board, Panel::MoveList, Panel::Console};
 
 /// Returns the panel `step` places after `current` in `order`, wrapping at both ends (Tab is +1,
 /// Shift-Tab -1). A `current` missing from `order` gives its first panel; an empty `order`
@@ -48,5 +59,58 @@ class BoardCursor {
 /// Returns the move list selection after moving it by `delta`, clamped to 0..`plies` (0 is the
 /// empty board, `plies` the end of the record).
 [[nodiscard]] int stepSelection(int selected, int delta, int plies) noexcept;
+
+/// The command line's text, history and completion (F5). It never sends anything: submit()
+/// only parses, and the shell dispatches the Action. Editing happens at the end of the text.
+class CommandLine {
+  public:
+    /// Keeps at most `historyLimit` (at least 1) submitted lines, oldest dropped first.
+    explicit CommandLine(std::size_t historyLimit = 200);
+
+    /// The text being typed, without the `:`.
+    [[nodiscard]] const std::string& text() const noexcept { return text_; }
+    /// Appends typed text; clears the error and the completion list.
+    void insert(std::string_view typed);
+    /// Removes the last character (one UTF-8 code point). False when the text is empty.
+    bool erase();
+    /// Empties the text, the error and the completion list and leaves history browsing.
+    void clear();
+
+    /// Shows the previous history line (Up); the line being typed is kept as the newest entry.
+    /// False when there is no older line.
+    bool previous();
+    /// Shows the next history line, then the line that was being typed (Down). False at the end.
+    bool next();
+
+    /// Completes the command name (the first word, Tab): a unique match is filled in with a
+    /// space, several extend the text to their common prefix and are listed in candidates().
+    /// `extra` adds extension-file command names. Text with a space is left alone. Returns the
+    /// matching names.
+    std::vector<std::string> complete(std::span<const std::string> extra = {});
+
+    /// Parses the text (Enter). On success the line goes to the history (not repeating the last
+    /// entry) and the text is cleared. On a parse error the text is kept for fixing and error()
+    /// holds the error; nothing else changes. The shell leaves an empty line
+    /// unsubmitted.
+    [[nodiscard]] std::expected<Action, ParseError> submit();
+
+    /// The parse error of the last submit(), until the text is edited.
+    [[nodiscard]] const std::optional<ParseError>& error() const noexcept { return error_; }
+    /// The names the last ambiguous complete() found, until the text is edited.
+    [[nodiscard]] const std::vector<std::string>& candidates() const noexcept {
+        return candidates_;
+    }
+    /// Submitted lines, oldest first.
+    [[nodiscard]] const std::vector<std::string>& history() const noexcept { return history_; }
+
+  private:
+    std::size_t               limit_;
+    std::string               text_;
+    std::string               draft_;      // the typed line while browsing the history
+    std::size_t               browse_{0};  // history index shown; history_.size() = the draft
+    std::vector<std::string>  history_;
+    std::optional<ParseError> error_;
+    std::vector<std::string>  candidates_;
+};
 
 }  // namespace gomo::cli

@@ -2108,7 +2108,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli07_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli07_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-07-manual",
@@ -2118,7 +2118,7 @@
         "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart"
       ],
       "checked_by": "manual: build/default/apps/gomo-cli/gomo-cli --engine ../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi; :raw ABOUT, :foo, kill the engine pid, :engine restart",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-08-tests",
