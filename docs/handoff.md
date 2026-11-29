@@ -12,13 +12,13 @@ links: [DIST-02-examples, DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-No todo is active. DIST-02 done: `examples/` (search, stop, custom parser, deadline), built when
-`GOMO_BUILD_EXAMPLES` is on (on in the presets) and run by ctest `example_*` against
-`fake_gomocup`. Its four features (`DIST-02-build`, `-run`, `-off`, `-suite`) were written by
-Claude on the owner's "do DIST-02" and should get a glance, as should DIST-01's and BUILD-01's.
+Planning `engine-profile` (size L, still `status: draft`): Phases, Options, a proposed Decision
+for all six questions and a proposed todo list EP-01..EP-07 written on 2026-11-29. Waiting for the
+owner to approve or override the answers. No todo, code or features were created.
 
 ## Next step
-- `engine-profile`, or a new todo from the owner (backlog is empty).
+- Owner reviews `features/engine-profile/planning.md` Decision 1-6. On approval: set
+  `status: approved`, write the ADR (ADR-05), create EP-01 (design doc first, module move).
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 

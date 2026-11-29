@@ -60,16 +60,82 @@ A scripting language inside the profile (the `.ptc` action DSL is a warning, not
 - A custom parser still must not turn a line that ends a search into a non-terminal event.
 - gomo-cli migrates to the library profile; its extension file format keeps loading.
 
+## Phases
+- **v1 (this planning)**: commands, replies (completion), messages (shapes and frames), the
+  semantic vocabulary, introspection (the model itself: names, argument types, a doc string),
+  and a text loader. gomo-cli moves onto it.
+- **Later (needs `dev-test-kit`, a draft planning)**: the profile linter beyond load errors, and
+  running a profile over a recorded transcript. Both get their own todo once `dev-test-kit` is
+  approved; this planning does not wait for it.
+- **Later (separate request)**: a `.ptc` importer, a TOML or JSON loader.
+
 ## Options
+Rejected or deferred along the way (details under Decision): TOML or JSON as the first format
+(no parser vendored, `third_party/` holds only doctest and ftxui; adding one is a toolchain
+decision of its own); a command id on every `SearchEvent`; a new stateful parser object beside
+the Framer; new `SearchEvent` alternatives per semantic kind; folding
+`engine-capabilities-options` in; one profile per engine binary with no protocol base.
+
 ## Decision
+Proposed answers to the six questions (claude, 2026-11-29). The owner confirms them by approving
+this planning; any answer can be overridden before that. An ADR beside ADR-02 and ADR-04 follows
+approval.
+
+1. **Format: one model, first loader is the gomo-cli extension syntax moved into the library.**
+   The model is plain structs: `CommandDef` (today `ExtCommandDef` without the CLI-only parts,
+   plus a doc string), the grammar's `LineShape` and `FrameKind`, and a declarative event mapping
+   (2 below). The loader parses text (a string, no file I/O) and returns the profile plus errors
+   with `file:line`; reading files stays with the application. Definition heads the loader does
+   not know (`rule`, `layout`) are handed back to the caller with their source, so gomo-cli keeps
+   them and its files keep loading unchanged. The syntax grows by new heads only (`frame`,
+   `doc`), never by changing existing ones. Other loaders (`.ptc` importer, TOML/JSON) produce the
+   same structs and are later todos. Evidence: ADR-04 rule 1 deferred the text form to here; the
+   extension syntax already has typed commands, `until=` and parse rules, and is tested.
+2. **Semantic vocabulary: existing events first, then a documented `CustomEvent` convention.**
+   `SearchEvent` stays the closed variant (ADR-04 rule 4). A profile shape maps a match to data,
+   not code: a target and a slot-to-field table, compiled into a `ShapeMapper` by the library.
+   v1 targets: `info` (depth, nodes, score, elapsed, pv, candidates: `InfoEvent`), `message`
+   (`MessageEvent`), and `custom <tag>`. Standard tags with fixed field names, documented in the
+   library: `gomo.cell` (coord, label, value: a cell annotation), `gomo.status` (key, value),
+   `gomo.progress` (done, total, text). A product renders the standard tags; any other tag falls
+   back to its raw fields in line order (what gomo-cli shows today).
+3. **Reply correlation: a per-command sink, as today; no id on events.** `CommandPort::execute`
+   already takes a sink per command, and GomocupEngine holds one active sink: a second command is
+   Busy, and a forced one is queued and becomes active only after the old terminal event is
+   delivered (`gomocup_engine.cpp` `finishLocked`, `beginCommand`). So every event of a running
+   Search or Until command reaches that command's sink. A profile command that has a reply must
+   declare its completion (`until=`, or a frame close); a `None` command has no reply by
+   definition (its output is discarded, `beginCommand` sets `discard_`). Known limits, kept and
+   documented: a late reply after a timeout, and Rapfi V3's dropped command (AUD-08), can still
+   reach the next command's sink; an id would not fix either, since Gomocup lines carry no id.
+4. **Framed parsing: the GRAM-05 framing layer, already decided (ADR-04).** A profile adds
+   `FrameKind`s to the adapter's per-engine `Framer`; a frame maps to an event like a shape does
+   (the body lines as a list field). No new parser object.
+5. **Layered: protocol base plus engine overlay.** The adapter owns the protocol's built-in shapes
+   (`Tier::Builtin`) and terminals (`Tier::Terminal`); a profile's shapes go into `Tier::User`
+   ("user and profile shapes", ADR-04 rule 3), so a profile can redefine `MESSAGE` output but never
+   claim a terminal line. A profile names the protocol it targets (`gomocup`, `gtp`, `katagomo`);
+   several profile files load in order into one profile, as `--ext` files do today.
+6. **`engine-capabilities-options` stays separate.** A typed option schema and capabilities are a
+   second new core model with their own adapter behaviour; folded in, this planning would not
+   split into todos of size M. The profile reserves room for it (a later `option` head) and that
+   planning links back here.
+
+## Todos (proposed; created after approval, each at most M, build green after each)
+1. **EP-01** Design doc `docs/design/engine-profile.md` and the ADR: the model, where each part
+   lives (I/O-free part in the library, file reading in the app), the moved code. Feature: the
+   doc names the dependency that must not exist afterwards (`apps/gomo-cli` defining command or
+   parse-rule syntax) and the command that proves it.
+2. **EP-02** Profile model and declarative event mapping in the library (I/O-free,
+   `scripts/check-core-deps.sh` passes), with the standard tags.
+3. **EP-03** Text loader in the library: the extension syntax, unknown heads returned to the
+   caller; gomo-cli's extension tests run against it unchanged.
+4. **EP-04** Applying a profile to an adapter's parse side: shapes into `Tier::User`, frame kinds
+   into the Framer (Gomocup first, then GTP/KataGomo).
+5. **EP-05** Command side: building a `Command` from a `CommandDef` per protocol (today
+   `GomocupProtocol::extension` in the app), introspection API.
+6. **EP-06** gomo-cli migrates to the library profile; `extension_file` keeps only `rule` and
+   `layout`; the feature from EP-01 passes.
+7. **EP-07** `frame` and `doc` heads in the loader, standard-tag rendering in gomo-cli, docs.
+
 ## Open questions
-- File format: keep the gomo-cli extension syntax, TOML (like `.ptc`), or JSON with a schema?
-  One model with several loaders (including a `.ptc` importer)?
-- Does `engine-capabilities-options` become part of this planning (superseded), or stay separate?
-- Reply correlation: a command id on every event (changes `SearchEvent`/`EventSink`), or a
-  per-command sink?
-- Framed parsing: a stateful parser object per engine, or a framing layer in front of
-  `LineParser`?
-- The semantic vocabulary: which standard kinds are in the first version, and how does a product
-  render an unknown kind (fallback to the raw fields)?
-- Is the profile per engine binary, per protocol, or layered (protocol base plus engine overlay)?
