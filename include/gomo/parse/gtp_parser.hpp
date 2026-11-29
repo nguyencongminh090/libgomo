@@ -7,6 +7,7 @@
 
 #include "gomo/core/coord.hpp"
 #include "gomo/core/search_event.hpp"
+#include "gomo/parse/frame.hpp"
 
 namespace gomo::parse {
 
@@ -51,5 +52,27 @@ using GtpVertex = std::variant<GtpPass, GtpResign, Coord>;
 /// entry carries `order`). Score fields are ignored (KataGomo stores draw rate there). A non-info
 /// line or broken first entry gives UnparsedEvent; a broken later entry keeps earlier candidates.
 [[nodiscard]] SearchEvent parseGtpAnalyzeLine(std::string_view line, int width, int height);
+
+/// The GTP reply envelope as a frame kind named `gtp-reply`: open is a line
+/// parseGtpResponseHeader accepts, body is any non-empty line, close is the empty line. Only an
+/// exactly empty line closes: a line of blanks is body, as GtpEngine reads replies today.
+/// Which command a reply answers, and Busy, stay adapter state (ADR-04 rule 5).
+[[nodiscard]] FrameKind gtpReplyFrame();
+
+/// A GTP reply read from one frame of gtpReplyFrame.
+struct GtpReply {
+    bool               ok{};    ///< `=` is true, `?` is false.
+    std::optional<int> id{};    ///< The command id echoed by the engine, if any.
+    std::string        text{};  ///< Header body, then each body line, joined by `\n`.
+
+    /// Compares every field.
+    bool operator==(const GtpReply&) const = default;
+};
+
+/// Reads `frame` as a GTP reply: header fields from parseGtpResponseHeader(frame.open), then
+/// the text. The text starts as the header body; each body line is appended after a `\n`,
+/// except that no `\n` is written while the text is still empty. Empty when `frame.open` is not
+/// a header. Reads an aborted frame too; check Frame::complete.
+[[nodiscard]] std::optional<GtpReply> readGtpReply(const Frame& frame);
 
 }  // namespace gomo::parse

@@ -64,7 +64,8 @@ add_executable(gomo_parse_tests
   parse/gomocup_parser_test.cpp
   parse/rapfi_format_test.cpp
   parse/gtp_parser_test.cpp
-  parse/shape_parser_test.cpp)
+  parse/shape_parser_test.cpp
+  parse/frame_test.cpp)
 target_link_libraries(gomo_parse_tests PRIVATE gomo::parse)
 target_compile_definitions(gomo_parse_tests PRIVATE
   GOMO_FIXTURE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/gomocup"
@@ -78,6 +79,10 @@ endforeach()
 # GRAM-02: a shape set compiled to a parse::LineParser (include/gomo/parse/shape_parser.hpp).
 foreach(group compile chain)
   add_test(NAME gram02_${group} COMMAND gomo_parse_tests "-tc=gram02_${group}*")
+endforeach()
+# GRAM-05: framing of multi-line engine output (include/gomo/parse/frame.hpp, gtpReplyFrame).
+foreach(group check outside pv gtp terminal reset lifetime kinds)
+  add_test(NAME gram05_${group} COMMAND gomo_parse_tests "-tc=gram05_${group}*")
 endforeach()
 
 add_executable(gomo_engine_tests
