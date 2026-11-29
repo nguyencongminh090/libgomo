@@ -1,6 +1,7 @@
 # TODO
 
 ## Backlog
+- [ ] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
 - [ ] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
 - [ ] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
 - [ ] **GRAM-01.** Public typed lexical units in the core - size M - [detail](docs/todo/GRAM-01-typed-lexical-units.md)
