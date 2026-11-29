@@ -16,8 +16,9 @@ namespace gomo::profile {
 /// Compiles every frame of `profile`, in profile order, into a parse::FrameKind named after it,
 /// so Frame::kind of an assembled frame indexes `profile.frames` when these are the Framer's only
 /// kinds. Each pattern is compiled once and shared by copies of the kind; the tests may run on
-/// several reader threads at once. Errors (a frame failing checkFrameDef, a pattern that does not
-/// compile) name the first bad frame; nothing is thrown except std::bad_alloc.
+/// several reader threads at once. Errors (a frame failing checkFrameDef, a name used twice, a
+/// pattern that does not compile) name the first bad frame; nothing is thrown except
+/// std::bad_alloc.
 [[nodiscard]] std::expected<std::vector<parse::FrameKind>, std::string> userFrames(
     const Profile& profile);
 

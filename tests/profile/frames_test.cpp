@@ -367,3 +367,13 @@ TEST_CASE("ep07_map re-targets a parse rule loaded by an earlier call") {
     REQUIRE(load("b.ext", "map say message text=t\n", profile).errors.empty());
     CHECK(profile.findShape("say")->map == EventMap{Target::Message, {}, {{"t", "text"}}});
 }
+
+TEST_CASE("ep07_frame userFrames refuses a frame name used twice") {
+    Profile profile;
+    profile.frames.push_back(FrameDef{
+        .name = "a", .open = "^A", .close = "^Z", .map = EventMap{Target::Custom, "a", {}}});
+    profile.frames.push_back(profile.frames.back());
+    auto kinds = userFrames(profile);
+    REQUIRE_FALSE(kinds.has_value());
+    CHECK(kinds.error() == "a: frame name used twice");
+}

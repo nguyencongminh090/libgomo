@@ -1,5 +1,6 @@
 #include "gomo/profile/frames.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <regex>
@@ -33,6 +34,10 @@ std::expected<std::vector<parse::FrameKind>, std::string> userFrames(const Profi
     kinds.reserve(profile.frames.size());
     for (const FrameDef& def : profile.frames) {
         if (auto valid = checkFrameDef(def); !valid) return std::unexpected(valid.error());
+        // A Framer refuses a repeated kind name, which would shift Frame::kind off the profile.
+        if (std::ranges::contains(kinds, def.name, &parse::FrameKind::name)) {
+            return std::unexpected(def.name + ": frame name used twice");
+        }
         auto open = compile(def, "open", def.open);
         if (!open) return std::unexpected(open.error());
         auto close = compile(def, "close", def.close);

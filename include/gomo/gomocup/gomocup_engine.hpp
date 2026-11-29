@@ -22,8 +22,9 @@ struct GomocupFrames {
     /// The kinds to assemble. The engine adds parseGomocupLine's terminal lines (moves, SWAP,
     /// ERROR, ...) as terminal tests, so a frame never holds one; no kinds: no framing.
     parse::Framer framer{};
-    /// The event of a complete frame, on the reader thread; it must be pure. Empty: the frame's
-    /// lines are parsed one by one, as an aborted frame's are.
+    /// The event of a complete frame, on the reader thread; it must be pure. The engine's rules
+    /// apply to it as to a parsed line (an ErrorEvent becomes MessageEvent{close line}). Empty:
+    /// the frame's lines are parsed one by one, as an aborted frame's are.
     std::function<SearchEvent(const parse::Frame&)> toEvent{};
 };
 
@@ -47,7 +48,9 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     /// `frames` are fed every line first: a line that opens or continues a frame yields no event
     /// then; a complete frame yields toEvent's event at its close line. A frame cut short by a
     /// terminal line or a close yields its lines one by one through `parser`, before the
-    /// terminal event or the close's ErrorEvent, to the same sink.
+    /// terminal event or the close's ErrorEvent, to the same sink. A frame still open when the
+    /// running work ends otherwise (an Until command ended by a line outside the frame, a failed
+    /// write) keeps assembling: its event goes to the sink running at its close line, or none.
     explicit GomocupEngine(Transport& transport, parse::LineParser parser = {},
                            RequestEncoder encoder = {}, GomocupFrames frames = {});
 

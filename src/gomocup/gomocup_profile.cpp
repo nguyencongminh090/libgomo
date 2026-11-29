@@ -92,8 +92,17 @@ std::expected<GomocupFrames, std::string> gomocupProfileFrames(const profile::Pr
     if (!kinds) return std::unexpected(std::move(kinds.error()));
     GomocupFrames frames;
     if (kinds->empty()) return frames;
-    // Framer::add fails only on an empty or repeated name or test; userFrames gives neither.
-    for (parse::FrameKind& kind : *kinds) static_cast<void>(frames.framer.add(std::move(kind)));
+    for (parse::FrameKind& kind : *kinds) {
+        const std::string name = kind.name;
+        if (auto added = frames.framer.add(std::move(kind)); !added) {
+            return std::unexpected(name + ": " + added.error());
+        }
+    }
+    // GomocupEngine adds this test too; here it makes the frames right on their own.
+    static_cast<void>(
+        frames.framer.addTerminal(parse::codeLine("gomocup-terminal", [](std::string_view line) {
+            return isTerminal(parse::parseGomocupLine(line));
+        })));
     if (protect) {
         static_cast<void>(frames.framer.addTerminal(
             parse::codeLine("protected", [protect = std::move(protect)](std::string_view line) {

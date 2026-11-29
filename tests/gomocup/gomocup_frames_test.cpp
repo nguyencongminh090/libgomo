@@ -243,3 +243,59 @@ TEST_CASE("ep09_profile kinds in profile order, each frame through its own map, 
     REQUIRE(step.ended.has_value());
     CHECK_FALSE(step.ended->complete());
 }
+
+TEST_CASE("ep09_frames a frame opened before the search and closed during it reaches the search") {
+    Rig r{framesOf(kProfile)};
+    say(r.t, {"PV", "L 1"});  // no sink yet: still fed, so the frame is open
+    LogSink sink{r.log, "search"};
+    REQUIRE(r.e.startSearch(board(), Limits{}, sink));
+    say(r.t, {"L 2", "PVEND", "7,7"});
+    CHECK(sink.get() == std::vector<SearchEvent>{pvEvent("L 1\nL 2"), BestMoveEvent{{7, 7}}});
+}
+
+TEST_CASE("ep09_abort a move cuts a frame short under a running Until command") {
+    Rig     r{framesOf(kProfile)};
+    LogSink cmd{r.log, "cmd"};
+    REQUIRE(r.e.execute(Command{.name = "YXPV", .completion = Command::Until{isPv}}, cmd));
+    say(r.t, {"PV", "L 1", "7,7"});
+    CHECK(cmd.get() ==
+          std::vector<SearchEvent>{single("PV"), single("L 1"), BestMoveEvent{{7, 7}}});
+}
+
+TEST_CASE("ep09_abort a frame open when an Until command ends outside it goes to the next sink") {
+    // The documented rule (GomocupEngine constructor): only a terminal line or a close cuts a
+    // frame short; an Until ended by another line leaves it assembling.
+    const auto isDone = [](const SearchEvent& e) {
+        const auto* m = std::get_if<MessageEvent>(&e);
+        return m && m->text == "done";
+    };
+    Rig     r{framesOf(kProfile)};
+    LogSink first{r.log, "first"};
+    REQUIRE(r.e.execute(Command{.name = "YXA", .completion = Command::Until{isDone}}, first));
+    say(r.t, {"PV", "L 1", "MESSAGE done"});
+    CHECK(first.get() == std::vector<SearchEvent>{single("MESSAGE done")});
+    LogSink next{r.log, "next"};
+    REQUIRE(r.e.startSearch(board(), Limits{}, next));
+    say(r.t, {"PVEND", "7,7"});
+    CHECK(next.get() == std::vector<SearchEvent>{pvEvent("L 1"), BestMoveEvent{{7, 7}}});
+}
+
+TEST_CASE("ep09_profile the frames hold the Gomocup terminals on their own") {
+    GomocupFrames frames = framesOf(kProfile);
+    CHECK(frames.framer.feed("BOARDTEXT").role == parse::FrameRole::Open);
+    const parse::FrameStep step = frames.framer.feed("7,7");
+    CHECK(step.role == parse::FrameRole::Outside);
+    REQUIRE(step.ended.has_value());
+    CHECK_FALSE(step.ended->complete());
+    CHECK(frames.framer.feed("SWAP").role == parse::FrameRole::Outside);
+}
+
+TEST_CASE("ep09_profile a frame name used twice is an error, not a shifted map") {
+    profile::Profile        p;
+    const profile::EventMap map{profile::Target::Custom, "a", {}};
+    p.frames.push_back(profile::FrameDef{.name = "a", .open = "^A", .close = "^Z", .map = map});
+    p.frames.push_back(profile::FrameDef{.name = "a", .open = "^B", .close = "^Z", .map = map});
+    auto frames = gomocupProfileFrames(p);
+    REQUIRE_FALSE(frames.has_value());
+    CHECK(frames.error() == "a: frame name used twice");
+}
