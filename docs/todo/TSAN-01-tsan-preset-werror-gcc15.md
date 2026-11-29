@@ -37,5 +37,14 @@ also unblocks feature `EXT-10-tsan`.
 ## Evidence
 2026-11-23, Opus. Owner chose `-Wno-error=free-nonheap-object -Wno-error=maybe-uninitialized` on the tsan preset only (CMakePresets.json; the reason is in the preset `description`, JSON has no comments). Measured: the warnings also appear at plain -O2 without -fsanitize (not tsan specific), all inside libstdc++ headers (variant/vector/string copies of `Value`, `std::function` copy in `Command`); GCC still prints them as warnings. No GCC bug id cited (not verified). clang 21 compiles the src files clean but doctest trips `-W#warnings` (<ciso646>), so switching compiler was not an option. Clean tsan build passes; `ctest --preset tsan` 118/118, no ThreadSanitizer report; default 118/118. TSAN-01-scope check fails on a mutated preset (an extra `-Wno-error`). Features TSAN-01-build/-scope/-suite; EXT-10-tsan now passes.
 
+2026-11-29 recheck after BUILD-01 (g++ 15.2.0, tsan flags without the two `-Wno-error`, separate
+build dir, `-k 0`): the library and all other objects build clean; 2 test objects still fail,
+both inside libstdc++ copies of the `Value` variant: `tests/gomocup/gomocup_engine_test.cpp:397`
+(`vcParser` builds a `CustomEvent` from a brace list; maybe-uninitialized and
+free-nonheap-object) and `tests/cli/session_test.cpp` (free-nonheap-object in an out-of-line
+`std::copy` of `vector<pair<string, Value>>`; GCC names no project line). The Release -O3 build
+passes the same files, so this is specific to -O2 with -fsanitize=thread. Owner decision
+2026-11-29: keep both flags; TSAN-01-scope unchanged.
+
 ## Links
 `docs/todo/EXT-10-command-port-force.md` (Evidence), `CMakePresets.json`.

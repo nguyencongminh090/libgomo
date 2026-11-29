@@ -12,7 +12,8 @@ links: [DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-No todo is active. BUILD-01 done this session: Release -O3 with -Werror now builds on g++ 15
+No todo is active. TSAN-01 recheck: tsan still needs both -Wno-error flags (recorded).
+BUILD-01 done this session: Release -O3 with -Werror now builds on g++ 15
 (11 objects, all GCC false positives, reshaped per site with BUILD-01 comments; std-only repro in
 the todo Evidence). New `release` preset; the default ctest runs `build_release` (label
 `release_build`). Its four features were written by Claude on the owner's "do BUILD-01" and
@@ -20,8 +21,6 @@ should get a glance. Earlier (same day): GRAM-10, GRAM-01..09.
 
 ## Next step
 - DIST-01, DIST-02 (owner adds features first), or `engine-profile`.
-- Optional: check whether the tsan preset still needs `-Wno-error=maybe-uninitialized` and
-  `-Wno-error=free-nonheap-object` after BUILD-01 (TSAN-01); not checked.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
@@ -75,9 +74,9 @@ should get a glance. Earlier (same day): GRAM-10, GRAM-01..09.
   Design id `CLI-11` is taken by `docs/design/gomo-cli.md`; the next new CLI todo is CLI-12.
 - LIVE-01: YXANALZ asserts one of the two listed moves (spike saw only 9,9; 6,6 also appears).
   V3 stable and the AUD-08 drop race are not covered.
-- TSAN-01: the same g++ 15 warnings also break any other -O2 build with
-  GOMO_WARNINGS_AS_ERRORS=ON (e.g. a Release preset); only the tsan preset was changed.
-  No GCC bug id was verified; recheck the two -Wno-error flags after a GCC upgrade.
+- TSAN-01: rechecked 2026-11-29 after BUILD-01: the tsan preset still needs both -Wno-error
+  flags (2 test objects, gomocup_engine_test and session_test; see TSAN-01 Evidence). Owner
+  kept them. No GCC bug id verified; recheck after a GCC upgrade.
 - EXT-10: Rapfi V3 may drop a command written right after its move (AUD-08); built as planned,
   documented only (owner decision 2026-11-23). V2 YXANALZ with no valid move answers only ERROR,
   which is not terminal: Busy until close (use Until). GTP CommandPort supports None only.
