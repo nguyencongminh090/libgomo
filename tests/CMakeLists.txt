@@ -245,6 +245,18 @@ foreach(group gtp kata)
 endforeach()
 add_test(NAME ext10_deadline_adapters COMMAND gomo_deadline_adapter_tests "-tc=ext10_*")
 
+# GRAM-09: setter command shape, format(Value) on lex formatters, byte-identical encoders.
+add_executable(gomo_encode_tests
+  main.cpp
+  encode/legacy_encoders.cpp
+  encode/gram09_encode_test.cpp)
+target_link_libraries(gomo_encode_tests PRIVATE gomo::gomocup gomo::gtp gomo::katagomo)
+target_include_directories(gomo_encode_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+gomo_enable_warnings(gomo_encode_tests)
+foreach(group setter value gomocup board gtp katagomo)
+  add_test(NAME gram09_${group} COMMAND gomo_encode_tests "-tc=gram09_${group}*")
+endforeach()
+
 # Fails when a doctest case above is run by no ctest entry (needs the built tree).
 add_test(NAME ctest_coverage
          COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-ctest-coverage.sh ${PROJECT_BINARY_DIR})

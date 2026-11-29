@@ -43,6 +43,22 @@ struct Command {
 /// `block` element (format(Value)), then `terminator` if set. An empty result is not sendable.
 [[nodiscard]] std::vector<std::string> commandLines(const Command& command);
 
+/// The setter command shape (ADR-04, AUD-10): one line `<verb> <key> <value>` that changes one
+/// engine setting, such as Gomocup `INFO timeout_turn 1000` or `kata-set-param maxVisits 100`.
+struct Setter {
+    std::string verb{"INFO"};  ///< First word; `INFO` in Gomocup, a set command in GTP.
+    std::string key{};         ///< Setting name, sent as is.
+    Value       value{};       ///< Sent as format(Value).
+};
+
+/// Returns `verb`, `key` and format(`value`) joined by one space each. Nothing is checked or
+/// escaped, so an empty string value leaves a trailing space.
+[[nodiscard]] std::string formatSetter(const Setter& setter);
+
+/// Returns a None command whose only line is formatSetter(`setter`), so it can be sent through
+/// CommandPort::execute like any other command.
+[[nodiscard]] Command setterCommand(const Setter& setter);
+
 /// How execute treats an engine that is busy.
 struct CommandOptions {
     /// False: Busy while a search or a Search/Until command runs. True: stop the running work
