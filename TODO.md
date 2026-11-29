@@ -3,7 +3,6 @@
 ## Backlog
 
 ## Active
-- [~] **EP-10.** gomo-cli: profile frames, doc text, standard tags, docs - size M - [detail](docs/todo/EP-10-cli-frames-tags-docs.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -59,6 +58,7 @@
 - [x] **EP-06.** gomo-cli runs on the library profile - size M - [detail](docs/todo/EP-06-cli-on-library-profile.md)
 - [x] **EP-07.** frame, map and doc heads in the profile loader - size M - [detail](docs/todo/EP-07-frames-doc-standard-tags.md)
 - [x] **EP-09.** GomocupEngine assembles profile frames - size M - [detail](docs/todo/EP-09-gomocup-profile-frames.md)
+- [x] **EP-10.** gomo-cli: profile frames, doc text, standard tags, docs - size M - [detail](docs/todo/EP-10-cli-frames-tags-docs.md)
 - [x] **EXT-00.** Audit: Rapfi extension findings (VC2, YXANALZ, WALL, Torus, Portal, Caro, BOARD, STOP) - size M - [detail](docs/todo/EXT-00-audit-rapfi-findings.md)
 - [x] **EXT-01.** Core: isTerminal(SearchEvent) replaces four copies of the terminal test - size M - [detail](docs/todo/EXT-01-is-terminal-helper.md)
 - [x] **EXT-02.** Core: Value and CustomEvent - size M - [detail](docs/todo/EXT-02-value-and-custom-event.md)

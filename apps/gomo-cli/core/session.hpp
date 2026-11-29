@@ -237,7 +237,8 @@ class Session {
     std::expected<Handled, SessionError> boardAction(const Action& action);
     std::expected<Handled, SessionError> go(const Go& go);
     std::expected<Handled, SessionError> analyze(const Analyze& analyze);
-    // Clears the reports of the previous request (info_, analysis_, analysisEnd_, customs_).
+    // Clears the reports of the previous request (info_, analysis_, analysisEnd_, customs_,
+    // standard_).
     void                                 resetReports();
     std::expected<Handled, SessionError> command(const Cmd& cmd);
     std::expected<Handled, SessionError> extension(const ExtCall& call);

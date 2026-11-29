@@ -6,22 +6,37 @@ status: active
 owner: claude
 created: 2026-11-30
 supersedes: []
-links: [EP-06-cli-on-library-profile, EP-05-profile-command-side, EP-07-frames-doc-standard-tags, ADR-05-engine-profile, EP-08-engine-profile-design]
+links: [EP-07-frames-doc-standard-tags, EP-09-gomocup-profile-frames, EP-10-cli-frames-tags-docs, ADR-05-engine-profile, EP-08-engine-profile-design]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-EP-06 done (2026-11-30; owner accepted the gram10_extension retarget and the EP-06 features): gomo-cli loads `--ext` through
-`profile::load` (`core/extension_file` keeps rule/layout, name checks, `commandArgs`), Session uses
-`profile::completion`/`matchesToken`, Gomocup wiring uses `encode::profileCommand`,
-`encode::gomocupSetupLines` and `gomocupProfileParser`. Old tests run on a frozen copy in
-`tests/cli/legacy` (namespace `legacy_ext`). All six EP-06 features pass (suite 343/343).
+Planning engine-profile is complete (2026-11-30). EP-07 was larger than M and was split at its
+start into EP-07 (loader heads `frame`, `map`, `doc`; `userFrames`/`frameEvent`), EP-09
+(GomocupEngine assembles profile frames, `gomocupProfileFrames`) and EP-10 (gomo-cli wires
+frames, shows `doc` in help, renders `gomo.cell`/`gomo.status`/`gomo.progress`; README, guide
+and PDF). All three done after reviewer passes; suite 353/353.
 
 ## Next step
-- EP-07 (frame and doc heads, standard-tag rendering, docs): last todo of planning engine-profile.
+- Owner review of the EP-07/EP-09/EP-10 items below, then decide whether the engine-profile
+  planning is closed or archived (harness-archive).
+- No todo is in the backlog.
 
 ## Uncertain
+- EP-07/09/10 features were written by Claude at todo start (as EP-03..EP-06); the owner has not
+  approved them yet (tracking-files rule). EP-09-tsan's checked_by filter was corrected before
+  it was first run. Owner decisions taken at EP-07 start: `map` head for the standard tags,
+  frame body lines as one `lines` string.
+- EP-07 decisions: a map to the default (`map r custom:r`) is refused; a custom tag naming
+  another rule or frame is refused, but a later `parse`/`frame` named like an earlier map's tag
+  is not checked; `until=custom:<rule>` is not checked against a later map of that rule.
+- EP-09: a frame still open when Until work ends on a line outside it keeps assembling and its
+  event goes to the next sink (documented rule, not handled). `onClosed` replays before
+  `closed_` is set (a queued command may report "could not be sent" instead of "closed").
+- EP-10: gomo-cli's unknown-head hint still reads "(command, parse, rule, layout)" because the
+  EP-06 goldens pin it; fixing it means re-recording them (owner call). The Shell's
+  analysisCurrent gate for board notes and frames after `engine restart` are untested.
 - EP-06 intended differences (rows in `tests/cli/ep06_test.cpp`): a parse rule naming a field
   twice is rejected; `GomocupProtocol::extension` refuses args that do not fit the def, and a
   String argument with a control byte or DEL (Session then answers Unsupported). `ep06_batch`

@@ -3248,7 +3248,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_frames$\" --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_frames$\" --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-10-tags",
@@ -3258,7 +3258,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_tags$\" --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_tags$\" --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-10-help",
@@ -3268,7 +3268,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_help$\" --no-tests=error --output-on-failure && ctest --preset default -R \"^ep10_batch$\" --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_help$\" --no-tests=error --output-on-failure && ctest --preset default -R \"^ep10_batch$\" --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-10-compat",
@@ -3278,7 +3278,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[3-7]|ep09|cli09|cli14)\" --no-tests=error --output-on-failure && git diff --quiet e9c1e25 -- tests/fixtures tests/cli/legacy tests/cli/ep06_test.cpp tests/cli/ep06_batch.sh tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[3-7]|ep09|cli09|cli14)\" --no-tests=error --output-on-failure && git diff --quiet e9c1e25 -- tests/fixtures tests/cli/legacy tests/cli/ep06_test.cpp tests/cli/ep06_batch.sh tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-10-docs",
@@ -3288,7 +3288,7 @@
         "grep -q \"^frame \\|\\`frame \" apps/gomo-cli/README.md && grep -q \"map \" apps/gomo-cli/README.md && grep -q \"doc \" apps/gomo-cli/README.md && grep -q \"gomo.cell\" apps/gomo-cli/README.md && grep -q \"gomo.progress\" apps/gomo-cli/README.md && grep -q \"gomo.cell\" docs/guide/developer-guide.tex && grep -qi \"frame\" docs/guide/developer-guide.tex && grep -q \"gomocupProfileFrames\" docs/guide/developer-guide.tex"
       ],
       "checked_by": "grep -q \"^frame \\|\\`frame \" apps/gomo-cli/README.md && grep -q \"map \" apps/gomo-cli/README.md && grep -q \"doc \" apps/gomo-cli/README.md && grep -q \"gomo.cell\" apps/gomo-cli/README.md && grep -q \"gomo.progress\" apps/gomo-cli/README.md && grep -q \"gomo.cell\" docs/guide/developer-guide.tex && grep -qi \"frame\" docs/guide/developer-guide.tex && grep -q \"gomocupProfileFrames\" docs/guide/developer-guide.tex",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-10-suite",
@@ -3298,7 +3298,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     }
   ]
 }

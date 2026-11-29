@@ -162,8 +162,9 @@ rule caution_factor=1
 - `map <rule-or-frame> info|message|custom:<tag> [<to>=<from>...]` re-targets an earlier parse
   rule or frame once: to the Analysis panel's numbers (`info depth=d nodes=n`), to a console
   message (`message text=<field>`) or to a tag. Three tags have a fixed meaning and their own
-  view: `gomo.cell` (coord, label, value) marks the label's first character on an empty board
-  cell and lists the note in the Analysis panel; `gomo.status` (key, value) and
+  view: `gomo.cell` (coord, label, value) marks the label's first printable ASCII character (`!`
+  when none) on an empty board cell not taken by the best move or the PV, while the report is
+  for the current position, and lists the note in the Analysis panel; `gomo.status` (key, value) and
   `gomo.progress` (done, total, text) are lines there too. Their events are not listed as
   custom rows. A command waiting for `custom:<rule>` needs the new tag once the rule is mapped.
 - `frame <name> open=<regex> close=<regex> [body=<regex>]` reads a block of lines as one custom

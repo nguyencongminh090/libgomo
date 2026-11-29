@@ -48,9 +48,9 @@ struct StandardReports {
     std::vector<StatusField> status{};    ///< One per key.
     std::optional<Progress>  progress{};  ///< The latest one.
 
-    /// Keeps `event` when its tag is a standard one and returns true; false (nothing kept) for
-    /// any other tag. A standard event missing a required field is dropped but still claimed, so
-    /// it never shows as a raw custom row either.
+    /// Keeps `event` when its tag is a standard one and returns true. Any other `gomo.` tag
+    /// (reserved) and a standard event missing a required field are claimed too (true, nothing
+    /// kept), so they never show as raw custom rows; false for every other tag.
     bool add(const CustomEvent& event);
     /// Forgets every report.
     void clear();

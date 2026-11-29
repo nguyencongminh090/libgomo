@@ -288,8 +288,9 @@ TEST_CASE("ep10_tags cell notes are marked on empty cells only") {
     const BoardOverlay overlay{
         .cursor   = std::nullopt,
         .bestMove = Coord{8, 8},
-        .pv       = {},
+        .pv       = {Coord{9, 9}},
         .notes    = {{Coord{1, 2}, "win", {}},
+                     {Coord{9, 9}, "pv", {}},
                      {Coord{7, 7}, "stone", {}},
                      {Coord{8, 8}, "best", {}},
                      {Coord{2, 2}, "", {}},
@@ -298,6 +299,7 @@ TEST_CASE("ep10_tags cell notes are marked on empty cells only") {
     };
     const BoardView view = makeBoardView(*game, overlay);
     CHECK(view.notes == std::vector<std::pair<Coord, char>>{{Coord{1, 2}, 'w'},
+                                                            {Coord{9, 9}, 'p'},
                                                             {Coord{7, 7}, 's'},
                                                             {Coord{8, 8}, 'b'},
                                                             {Coord{2, 2}, '!'},
@@ -315,6 +317,9 @@ TEST_CASE("ep10_tags cell notes are marked on empty cells only") {
     CHECK_FALSE(row(" 8").contains(" s "));
     CHECK_FALSE(row(" 7").contains(" b "));
     CHECK(row(" 7").contains(" * "));
+    // Row 6 (y = 9): the PV number wins over the note.
+    CHECK(row(" 6").contains(" 1 "));
+    CHECK_FALSE(row(" 6").contains(" p "));
 }
 
 TEST_CASE("ep10_help an extension command's help line carries its doc") {
