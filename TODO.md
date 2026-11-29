@@ -8,10 +8,10 @@
 - [ ] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
 
 ## Active
-- [~] **GRAM-07.** Port the GTP and KataGomo parsers onto shapes and frames - size M - [detail](docs/todo/GRAM-07-port-gtp-katagomo-parsers.md)
-- [~] **GRAM-06.** Port the Gomocup parser onto shapes - size M - [detail](docs/todo/GRAM-06-port-gomocup-parser.md)
 
 ## Done
+- [x] **GRAM-07.** Port the GTP and KataGomo parsers onto shapes and frames - size M - [detail](docs/todo/GRAM-07-port-gtp-katagomo-parsers.md)
+- [x] **GRAM-06.** Port the Gomocup parser onto shapes - size M - [detail](docs/todo/GRAM-06-port-gomocup-parser.md)
 - [x] **GRAM-05.** Framing layer for multi-line engine output - size M - [detail](docs/todo/GRAM-05-framing-layer.md)
 - [x] **GRAM-04.** Typed tokens in UnparsedEvent (the generic line) - size M - [detail](docs/todo/GRAM-04-generic-typed-line.md)
 - [x] **GRAM-03.** Record slot type for key-value text - size M - [detail](docs/todo/GRAM-03-record-slot.md)

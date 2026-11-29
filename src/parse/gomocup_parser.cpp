@@ -251,19 +251,19 @@ const ShapeSet& builtinShapes() {
             (void)set.add(tier, std::move(shape));
         };
         const RecordSpec uciSpec{
-            .pairs = PairForm::Blank,
-            .delimiter = "",
-            .keys = {{"depth", TokenKind::Range},
-                     {"multipv", TokenKind::Natural},
-                     {"ev", TokenKind::Score},
-                     {"n", TokenKind::Count},
-                     {"v", TokenKind::Count},
-                     {"w", TokenKind::PercentRate},
-                     {"d", TokenKind::PercentRate},
-                     {"tm", TokenKind::Natural},
-                     {"pv", TokenKind::Text}},
+            .pairs       = PairForm::Blank,
+            .delimiter   = "",
+            .keys        = {{"depth", TokenKind::Range},
+                            {"multipv", TokenKind::Natural},
+                            {"ev", TokenKind::Score},
+                            {"n", TokenKind::Count},
+                            {"v", TokenKind::Count},
+                            {"w", TokenKind::PercentRate},
+                            {"d", TokenKind::PercentRate},
+                            {"tm", TokenKind::Natural},
+                            {"pv", TokenKind::Text}},
             .keepUnknown = false,
-            .leadingKey = true,
+            .leadingKey  = true,
         };
 
         addShape(Tier::Terminal, ShapeBuilder{"swap"}.keyword("SWAP").emit(SwapEvent{}));
@@ -274,11 +274,11 @@ const ShapeSet& builtinShapes() {
                                          return ErrorEvent{*match.get<std::string>("message")};
                                      }));
         addShape(Tier::Terminal, ShapeBuilder{"error-bare"}.keyword("ERROR").emit(ErrorEvent{""}));
-        addShape(Tier::Terminal, ShapeBuilder{"move"}
-                                     .slot("coord", TokenKind::Coord)
-                                     .map([](const ShapeMatch& match) {
-                                         return BestMoveEvent{*match.get<Coord>("coord")};
-                                     }));
+        addShape(
+            Tier::Terminal,
+            ShapeBuilder{"move"}.slot("coord", TokenKind::Coord).map([](const ShapeMatch& match) {
+                return BestMoveEvent{*match.get<Coord>("coord")};
+            }));
 
         addShape(Tier::Builtin, ShapeBuilder{"message-ucilike"}
                                     .prefix("MESSAGE ")
