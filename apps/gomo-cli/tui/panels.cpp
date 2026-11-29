@@ -269,8 +269,19 @@ Element renderAnalysisPanel(const AnalysisView& view, bool focused, bool autoHid
 }
 
 Element renderCommandLine(const std::string& line, const std::optional<ParseError>& error,
-                          const std::vector<std::string>& candidates) {
-    Element input = hbox({text(":" + line), text(" ") | inverted});
+                          const std::vector<std::string>& candidates, std::size_t cursor) {
+    Element input;
+    if (cursor >= line.size()) {
+        input = hbox({text(":" + line), text(" ") | inverted});
+    } else {
+        std::size_t next = cursor + 1;
+        while (next < line.size() && (static_cast<unsigned char>(line[next]) & 0xC0U) == 0x80U) {
+            ++next;
+        }
+        input =
+            hbox({text(":" + line.substr(0, cursor)),
+                  text(line.substr(cursor, next - cursor)) | inverted, text(line.substr(next))});
+    }
     if (error) {
         // The column is 1-based in the typed text; the `:` takes display column 0.
         const auto  column = static_cast<std::size_t>(std::max(error->column, 1));

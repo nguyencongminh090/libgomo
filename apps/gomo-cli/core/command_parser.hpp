@@ -230,4 +230,12 @@ using Action = std::variant<Play, PlayBest, Undo, Redo, NewGame, Go, Analyze, St
 [[nodiscard]] std::vector<std::string> completeCommandName(std::string_view             prefix,
                                                            std::span<const std::string> extra = {});
 
+/// Returns subcommand or flag completions for `command` given `priorArgs` already typed before the
+/// current word `prefix` (rule, layout, engine, ext, play, cmd, and extension commands in `extra`),
+/// sorted and deduplicated.
+[[nodiscard]] std::vector<std::string> completeArgument(std::string_view                  command,
+                                                        std::span<const std::string_view> priorArgs,
+                                                        std::string_view                  prefix,
+                                                        std::span<const std::string> extra = {});
+
 }  // namespace gomo::cli

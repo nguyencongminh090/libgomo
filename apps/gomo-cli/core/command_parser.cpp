@@ -370,4 +370,46 @@ std::vector<std::string> completeCommandName(std::string_view             prefix
     return matches;
 }
 
+std::vector<std::string> completeArgument(std::string_view                  command,
+                                          std::span<const std::string_view> priorArgs,
+                                          std::string_view                  prefix,
+                                          std::span<const std::string>      extra) {
+    std::vector<std::string_view> pool;
+    const auto                    add = [&](std::initializer_list<std::string_view> items) {
+        pool.insert(pool.end(), items.begin(), items.end());
+    };
+    if (command == "rule") {
+        if (priorArgs.empty()) {
+            add({"freestyle", "renju", "standard"});
+        } else if (priorArgs.back() == "opening") {
+            add({"free", "swap1", "swap2"});
+        } else if (priorArgs.back() != "maxmoves") {
+            add({"maxmoves", "opening"});
+        }
+    } else if (command == "layout") {
+        if (priorArgs.empty()) {
+            add({"block", "clear", "portal", "torus"});
+        } else if (priorArgs.size() == 1 && priorArgs[0] == "torus") {
+            add({"off", "on"});
+        }
+    } else if (command == "engine") {
+        if (priorArgs.empty()) add({"restart"});
+    } else if (command == "ext") {
+        if (priorArgs.empty()) add({"layout", "rule"});
+    } else if (command == "play") {
+        if (priorArgs.empty()) add({"best"});
+    } else if (command == "cmd" || std::ranges::contains(extra, command)) {
+        add({"--force", "--until"});
+    }
+
+    std::vector<std::string> matches;
+    for (std::string_view item : pool) {
+        if (item.starts_with(prefix)) matches.emplace_back(item);
+    }
+    std::ranges::sort(matches);
+    const auto dup = std::ranges::unique(matches);
+    matches.erase(dup.begin(), dup.end());
+    return matches;
+}
+
 }  // namespace gomo::cli

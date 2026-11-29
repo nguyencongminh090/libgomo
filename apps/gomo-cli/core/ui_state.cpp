@@ -51,28 +51,105 @@ std::optional<std::size_t> stepRow(std::optional<std::size_t> selected, int delt
     return static_cast<std::size_t>(std::clamp(at, 0LL, last));
 }
 
+namespace {
+
+constexpr bool isUtf8Continuation(char c) noexcept {
+    return (static_cast<unsigned char>(c) & 0xC0U) == 0x80U;
+}
+
+std::size_t prevUtf8Boundary(std::string_view text, std::size_t pos) noexcept {
+    if (pos == 0) return 0;
+    --pos;
+    while (pos > 0 && isUtf8Continuation(text[pos])) --pos;
+    return pos;
+}
+
+std::size_t nextUtf8Boundary(std::string_view text, std::size_t pos) noexcept {
+    if (pos >= text.size()) return text.size();
+    ++pos;
+    while (pos < text.size() && isUtf8Continuation(text[pos])) ++pos;
+    return pos;
+}
+
+}  // namespace
+
 CommandLine::CommandLine(std::size_t historyLimit)
     : limit_(std::max<std::size_t>(historyLimit, 1)) {}
 
 void CommandLine::insert(std::string_view typed) {
-    text_ += typed;
+    text_.insert(cursor_, typed);
+    cursor_ += typed.size();
     error_.reset();
     candidates_.clear();
 }
 
 bool CommandLine::erase() {
-    if (text_.empty()) return false;
-    // Drop UTF-8 continuation bytes with their lead byte, so a code point goes in one press.
-    std::size_t cut = text_.size() - 1;
-    while (cut > 0 && (static_cast<unsigned char>(text_[cut]) & 0xC0U) == 0x80U) --cut;
-    text_.erase(cut);
+    if (cursor_ == 0) return false;
+    const std::size_t cut = prevUtf8Boundary(text_, cursor_);
+    text_.erase(cut, cursor_ - cut);
+    cursor_ = cut;
     error_.reset();
     candidates_.clear();
     return true;
 }
 
+bool CommandLine::eraseForward() {
+    if (cursor_ >= text_.size()) return false;
+    const std::size_t end = nextUtf8Boundary(text_, cursor_);
+    text_.erase(cursor_, end - cursor_);
+    error_.reset();
+    candidates_.clear();
+    return true;
+}
+
+bool CommandLine::eraseWord() {
+    if (cursor_ == 0) return false;
+    std::size_t cut = cursor_;
+    while (cut > 0 && text_[cut - 1] == ' ') --cut;
+    while (cut > 0 && text_[cut - 1] != ' ') --cut;
+    text_.erase(cut, cursor_ - cut);
+    cursor_ = cut;
+    error_.reset();
+    candidates_.clear();
+    return true;
+}
+
+bool CommandLine::clearLine() {
+    if (text_.empty()) return false;
+    text_.clear();
+    cursor_ = 0;
+    error_.reset();
+    candidates_.clear();
+    return true;
+}
+
+bool CommandLine::moveLeft() {
+    if (cursor_ == 0) return false;
+    cursor_ = prevUtf8Boundary(text_, cursor_);
+    return true;
+}
+
+bool CommandLine::moveRight() {
+    if (cursor_ >= text_.size()) return false;
+    cursor_ = nextUtf8Boundary(text_, cursor_);
+    return true;
+}
+
+bool CommandLine::moveHome() {
+    if (cursor_ == 0) return false;
+    cursor_ = 0;
+    return true;
+}
+
+bool CommandLine::moveEnd() {
+    if (cursor_ == text_.size()) return false;
+    cursor_ = text_.size();
+    return true;
+}
+
 void CommandLine::clear() {
     text_.clear();
+    cursor_ = 0;
     draft_.clear();
     browse_ = history_.size();
     error_.reset();
@@ -86,7 +163,8 @@ bool CommandLine::previous() {
         browse_ = history_.size();
     }
     --browse_;
-    text_ = history_[browse_];
+    text_   = history_[browse_];
+    cursor_ = text_.size();
     error_.reset();
     candidates_.clear();
     return true;
@@ -95,26 +173,63 @@ bool CommandLine::previous() {
 bool CommandLine::next() {
     if (browse_ >= history_.size()) return false;
     ++browse_;
-    text_ = browse_ == history_.size() ? draft_ : history_[browse_];
+    text_   = browse_ == history_.size() ? draft_ : history_[browse_];
+    cursor_ = text_.size();
     error_.reset();
     candidates_.clear();
     return true;
 }
 
 std::vector<std::string> CommandLine::complete(std::span<const std::string> extra) {
-    if (text_.find(' ') != std::string::npos) return {};
-    auto matches = completeCommandName(text_, extra);
+    const std::string_view before(text_.data(), cursor_);
+    const std::size_t      firstSpace = before.find(' ');
+
+    std::size_t              wordStart = 0;
+    std::vector<std::string> matches;
+    if (firstSpace == std::string_view::npos) {
+        matches = completeCommandName(before, extra);
+    } else {
+        // Split words strictly before the current partial token.
+        const std::size_t lastSpace    = before.rfind(' ');
+        wordStart                      = lastSpace + 1;
+        const std::string_view partial = before.substr(wordStart);
+
+        std::vector<std::string_view> words;
+        std::size_t                   pos = 0;
+        while (pos < wordStart) {
+            const std::size_t start = before.find_first_not_of(' ', pos);
+            if (start == std::string_view::npos || start >= wordStart) break;
+            const std::size_t end = before.find(' ', start);
+            const std::size_t len = (end == std::string_view::npos || end > wordStart)
+                                        ? wordStart - start
+                                        : end - start;
+            words.push_back(before.substr(start, len));
+            pos = start + len;
+        }
+        if (words.empty()) return {};
+        const std::string_view            command = words.front();
+        std::span<const std::string_view> prior(words.data() + 1, words.size() - 1);
+        matches = completeArgument(command, prior, partial, extra);
+    }
+
     error_.reset();
     candidates_.clear();
+    const std::size_t prefixLen = cursor_ - wordStart;
     if (matches.size() == 1) {
-        text_ = matches.front() + " ";
+        const bool  addSpace    = cursor_ == text_.size() || text_[cursor_] != ' ';
+        std::string replacement = matches.front() + (addSpace ? " " : "");
+        text_.replace(wordStart, prefixLen, replacement);
+        cursor_ = wordStart + replacement.size();
     } else if (matches.size() > 1) {
         // Sorted, so the common prefix of all is that of the first and the last.
         const std::string& first = matches.front();
         const std::string& last  = matches.back();
         std::size_t        same  = 0;
         while (same < first.size() && same < last.size() && first[same] == last[same]) ++same;
-        if (same > text_.size()) text_ = first.substr(0, same);
+        if (same > prefixLen) {
+            text_.replace(wordStart, prefixLen, first.substr(0, same));
+            cursor_ = wordStart + same;
+        }
         candidates_ = matches;
     }
     return matches;

@@ -71,11 +71,13 @@ enum class BoardTheme {
 [[nodiscard]] ftxui::Element renderAnalysisPanel(const AnalysisView& view, bool focused,
                                                  bool autoHideEmpty = false);
 
-/// Draws the command line (F5) while it is active: `:` and the text with a cursor block, then a
-/// row with a caret under the column of `error` and its text, or the completion candidates.
+/// Draws the command line (F5) while it is active: `:` and the text with an inverted cursor block
+/// at byte offset `cursor` (defaulting to end of line), then a row with a caret under the column
+/// of `error` and its text, or the completion candidates.
 [[nodiscard]] ftxui::Element renderCommandLine(const std::string&               text,
                                                const std::optional<ParseError>& error,
-                                               const std::vector<std::string>&  candidates);
+                                               const std::vector<std::string>&  candidates,
+                                               std::size_t cursor = std::string::npos);
 
 /// Draws the one-row status bar (F6): `engine[ name]: state | rules | side | error | notice`
 /// (plus `| hints` when `includeHints` is true). State is color-coded (red/bold down, green idle,

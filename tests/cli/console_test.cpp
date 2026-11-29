@@ -475,12 +475,13 @@ TEST_CASE("cli07_route: typed letters go to the command line, not to the single-
     shell.onEvent(Event::Character('u'));  // would be undo
     shell.onEvent(Event::Character('g'));  // would be go
     shell.onEvent(Event::Tab);             // completion, not focus
-    shell.onEvent(Event::ArrowLeft);       // swallowed, not the board cursor
+    shell.onEvent(Event::ArrowLeft);       // moves command cursor, not the board cursor
     CHECK(quits == 0);
     CHECK(session.game().ply() == 1);
     CHECK(shell.focus() == Panel::Board);
     CHECK(shell.cursor().coord() == gomo::Coord{4, 4});
     CHECK(shell.commandLine().text() == "quitug");
+    shell.onEvent(Event::ArrowRight);
     shell.onEvent(Event::Backspace);
     shell.onEvent(Event::Backspace);
     CHECK(shell.commandLine().text() == "quit");

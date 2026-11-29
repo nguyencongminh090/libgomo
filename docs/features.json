@@ -2458,7 +2458,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli22_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli22_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-23-tests",

@@ -70,8 +70,8 @@ class BoardCursor {
 [[nodiscard]] std::optional<std::size_t> stepRow(std::optional<std::size_t> selected, int delta,
                                                  std::size_t rows) noexcept;
 
-/// The command line's text, history and completion (F5). It never sends anything: submit()
-/// only parses, and the shell dispatches the Action. Editing happens at the end of the text.
+/// The command line's text, UTF-8 cursor, history and completion (F5). It never sends anything:
+/// submit() only parses, and the shell dispatches the Action.
 class CommandLine {
   public:
     /// Keeps at most `historyLimit` (at least 1) submitted lines, oldest dropped first.
@@ -79,10 +79,26 @@ class CommandLine {
 
     /// The text being typed, without the `:`.
     [[nodiscard]] const std::string& text() const noexcept { return text_; }
-    /// Appends typed text; clears the error and the completion list.
+    /// Byte offset of the editing cursor in text() (always on a UTF-8 code-point boundary).
+    [[nodiscard]] std::size_t cursor() const noexcept { return cursor_; }
+    /// Inserts typed text at the cursor; clears the error and the completion list.
     void insert(std::string_view typed);
-    /// Removes the last character (one UTF-8 code point). False when the text is empty.
+    /// Removes the UTF-8 code point before the cursor (Backspace). False when at column 0.
     bool erase();
+    /// Removes the UTF-8 code point at the cursor (Delete). False when at the end of text().
+    bool eraseForward();
+    /// Removes the word before the cursor (Ctrl-W). False when at column 0.
+    bool eraseWord();
+    /// Clears the current text buffer (Ctrl-U). False when already empty.
+    bool clearLine();
+    /// Moves the cursor left by one UTF-8 code point. False when already at 0.
+    bool moveLeft();
+    /// Moves the cursor right by one UTF-8 code point. False when already at text().size().
+    bool moveRight();
+    /// Moves the cursor to the start of the line (Home). False when already at 0.
+    bool moveHome();
+    /// Moves the cursor to the end of the line (End). False when already at text().size().
+    bool moveEnd();
     /// Empties the text, the error and the completion list and leaves history browsing.
     void clear();
 
@@ -92,10 +108,10 @@ class CommandLine {
     /// Shows the next history line, then the line that was being typed (Down). False at the end.
     bool next();
 
-    /// Completes the command name (the first word, Tab): a unique match is filled in with a
-    /// space, several extend the text to their common prefix and are listed in candidates().
-    /// `extra` adds extension-file command names. Text with a space is left alone. Returns the
-    /// matching names.
+    /// Completes the word before the cursor (Tab): for the first word, completes built-in and
+    /// `extra` command names; past the first word, completes subcommands and flags (rule, layout,
+    /// engine, ext, play, cmd, and extension commands). A unique match is filled in with a space;
+    /// several extend to their common prefix and are listed in candidates().
     std::vector<std::string> complete(std::span<const std::string> extra = {});
 
     /// Parses the text (Enter). On success the line goes to the history (not repeating the last
@@ -117,6 +133,7 @@ class CommandLine {
   private:
     std::size_t               limit_;
     std::string               text_;
+    std::size_t               cursor_{0};  // byte offset into text_, on a UTF-8 boundary
     std::string               draft_;      // the typed line while browsing the history
     std::size_t               browse_{0};  // history index shown; history_.size() = the draft
     std::vector<std::string>  history_;

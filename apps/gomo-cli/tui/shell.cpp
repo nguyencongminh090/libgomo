@@ -132,9 +132,41 @@ bool Shell::onCommandKey(const Event& event) {
         (void)commandLine_.next();
         return true;
     }
+    if (event == Event::ArrowLeft) {
+        (void)commandLine_.moveLeft();
+        return true;
+    }
+    if (event == Event::ArrowRight) {
+        (void)commandLine_.moveRight();
+        return true;
+    }
+    if (event == Event::Home) {
+        (void)commandLine_.moveHome();
+        return true;
+    }
+    if (event == Event::End) {
+        (void)commandLine_.moveEnd();
+        return true;
+    }
+    if (event == Event::Delete) {
+        (void)commandLine_.eraseForward();
+        return true;
+    }
+    if (event == Event::CtrlW) {
+        (void)commandLine_.eraseWord();
+        return true;
+    }
+    if (event == Event::CtrlU) {
+        (void)commandLine_.clearLine();
+        return true;
+    }
     if (event == Event::Backspace) {
         // Backspace on an empty line leaves it, like Esc.
-        if (!commandLine_.erase()) commandActive_ = false;
+        if (commandLine_.text().empty()) {
+            commandActive_ = false;
+        } else {
+            (void)commandLine_.erase();
+        }
         return true;
     }
     if (event.is_character()) commandLine_.insert(event.character());
@@ -406,7 +438,7 @@ Element Shell::render(int terminalWidth) {
     Elements rows{std::move(body)};
     if (commandActive_) {
         rows.push_back(renderCommandLine(commandLine_.text(), commandLine_.error(),
-                                         commandLine_.candidates()));
+                                         commandLine_.candidates(), commandLine_.cursor()));
     }
     const StatusView status = makeStatusView(session_, message_, notice_, focus_, commandActive_);
     rows.push_back(renderStatusBar(status, !splitFooter_));
