@@ -159,7 +159,9 @@ rule caution_factor=1
   sends each as `INFO <key> <value>` before a search.
 
 A bad line is skipped and reported as `file:line: text`: the first error on the status line, the
-rest on stderr when the app exits. The full format is in
+rest on stderr when the app exits. The `command` and `parse` lines are the library's engine
+profile syntax ([`gomo/profile/loader.hpp`](../../include/gomo/profile/loader.hpp)); a parse rule
+may not name a field twice. The `rule`/`layout` lines and gomo-cli's name checks are in
 [`core/extension_file.hpp`](core/extension_file.hpp). A commented example for Rapfi V2 is
 [`examples/rapfi.ext`](examples/rapfi.ext):
 

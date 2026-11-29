@@ -341,7 +341,8 @@ if(TARGET gomo_cli_core)
                                 cli/legacy/gomocup_protocol.cpp cli/legacy/to_profile.cpp
                                 cli/gram08_rules_test.cpp
                                 cli/gram10_info_test.cpp cli/ep03_oracle_test.cpp
-                                cli/ep04_oracle_test.cpp cli/ep05_oracle_test.cpp)
+                                cli/ep04_oracle_test.cpp cli/ep05_oracle_test.cpp
+                                cli/ep06_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -350,6 +351,8 @@ if(TARGET gomo_cli_core)
   add_test(NAME ep03_oracle COMMAND gomo_cli_tests "-tc=ep03_oracle*")
   add_test(NAME ep04_oracle COMMAND gomo_cli_tests "-tc=ep04_oracle*")
   add_test(NAME ep05_oracle COMMAND gomo_cli_tests "-tc=ep05_oracle*")
+  add_test(NAME ep06_loader COMMAND gomo_cli_tests "-tc=ep06_loader*")
+  add_test(NAME ep06_wiring COMMAND gomo_cli_tests "-tc=ep06_wiring*")
   # EP-06: gomo-cli headless over fake_gomocup with --ext files, against goldens from before EP-06.
   add_test(NAME ep06_batch
            COMMAND ${PROJECT_SOURCE_DIR}/tests/cli/ep06_batch.sh $<TARGET_FILE:gomo-cli>
