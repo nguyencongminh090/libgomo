@@ -35,6 +35,10 @@ namespace gomo::cli {
 /// parseAboutLine, then parseGomocupLine.
 [[nodiscard]] parse::LineParser gomocupLineParser(parse::LineParser extra = {});
 
+/// Returns the sample Gomocup lines a parse rule must not match; the load check and the tier-1
+/// test share it.
+[[nodiscard]] std::span<const std::string_view> gomocupTerminalSamples();
+
 /// Removes from `rules` each parse rule whose regex matches a sample Gomocup line the adapter
 /// relies on (a move `7,7`, `SWAP`, an `ERROR` line, the ABOUT reply) and returns one `file:line`
 /// error each. Run time is guarded separately: tier 1 of extensionLineParser keeps such lines

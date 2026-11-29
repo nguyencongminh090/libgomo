@@ -179,6 +179,8 @@ constexpr std::string_view kTerminalSamples[] = {
 
 }  // namespace
 
+std::span<const std::string_view> gomocupTerminalSamples() { return kTerminalSamples; }
+
 std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules) {
     std::vector<ExtError> errors;
     std::erase_if(rules, [&](const ExtParseRule& rule) {

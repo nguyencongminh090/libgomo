@@ -225,3 +225,11 @@ TEST_CASE("gram08_samples: every warning sample is a line tier 1 protects") {
         CHECK_MESSAGE(std::holds_alternative<UnparsedEvent>(ext(line)), line);
     }
 }
+
+TEST_CASE("gram08_samples_list: tier 1 protects every terminal sample") {
+    const auto ext = extensionLineParser(loadRules("parse all regex=\".\"\n"));
+    REQUIRE(!gomocupTerminalSamples().empty());
+    for (const std::string_view line : gomocupTerminalSamples()) {
+        CHECK_MESSAGE(std::holds_alternative<UnparsedEvent>(ext(line)), line);
+    }
+}
