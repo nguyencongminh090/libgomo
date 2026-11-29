@@ -1,9 +1,9 @@
 # TODO
 
 ## Backlog
-- [ ] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
 
 ## Active
+- [~] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
 
 ## Done
 - [x] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)

@@ -2819,6 +2819,46 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "DIST-02-build",
+      "todo": "DIST-02",
+      "description": "WHEN the default preset is built THEN the four examples (Gomocup search, stop a search, custom parser with chainParsers, DeadlineEngine) build as their own targets and include only public gomo/ headers",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default --target gomo_example_search gomo_example_stop gomo_example_custom_parser gomo_example_deadline && test -z \"$(grep -rhE '^#include \"' examples | grep -v '^#include \"gomo/')\""
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default --target gomo_example_search gomo_example_stop gomo_example_custom_parser gomo_example_deadline && test -z \"$(grep -rhE '^#include \"' examples | grep -v '^#include \"gomo/')\"",
+      "passes": false
+    },
+    {
+      "id": "DIST-02-run",
+      "todo": "DIST-02",
+      "description": "WHEN the example ctests run THEN each of the four examples runs against the fake Gomocup engine (no real engine) and prints its expected result: a best move, a stopped search, a CustomEvent from the custom rule followed by the move, and the DeadlineEngine timeout error",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^example_' --no-tests=error --output-on-failure && test \"$(ctest --preset default -N -R '^example_' | grep -c 'Test *#')\" -eq 4"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^example_' --no-tests=error --output-on-failure && test \"$(ctest --preset default -N -R '^example_' | grep -c 'Test *#')\" -eq 4",
+      "passes": false
+    },
+    {
+      "id": "DIST-02-off",
+      "todo": "DIST-02",
+      "description": "WHEN libgomo is configured without the presets (GOMO_BUILD_EXAMPLES defaults to off) THEN no example target and no example test exists",
+      "steps": [
+        "rm -rf build/dist02-off && cmake -S . -B build/dist02-off -G Ninja -DCMAKE_BUILD_TYPE=Debug && ! cmake --build build/dist02-off --target help | grep -q gomo_example_ && test \"$(ctest --test-dir build/dist02-off -N -R '^example_' | grep -c 'Test *#')\" -eq 0"
+      ],
+      "checked_by": "rm -rf build/dist02-off && cmake -S . -B build/dist02-off -G Ninja -DCMAKE_BUILD_TYPE=Debug && ! cmake --build build/dist02-off --target help | grep -q gomo_example_ && test \"$(ctest --test-dir build/dist02-off -N -R '^example_' | grep -c 'Test *#')\" -eq 0",
+      "passes": false
+    },
+    {
+      "id": "DIST-02-suite",
+      "todo": "DIST-02",
+      "description": "WHEN the default suite (build_release included), the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
     }
   ]
 }

@@ -2,7 +2,7 @@
 id: DIST-02-examples
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -23,7 +23,8 @@ Duplicate the developer guide; link to it instead.
 Examples that need a real engine must not run in the default ctest; build only, or use the fake engine.
 
 ## Done-when
-Features in `docs/features.json` with `"todo": "DIST-02"` are the owner's to add.
+Features `DIST-02-build`, `-run`, `-off` and `-suite` in `docs/features.json` (written by Claude
+on the owner's "do DIST-02", like DIST-01; the owner may want to glance at them).
 
 ## Evidence
 
