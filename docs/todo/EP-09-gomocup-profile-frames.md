@@ -2,7 +2,7 @@
 id: EP-09-gomocup-profile-frames
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-11-30
 supersedes: []

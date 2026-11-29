@@ -3189,6 +3189,56 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && ! grep -rnE \"#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>\" include/gomo/profile src/profile && ! grep -rnEi \"#include[[:space:]]*[\\\"<][^\\\">]*(gomocup|gtp|katagomo|rapfi|transport|process)\" include/gomo/profile src/profile",
       "passes": true
+    },
+    {
+      "id": "EP-09-frames",
+      "todo": "EP-09",
+      "description": "WHEN the ep09_frames tests feed a GomocupEngine built with gomocupProfileFrames over a scripted transport THEN during a search or an Until command a complete profile frame reaches the sink as one event (its map applied) in line order with the single-line events around it, a line inside an open frame that fails the body test is parsed on its own, an Until command waiting for custom:<frame> ends at the frame close, lines outside any search or command reach no sink, and an engine built without frames behaves as before",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep09_frames\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep09_frames\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-09-abort",
+      "todo": "EP-09",
+      "description": "WHEN the ep09_abort tests interrupt an open frame with a move, SWAP, an ERROR line or a line the protect parser reads, or close the connection THEN the frame opens no event of its own: each of its open and body lines is parsed on its own and delivered to the running search or command sink before the interrupting event (a move still ends the search; ERROR is a MessageEvent), with a forced command queued behind the search receiving none of them, and on a close the lines arrive before the ErrorEvent; a frame whose open test matches a move or the protected ABOUT reply never opens on it",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep09_abort\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep09_abort\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-09-profile",
+      "todo": "EP-09",
+      "description": "WHEN the ep09_profile tests build gomocupProfileFrames THEN a profile with no frames gives frames with no kinds, a bad hand-built frame is an error naming it, and the result holds the profile frames in profile order with the Gomocup terminal tests (and protect) so frame kinds and the event map stay in step",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep09_profile\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep09_profile\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-09-tsan",
+      "todo": "EP-09",
+      "description": "WHEN the EP-09 tests and the earlier Gomocup engine tests run under ThreadSanitizer THEN they pass with no data race reported",
+      "steps": [
+        "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R \"^(ep09_|ep04_gomocup|ep05_gomocup|ext10_gomocup|gomo_(sequence|rules|events|warning|stop|closed|rect|deadline)$)\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R \"^(ep09_|ep04_gomocup|ep05_gomocup|ext10_gomocup|gomo_(sequence|rules|events|warning|stop|closed|rect|deadline)$)\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-09-suite",
+      "todo": "EP-09",
+      "description": "WHEN the full default suite and the repo checks run THEN all ctest entries pass and the core and cli dependency checks, the format check and the harness check pass; GtpEngine and KataGomoEngine sources are unchanged",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && git diff --quiet 2e2b9b3 -- src/gtp src/katagomo include/gomo/gtp include/gomo/katagomo"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && git diff --quiet 2e2b9b3 -- src/gtp src/katagomo include/gomo/gtp include/gomo/katagomo",
+      "passes": false
     }
   ]
 }
