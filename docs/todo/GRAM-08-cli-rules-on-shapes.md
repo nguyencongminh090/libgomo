@@ -2,7 +2,7 @@
 id: GRAM-08-cli-rules-on-shapes
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -32,5 +32,26 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   everything passes, with no existing test edited.
 
 ## Evidence
+2026-11-29 (orchestrator wave 6; brief by opus designer, code by codex medium):
+- `extensionLineParser` (apps/gomo-cli/wiring/gomocup_protocol.*) builds one `grammar::ShapeSet`:
+  tier 1 = Gomocup terminal lines (`parserShape` over `isTerminal(parseGomocupLine)`) and the
+  ABOUT reply (`parserShape` over `parseAboutLine`); tier 2 = one regex `customShape` per rule in
+  file order. A tier-1 line returns `UnparsedEvent{line}`, so `gomocupLineParser` results are as
+  before. No library file changed; no Gomocup ShapeSet accessor needed.
+- ABOUT sits in tier 1 here (ADR-04 lists it in tier 3) because user rules never could claim it
+  and `identify()` and the stop nudge depend on it. `parseAboutLine` stays hand-written (a
+  GRAM-03 Record would accept `name="a",version="b"`, which it rejects today).
+- Owner decision 2026-11-29: `kProtectedLines` is kept as `kTerminalSamples` (load-time warning
+  samples only), because the existing `cli09_rules` test requires the four rejections and the
+  `'7,7'` message; the run-time guard is now tier 1. `gram08_samples` checks tier 1 protects
+  every sample. This deviates from the todo's "remove kProtectedLines" wording.
+- `fieldValue` uses `lex::parseInt`, `parseDouble`, `parseCoord`; the `< Position::kMaxSide`
+  bound stays. A frozen copy of the old rules (`tests/cli/legacy_ext_rules.*`) is the oracle.
+- Follow-up: `gomocupSetupLines` and `GomocupProtocol::extension` still build `INFO` lines by
+  hand instead of GRAM-09's `formatSetter`.
+- Verification:
+  - `ctest --preset default -R '^gram08_' --no-tests=error --output-on-failure`: 6/6 passed.
+  - GRAM-08-suite (build, `ctest --preset default`, check-core-deps, check-cli-deps,
+    check-format): 318/318 passed, all scripts passed; harness-check: 0 findings.
 ## Links
 `apps/gomo-cli/wiring/gomocup_protocol.cpp`, `apps/gomo-cli/core/extension_file.hpp`, `scripts/check-cli-deps.sh`

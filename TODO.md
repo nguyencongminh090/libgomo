@@ -6,10 +6,10 @@
 - [ ] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
 
 ## Active
-- [~] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
-- [~] **GRAM-08.** gomo-cli parse rules on shapes; remove kProtectedLines - size M - [detail](docs/todo/GRAM-08-cli-rules-on-shapes.md)
 
 ## Done
+- [x] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
+- [x] **GRAM-08.** gomo-cli parse rules on shapes; remove kProtectedLines - size M - [detail](docs/todo/GRAM-08-cli-rules-on-shapes.md)
 - [x] **GRAM-07.** Port the GTP and KataGomo parsers onto shapes and frames - size M - [detail](docs/todo/GRAM-07-port-gtp-katagomo-parsers.md)
 - [x] **GRAM-06.** Port the Gomocup parser onto shapes - size M - [detail](docs/todo/GRAM-06-port-gomocup-parser.md)
 - [x] **GRAM-05.** Framing layer for multi-line engine output - size M - [detail](docs/todo/GRAM-05-framing-layer.md)
