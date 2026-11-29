@@ -10,9 +10,9 @@
 - [ ] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
 
 ## Active
-- [~] **GRAM-05.** Framing layer for multi-line engine output - size M - [detail](docs/todo/GRAM-05-framing-layer.md)
 
 ## Done
+- [x] **GRAM-05.** Framing layer for multi-line engine output - size M - [detail](docs/todo/GRAM-05-framing-layer.md)
 - [x] **GRAM-04.** Typed tokens in UnparsedEvent (the generic line) - size M - [detail](docs/todo/GRAM-04-generic-typed-line.md)
 - [x] **GRAM-03.** Record slot type for key-value text - size M - [detail](docs/todo/GRAM-03-record-slot.md)
 - [x] **GRAM-02.** Line shape model, C++ builder and tiered matcher - size M - [detail](docs/todo/GRAM-02-line-shape-model.md)

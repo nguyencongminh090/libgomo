@@ -2,7 +2,7 @@
 id: GRAM-05-framing-layer
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -32,5 +32,21 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   everything passes, with no existing test edited.
 
 ## Evidence
+2026-11-29 (orchestrator wave 4; brief by opus designer, code by Claude sonnet high):
+- New `include/gomo/parse/frame.hpp` (`gomo::parse`, per ADR-04): `FrameLine` tests
+  (`codeLine`, `shapeLine` over `matchShape`), `FrameKind{name, open, body, close}`, owning
+  `Frame`, and `Framer` (`add`, `addTerminal`, `feed` -> `FrameStep{role, ended}`, `reset`).
+  Order while open: terminal (aborts, line is Outside), close, body, else Outside; frames do
+  not nest. One `Framer` per engine on the reader thread; not thread-safe, never blocks.
+- `gtp_parser.hpp`: `gtpReplyFrame()` (open = `parseGtpResponseHeader`, body = non-empty line,
+  close = empty line) and `readGtpReply(Frame)` -> `GtpReply{ok, id, text}`, joined as
+  `GtpEngine` does today. The Rapfi `INFO PV` kind exists only as a test fixture (wire format
+  not verified against a source).
+- Open for GRAM-06/07: no "a new open closes the previous frame" rule; GTP analysis `info`
+  lines are body lines, so GRAM-07 must keep them out of the reply text.
+- Verification:
+  - `ctest --preset default -R '^gram05_' --no-tests=error --output-on-failure`: 8/8 passed.
+  - GRAM-05-suite (build, `ctest --preset default`, check-core-deps, check-format): 292/292
+    passed, all scripts passed; `node scripts/harness/harness-check.mjs`: 0 findings.
 ## Links
 YixinBoard `src/engine/gomocup_protocol.h` (INFO PV state machine), `include/gomo/parse/gtp_parser.hpp`
