@@ -2889,6 +2889,56 @@
       ],
       "checked_by": "! grep -rnE 'parseCommandLine|parseRuleLine|ExtParseRule|ExtCommandDef|ExtField|ExtUntil|std::regex' apps/gomo-cli && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh",
       "passes": false
+    },
+    {
+      "id": "EP-02-model",
+      "todo": "EP-02",
+      "description": "WHEN the ep02_model tests run THEN gomo::profile holds Profile, CommandDef (the gomo-cli ExtCommandDef fields plus doc), ArgType, Until, Field, ShapeDef and Source as copyable plain data; Profile::find and commandNames work in file order; checkCommandDef rejects an empty name or head, a control character, Coords not last and an empty Until",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_model' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_model' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-02-map",
+      "todo": "EP-02",
+      "description": "WHEN the ep02_map tests run THEN an EventMap turns typed match fields into an InfoEvent (depth, nodes, score as Eval, mate as MateIn/MatedIn, elapsed in ms, pv, and one Candidate from candidate.* fields), a MessageEvent (one field to text) or a CustomEvent (all fields in line order when the table is empty, else the mapped fields renamed in table order); checkShapeDef rejects a field type that cannot fill its target, an unknown target name, a table naming a field the shape lacks and a duplicate name, so mapping a checked shape is total",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_map' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_map' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-02-tags",
+      "todo": "EP-02",
+      "description": "WHEN the ep02_tags tests run THEN the standard tags gomo.cell (coord, label, value), gomo.status (key, value) and gomo.progress (done, total, text) are listed with their field types and required flags, checkShapeDef accepts a custom shape that fills them and rejects a missing required field, a wrong type, an unknown field and any other gomo.* tag",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_tags' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_tags' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-02-deps",
+      "todo": "EP-02",
+      "description": "WHEN the gomo_profile target is inspected THEN it links gomo::core and gomo::parse only, include/gomo/profile and src/profile include no I/O, thread or protocol header, the core includes no <regex>, the core dependency check passes, and the installed package is required to export gomo::profile",
+      "steps": [
+        "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn '<regex>' include/gomo/core src/core && scripts/check-core-deps.sh && grep -qE '^foreach\\(name [a-z ]*\\bprofile\\b' tests/dist/CMakeLists.txt"
+      ],
+      "checked_by": "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn '<regex>' include/gomo/core src/core && scripts/check-core-deps.sh && grep -qE '^foreach\\(name [a-z ]*\\bprofile\\b' tests/dist/CMakeLists.txt",
+      "passes": false
+    },
+    {
+      "id": "EP-02-suite",
+      "todo": "EP-02",
+      "description": "WHEN the default suite (build_release, dist01_install_consumer, style_doc_comments and ctest coverage included), the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
     }
   ]
 }

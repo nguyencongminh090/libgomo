@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **EP-02.** Profile model and declarative event mapping in the library - size M - [detail](docs/todo/EP-02-profile-model.md)
 - [ ] **EP-03.** Text loader for the extension syntax in the library - size M - [detail](docs/todo/EP-03-profile-loader.md)
 - [ ] **EP-04.** Apply a profile's shapes to an adapter's parse side - size M - [detail](docs/todo/EP-04-profile-parse-side.md)
 - [ ] **EP-05.** Build commands from a profile and its completion - size M - [detail](docs/todo/EP-05-profile-command-side.md)
@@ -9,6 +8,7 @@
 - [ ] **EP-07.** frame and doc heads, standard-tag rendering, docs - size M - [detail](docs/todo/EP-07-frames-doc-standard-tags.md)
 
 ## Active
+- [~] **EP-02.** Profile model and declarative event mapping in the library - size M - [detail](docs/todo/EP-02-profile-model.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
