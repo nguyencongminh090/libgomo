@@ -9,12 +9,15 @@
 #include <string_view>
 #include <vector>
 
-#include "core/extension_file.hpp"
 #include "gomo/gomocup/gomocup_profile.hpp"
 #include "gomo/profile/loader.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/gomocup_protocol.hpp"
+#include "legacy/to_profile.hpp"
 #include "wiring/gomocup_protocol.hpp"
 
 namespace cli     = gomo::cli;
+namespace old     = gomo::cli::legacy_ext;
 namespace profile = gomo::profile;
 
 namespace {
@@ -83,20 +86,20 @@ std::vector<std::string> allLines() {
 }
 
 struct Both {
-    cli::Extensions  ext;
+    old::Extensions  ext;
     profile::Profile prof;
 };
 
 Both loadBoth(std::string_view text) {
     Both both;
-    REQUIRE(cli::parseExtensionFile("t.ext", text, both.ext).empty());
+    REQUIRE(old::parseExtensionFile("t.ext", text, both.ext).empty());
     REQUIRE(profile::load("t.ext", text, both.prof).errors.empty());
     return both;
 }
 
 // Same events from gomo-cli's parser and the library's, alone and chained before the built-ins.
 void compareParsers(const Both& both, const std::vector<std::string>& lines) {
-    const auto cliExt = cli::extensionLineParser(both.ext.parseRules);
+    const auto cliExt = old::extensionLineParser(both.ext.parseRules);
     auto       libExt = gomo::gomocupProfileParser(both.prof, cli::parseAboutLine);
     REQUIRE(libExt.has_value());
     const auto cliParser = cli::gomocupLineParser(cliExt);
@@ -128,7 +131,7 @@ TEST_CASE("ep04_oracle both checks drop the same rules with the same messages") 
     const auto lines = allLines();
     for (const auto& text : sources()) {
         auto       both      = loadBoth(text);
-        const auto cliErrors = cli::checkGomocupParseRules(both.ext.parseRules);
+        const auto cliErrors = old::checkGomocupParseRules(both.ext.parseRules);
         const auto libErrors = gomo::dropGomocupTerminalShapes(both.prof);
         REQUIRE(cliErrors.size() == libErrors.size());
         for (std::size_t i = 0; i < cliErrors.size(); ++i) {
@@ -147,7 +150,7 @@ TEST_CASE("ep04_oracle both checks drop the same rules with the same messages") 
 }
 
 TEST_CASE("ep04_oracle gomo-cli's terminal samples are the library's list") {
-    const auto cliSamples = cli::gomocupTerminalSamples();
+    const auto cliSamples = old::gomocupTerminalSamples();
     const auto libSamples = gomo::gomocupTerminalSamples();
     CHECK(cliSamples.data() == libSamples.data());
     CHECK(cliSamples.size() == libSamples.size());

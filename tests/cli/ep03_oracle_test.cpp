@@ -10,10 +10,13 @@
 #include <vector>
 
 #include "core/command_parser.hpp"
-#include "core/extension_file.hpp"
 #include "gomo/profile/loader.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/gomocup_protocol.hpp"
+#include "legacy/to_profile.hpp"
 
 namespace cli     = gomo::cli;
+namespace old     = gomo::cli::legacy_ext;
 namespace profile = gomo::profile;
 
 namespace {
@@ -33,13 +36,13 @@ const profile::LoadChecks kCliChecks{
 };
 
 // The casts below rely on the two enums listing the same types in the same order.
-static_assert(static_cast<int>(cli::ExtType::String) ==
+static_assert(static_cast<int>(old::ExtType::String) ==
                   static_cast<int>(profile::ArgType::String) &&
-              static_cast<int>(cli::ExtType::Coords) == static_cast<int>(profile::ArgType::Coords));
+              static_cast<int>(old::ExtType::Coords) == static_cast<int>(profile::ArgType::Coords));
 
-profile::Source source(const cli::ExtSource& s) { return {s.file, s.line}; }
+profile::Source source(const old::ExtSource& s) { return {s.file, s.line}; }
 
-profile::CommandDef convert(const cli::ExtCommandDef& d) {
+profile::CommandDef convert(const old::ExtCommandDef& d) {
     profile::CommandDef out{.name          = d.name,
                             .head          = d.head,
                             .setupPosition = d.setupPosition,
@@ -47,7 +50,7 @@ profile::CommandDef convert(const cli::ExtCommandDef& d) {
                             .terminator    = d.terminator,
                             .force         = d.force,
                             .source        = source(d.source)};
-    for (cli::ExtType t : d.args) out.args.push_back(static_cast<profile::ArgType>(t));
+    for (old::ExtType t : d.args) out.args.push_back(static_cast<profile::ArgType>(t));
     if (d.until) {
         out.until =
             profile::Until{d.until->terminal, d.until->error, d.until->customTags, d.until->tokens};
@@ -55,7 +58,7 @@ profile::CommandDef convert(const cli::ExtCommandDef& d) {
     return out;
 }
 
-profile::ShapeDef convert(const cli::ExtParseRule& r) {
+profile::ShapeDef convert(const old::ExtParseRule& r) {
     profile::ShapeDef out{.name    = r.tag,
                           .pattern = r.pattern,
                           .map     = {profile::Target::Custom, r.tag, {}},
@@ -73,10 +76,10 @@ struct Outcome {
 };
 
 Outcome viaCli(const std::vector<std::pair<std::string, std::string>>& files) {
-    cli::Extensions ext;
+    old::Extensions ext;
     Outcome         out;
     for (const auto& [file, text] : files) {
-        for (const auto& e : cli::parseExtensionFile(file, text, ext)) {
+        for (const auto& e : old::parseExtensionFile(file, text, ext)) {
             out.errors.push_back(e.message());
         }
     }

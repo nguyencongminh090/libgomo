@@ -12,13 +12,16 @@
 
 #include "../support/search_requests.hpp"
 #include "core/command_parser.hpp"
-#include "core/extension_file.hpp"
 #include "core/ui_state.hpp"
 #include "gomo/core/position.hpp"
 #include "gomo/core/search_request.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/gomocup_protocol.hpp"
+#include "legacy/to_profile.hpp"
 #include "wiring/gomocup_protocol.hpp"
 
 using namespace gomo::cli;
+using namespace gomo::cli::legacy_ext;
 using gomo::Coord;
 using gomo::CustomEvent;
 using gomo::Position;
@@ -266,20 +269,21 @@ TEST_CASE("cli09_encode: definitions become Gomocup command lines") {
     const GomocupProtocol protocol;
 
     const ExtCommandDef vcthread = only(R"(command vcthread name="INFO VCTHREAD" args=int)");
-    auto plain = protocol.extension(vcthread, std::vector<Value>{std::int64_t{2}}, request);
+    auto                plain =
+        protocol.extension(toProfile(vcthread), std::vector<Value>{std::int64_t{2}}, request);
     REQUIRE(plain);
     CHECK(commandLines(*plain) == std::vector<std::string>{"INFO VCTHREAD 2"});
     CHECK(std::holds_alternative<gomo::Command::None>(plain->completion));
 
     const ExtCommandDef block = only("command vcf name=YXVCF block=position terminator=DONE");
-    auto                lines = protocol.extension(block, {}, request);
+    auto                lines = protocol.extension(toProfile(block), {}, request);
     REQUIRE(lines);
     CHECK(commandLines(*lines) == std::vector<std::string>{"YXVCF", "7,7,1", "8,6,2", "DONE"});
 
     const ExtCommandDef setup        = only("command nbest name=YXNBEST args=int setup=position");
     request.limits.turnTime          = std::chrono::milliseconds{1000};
     request.rules.extensions["caro"] = std::int64_t{8};
-    auto set = protocol.extension(setup, std::vector<Value>{std::int64_t{3}}, request);
+    auto set = protocol.extension(toProfile(setup), std::vector<Value>{std::int64_t{3}}, request);
     REQUIRE(set);
     CHECK(commandLines(*set) == std::vector<std::string>{"START 15", "INFO rule 0",
                                                          "INFO timeout_turn 1000", "INFO caro 8",

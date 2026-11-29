@@ -9,15 +9,15 @@
 
 #include "core/cli_args.hpp"
 #include "core/command_parser.hpp"
-#include "core/extension_file.hpp"
+#include "legacy/extension_file.hpp"
 
 using gomo::BoardRule;
 using gomo::OpeningRule;
 using gomo::cli::BoardSize;
-using gomo::cli::Extensions;
 using gomo::cli::parseArgs;
 using gomo::cli::parseCommand;
 using gomo::cli::Protocol;
+using gomo::cli::legacy_ext::Extensions;
 using std::chrono::milliseconds;
 
 TEST_CASE("cli24_short_flags: -h, -v, -e, -b, -r, -t, -p and --load work with --arg -foo") {
@@ -78,8 +78,9 @@ TEST_CASE("cli24_aliases: short command aliases resolve and cannot be shadowed b
     // Extension loader still rejects canonical built-in conflicts, while allowing an extension
     // named like a short alias (which takes precedence over the alias when loaded).
     Extensions ext;
-    CHECK_FALSE(gomo::cli::parseExtensionFile("t.ext", "command play name=YXP\n", ext).empty());
-    CHECK(gomo::cli::parseExtensionFile("t.ext", "command a name=YXA\n", ext).empty());
+    CHECK_FALSE(
+        gomo::cli::legacy_ext::parseExtensionFile("t.ext", "command play name=YXP\n", ext).empty());
+    CHECK(gomo::cli::legacy_ext::parseExtensionFile("t.ext", "command a name=YXA\n", ext).empty());
     const std::vector<std::string> extNames{"a"};
     const auto                     extAction = parseCommand("a", extNames);
     REQUIRE(extAction);

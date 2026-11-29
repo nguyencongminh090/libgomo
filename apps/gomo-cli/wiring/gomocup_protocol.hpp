@@ -1,30 +1,26 @@
 // Gomocup wiring for gomo-cli (wiring layer, planning gomo-cli "Module layout" and owner answer
 // "Layout and search", option A): the layout- and extension-aware request encoder, the YXANALZ
-// and ABOUT commands, the ABOUT reply parser, and the `--ext` definitions (CLI-09: extension
-// commands, the regex parse rules and their load check). Pure functions plus one stateless
-// ProtocolCommands; safe to call from any thread except checkGomocupParseRules (UI thread).
+// and ABOUT commands, the ABOUT reply parser, and the `--ext` profile on the Gomocup side (EP-06:
+// the library builds the extension commands and guards the parse rules). Pure functions plus one
+// stateless ProtocolCommands; safe to call from any thread.
 #pragma once
 
+#include <expected>
 #include <span>
+#include <string>
 #include <string_view>
-#include <vector>
 
 #include "core/protocol.hpp"
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/search_request.hpp"
 #include "gomo/parse/line_parser.hpp"
+#include "gomo/profile/profile.hpp"
 
 namespace gomo::cli {
 
-/// Returns the lines before the position: START n (RECTSTART w,h), INFO rule, INFO max_moves,
-/// the limit INFO lines, then `INFO <key> <value>` per rule and layout extension (format(Value)),
-/// then `INFO WALL x,y` per blocked cell, `INFO TORUS 1` and `INFO YXPORTAL a b`. Errors:
-/// Unsupported for rules without a Gomocup rule id.
-[[nodiscard]] EncodedRequest gomocupSetupLines(const SearchRequest& request);
-
 /// The RequestEncoder of the CLI. A default layout without extensions is encoded by
-/// encode::defaultGomocupRequest; anything else is gomocupSetupLines and then BEGIN, or a BOARD
-/// block with the walls as `x,y,3` (walls need a block, even on an empty board).
+/// encode::defaultGomocupRequest; anything else is encode::gomocupSetupLines and then BEGIN, or a
+/// BOARD block with the walls as `x,y,3` (walls need a block, even on an empty board).
 [[nodiscard]] EncodedRequest encodeGomocupRequest(const SearchRequest& request);
 
 /// Turns Rapfi's ABOUT reply (`name="..", version="..", ...` on one line) into
@@ -35,24 +31,14 @@ namespace gomo::cli {
 /// parseAboutLine, then parseGomocupLine.
 [[nodiscard]] parse::LineParser gomocupLineParser(parse::LineParser extra = {});
 
-/// Returns the sample Gomocup lines a parse rule must not match: gomo::gomocupTerminalSamples(),
-/// so the load check, the tier-1 test and the library check share one list (EP-04).
-[[nodiscard]] std::span<const std::string_view> gomocupTerminalSamples();
-
-/// Removes from `rules` each parse rule whose regex matches a sample Gomocup line the adapter
-/// relies on (a move `7,7`, `SWAP`, an `ERROR` line, the ABOUT reply) and returns one `file:line`
-/// error each. Run time is guarded separately: tier 1 of extensionLineParser keeps such lines
-/// from every rule (ADR-04 rule 3). UI thread, at load.
-[[nodiscard]] std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules);
-
-/// Returns the LineParser of the extension parse rules, for gomocupLineParser(extra). The rules
-/// are tier-2 shapes of one ShapeSet, tried in file order: the first whose regex is found in the
-/// line (std::regex_search; anchor with `^`/`$`) and whose captures fit their field types gives
-/// CustomEvent{tag, fields}. Tier 1 holds the lines parseGomocupLine finds terminal and the ABOUT
-/// reply, so no rule claims them: they, and lines no rule matches, give UnparsedEvent. The set is
-/// shared read-only, so copies of the parser may run on any reader thread at once. Empty `rules`
-/// give an empty parser.
-[[nodiscard]] parse::LineParser extensionLineParser(std::vector<ExtParseRule> rules);
+/// Returns the parser of the extension parse rules, for gomocupLineParser(extra):
+/// gomocupProfileParser with parseAboutLine as its guard, so no rule claims a move, SWAP or the
+/// ABOUT reply that identify() and the stop nudge wait for. Call dropGomocupTerminalShapes first
+/// to report the rules that would. Empty parser for a profile without shapes. Error: a shape
+/// that does not compile (profile::userShapes). The parser and its copies may run on several
+/// reader threads at once.
+[[nodiscard]] std::expected<parse::LineParser, std::string> gomocupExtensionParser(
+    const profile::Profile& profile);
 
 /// Gomocup commands for the session. YXANALZ is V2 Rapfi only (AUD-08); V3 answers
 /// `ERROR Unknown command: YXANALZ`.
@@ -80,12 +66,12 @@ class GomocupProtocol final : public ProtocolCommands {
     [[nodiscard]] bool isErrorReply(const SearchEvent& event) const override;
     /// True when `rules` has a Gomocup rule id (encode::gomocupRuleId).
     [[nodiscard]] bool supports(const Rules& rules) const override;
-    /// `setup=position`: gomocupSetupLines and a YXBOARD block first (Rapfi answers position
-    /// commands with `No game has been started` otherwise). Then the head with its args
-    /// (format(Value)), with `block=position` one `x,y,c` line per move and `x,y,3` per wall, and
-    /// the terminator. Errors: Unsupported for a setup with rules without a Gomocup rule id.
+    /// encode::profileCommand: with `setup=position` the setup lines and a YXBOARD block first
+    /// (Rapfi answers position commands with `No game has been started` otherwise), then the head
+    /// with its args, the position block lines and the terminator. Errors: Unsupported for a setup
+    /// with rules without a Gomocup rule id or arguments that do not fit `def`.
     [[nodiscard]] std::expected<Command, EngineError> extension(
-        const ExtCommandDef& def, std::span<const Value> args,
+        const profile::CommandDef& def, std::span<const Value> args,
         const SearchRequest& request) const override;
 };
 

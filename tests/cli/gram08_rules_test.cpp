@@ -10,11 +10,14 @@
 #include <variant>
 #include <vector>
 
-#include "core/extension_file.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/gomocup_protocol.hpp"
+#include "legacy/to_profile.hpp"
 #include "legacy_ext_rules.hpp"
 #include "wiring/gomocup_protocol.hpp"
 
 using namespace gomo::cli;
+using namespace gomo::cli::legacy_ext;
 using gomo::BestMoveEvent;
 using gomo::Coord;
 using gomo::CustomEvent;

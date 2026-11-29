@@ -9,8 +9,10 @@
 #include <vector>
 
 #include "../support/search_requests.hpp"
-#include "core/extension_file.hpp"
 #include "gomo/core/command_port.hpp"
+#include "gomo/gomocup/gomocup_encode.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/gomocup_protocol.hpp"
 #include "wiring/gomocup_protocol.hpp"
 
 using gomo::BoardLayout;
@@ -78,7 +80,7 @@ Lines concat(Lines head, const Lines& tail) {
 }  // namespace
 
 TEST_CASE("gram10_setup: every setting, extension and layout line is byte-identical") {
-    const auto lines = gomo::cli::gomocupSetupLines(fullRequest());
+    const auto lines = gomo::encode::gomocupSetupLines(fullRequest());
     REQUIRE(lines);
     CHECK(*lines == kFullSetup);
 }
@@ -86,7 +88,7 @@ TEST_CASE("gram10_setup: every setting, extension and layout line is byte-identi
 TEST_CASE("gram10_setup: a square board with no limits sends START and the rule only") {
     auto position = Position::create(15, 15);
     REQUIRE(position);
-    const auto lines = gomo::cli::gomocupSetupLines(gomo::test::makeRequest({}, *position));
+    const auto lines = gomo::encode::gomocupSetupLines(gomo::test::makeRequest({}, *position));
     REQUIRE(lines);
     CHECK(*lines == Lines{"START 15", "INFO rule 0"});
 }
@@ -107,11 +109,12 @@ TEST_CASE("gram10_analyze: YXANALZ follows the same setup lines") {
 }
 
 TEST_CASE("gram10_extension: a setup=position command sends the same setup lines") {
-    const gomo::cli::GomocupProtocol protocol;
-    gomo::cli::ExtCommandDef         def{.name = "vct", .head = "INFO VCTHREAD"};
+    // EP-06: the def declares no args but gets one; encode::profileCommand refuses that, so this
+    // row runs on the frozen pre-EP-06 builder (ep06_wiring covers gomo-cli's own).
+    gomo::cli::legacy_ext::ExtCommandDef def{.name = "vct", .head = "INFO VCTHREAD"};
     def.setupPosition = true;
     const std::vector<Value> args{std::int64_t{4}};
-    const auto               command = protocol.extension(def, args, fullRequest());
+    const auto command = gomo::cli::legacy_ext::gomocupExtension(def, args, fullRequest());
     REQUIRE(command);
     CHECK(gomo::commandLines(*command) ==
           concat(kFullSetup, {"YXBOARD", "9,9,2", "0,0,3", "3,4,3", "DONE", "INFO VCTHREAD 4"}));

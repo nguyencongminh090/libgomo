@@ -337,7 +337,9 @@ if(TARGET gomo_cli_core)
                                 cli/custom_panel_test.cpp cli/cli18_test.cpp cli/cli19_test.cpp
                                 cli/cli20_test.cpp cli/cli21_test.cpp cli/cli22_test.cpp
                                 cli/cli23_test.cpp cli/cli24_test.cpp cli/cli25_test.cpp
-                                cli/legacy_ext_rules.cpp cli/gram08_rules_test.cpp
+                                cli/legacy_ext_rules.cpp cli/legacy/extension_file.cpp
+                                cli/legacy/gomocup_protocol.cpp cli/legacy/to_profile.cpp
+                                cli/gram08_rules_test.cpp
                                 cli/gram10_info_test.cpp cli/ep03_oracle_test.cpp
                                 cli/ep04_oracle_test.cpp cli/ep05_oracle_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component

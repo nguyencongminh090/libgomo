@@ -4,8 +4,10 @@
 #include <utility>
 
 #include "core/coord_notation.hpp"
+#include "core/extension_file.hpp"
 #include "core/text_escape.hpp"
 #include "core/tokenizer.hpp"
+#include "gomo/profile/completion.hpp"
 
 namespace gomo::cli {
 
@@ -19,15 +21,6 @@ Value argValue(const std::string& text, int boardHeight) {
         if (auto coord = parseCoord(text, boardHeight)) return *coord;
     }
     return value;
-}
-
-// The `--until <token>` match: a reply line that starts with the token, or a CustomEvent whose
-// tag is the token (e.g. `about` for the ABOUT reply).
-bool matchesToken(const SearchEvent& event, const std::string& token) {
-    if (const auto* m = std::get_if<MessageEvent>(&event)) return m->text.starts_with(token);
-    if (const auto* u = std::get_if<UnparsedEvent>(&event)) return u->line.starts_with(token);
-    if (const auto* c = std::get_if<CustomEvent>(&event)) return c->tag == token;
-    return false;
 }
 
 // The coordinate as typed, for an error about a cell that may be off the board.
@@ -339,20 +332,20 @@ std::expected<Handled, SessionError> Session::command(const Cmd& cmd) {
     if (cmd.until) {
         const ProtocolCommands* protocol = &link_->protocol();
         done                             = [protocol, token = *cmd.until](const SearchEvent& e) {
-            return isTerminal(e) || protocol->isErrorReply(e) || matchesToken(e, token);
+            return isTerminal(e) || protocol->isErrorReply(e) || profile::matchesToken(e, token);
         };
     }
     return run(std::move(command), std::move(done), cmd.force);
 }
 
-void Session::setExtensions(std::vector<ExtCommandDef> commands) {
+void Session::setExtensions(std::vector<profile::CommandDef> commands) {
     extensions_ = std::move(commands);
     extensionNames_.clear();
     for (const auto& def : extensions_) extensionNames_.push_back(def.name);
 }
 
 std::expected<Handled, SessionError> Session::extension(const ExtCall& call) {
-    const auto def = std::ranges::find(extensions_, call.name, &ExtCommandDef::name);
+    const auto def = std::ranges::find(extensions_, call.name, &profile::CommandDef::name);
     if (def == extensions_.end()) {
         return std::unexpected(refuse("unknown extension command '" + call.name + "'").error());
     }
@@ -365,15 +358,10 @@ std::expected<Handled, SessionError> Session::extension(const ExtCall& call) {
     if (!built) return std::unexpected(refuse(built.error()).error());
     RequestSink::Predicate done;
     if (def->until) {
-        // A terminal event always ends it too, so a stray move never leaves the session Busy.
-        done = [protocol, until = *def->until](const SearchEvent& e) {
-            if (isTerminal(e) || (until.error && protocol->isErrorReply(e))) return true;
-            if (const auto* c = std::get_if<CustomEvent>(&e)) {
-                if (std::ranges::contains(until.customTags, c->tag)) return true;
-            }
-            return std::ranges::any_of(until.tokens,
-                                       [&](const std::string& t) { return matchesToken(e, t); });
-        };
+        // completion also ends on any terminal event, so a stray move never leaves it Busy.
+        done = profile::completion(*def->until, [protocol](const SearchEvent& e) {
+                   return protocol->isErrorReply(e);
+               }).done;
     }
     return run(std::move(*built), std::move(done), call.force || def->force);
 }

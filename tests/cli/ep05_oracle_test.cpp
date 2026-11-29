@@ -11,15 +11,18 @@
 #include <vector>
 
 #include "../support/search_requests.hpp"
-#include "core/extension_file.hpp"
 #include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/gomocup/gomocup_profile.hpp"
 #include "gomo/profile/loader.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/gomocup_protocol.hpp"
+#include "legacy/to_profile.hpp"
 #include "wiring/gomocup_protocol.hpp"
 #include "wiring/gtp_protocol.hpp"
 #include "wiring/katagomo_protocol.hpp"
 
 namespace cli     = gomo::cli;
+namespace old     = gomo::cli::legacy_ext;
 namespace profile = gomo::profile;
 using gomo::Coord;
 using gomo::EngineError;
@@ -113,15 +116,14 @@ std::vector<gomo::SearchRequest> requests() {
 }  // namespace
 
 TEST_CASE("ep05_oracle both builders put the same lines on the wire or both refuse") {
-    const cli::GomocupProtocol protocol;
-    const auto                 reqs = requests();
+    const auto reqs = requests();
     for (const std::string& text : sources()) {
-        cli::Extensions ext;
-        REQUIRE(cli::parseExtensionFile("t.ext", text, ext).empty());
+        old::Extensions ext;
+        REQUIRE(old::parseExtensionFile("t.ext", text, ext).empty());
         profile::Profile prof;
         REQUIRE(profile::load("t.ext", text, prof).errors.empty());
         REQUIRE(prof.commands.size() == ext.commands.size());
-        for (const cli::ExtCommandDef& cliDef : ext.commands) {
+        for (const old::ExtCommandDef& cliDef : ext.commands) {
             const profile::CommandDef* def = prof.find(cliDef.name);
             REQUIRE_MESSAGE(def, cliDef.name);
             const auto args = argsFor(*def);
@@ -131,7 +133,7 @@ TEST_CASE("ep05_oracle both builders put the same lines on the wire or both refu
                 CAPTURE(req.position.moves().size());
                 CAPTURE(req.position.layout().blocked.size());
                 CAPTURE(req.rules.extensions.size());
-                const auto a = protocol.extension(cliDef, args, req);
+                const auto a = old::gomocupExtension(cliDef, args, req);
                 const auto b = gomo::encode::profileCommand(*def, args, req);
                 REQUIRE(a.has_value() == b.has_value());
                 if (a) {
@@ -146,7 +148,7 @@ TEST_CASE("ep05_oracle both builders put the same lines on the wire or both refu
 
 TEST_CASE("ep05_oracle gomo-cli's setup lines equal the library's") {
     for (const auto& req : requests()) {
-        const auto a = cli::gomocupSetupLines(req);
+        const auto a = old::gomocupSetupLines(req);
         const auto b = gomo::encode::gomocupSetupLines(req);
         REQUIRE(a.has_value() == b.has_value());
         if (a) {
@@ -158,14 +160,14 @@ TEST_CASE("ep05_oracle gomo-cli's setup lines equal the library's") {
 }
 
 TEST_CASE("ep05_oracle gomo-cli's GTP and KataGomo protocols refuse a profile command") {
-    cli::Extensions ext;
-    REQUIRE(cli::parseExtensionFile("t.ext", kCommands, ext).empty());
+    old::Extensions ext;
+    REQUIRE(old::parseExtensionFile("t.ext", kCommands, ext).empty());
     const cli::GtpProtocol      gtp;
     const cli::KataGomoProtocol kata;
     const auto                  req = gomo::test::makeRequest({}, position(15, 15, {}, true), {});
-    for (const cli::ExtCommandDef& def : ext.commands) {
+    for (const old::ExtCommandDef& def : ext.commands) {
         CAPTURE(def.name);
-        CHECK(gtp.extension(def, {}, req).error() == EngineError::Unsupported);
-        CHECK(kata.extension(def, {}, req).error() == EngineError::Unsupported);
+        CHECK(gtp.extension(old::toProfile(def), {}, req).error() == EngineError::Unsupported);
+        CHECK(kata.extension(old::toProfile(def), {}, req).error() == EngineError::Unsupported);
     }
 }

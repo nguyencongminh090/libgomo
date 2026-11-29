@@ -16,9 +16,10 @@
 
 #include "core/command_parser.hpp"
 #include "core/event_queue.hpp"
-#include "core/extension_file.hpp"
 #include "core/game.hpp"
 #include "core/session.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/to_profile.hpp"
 #include "tui/shell.hpp"
 #include "wiring/engine_stack.hpp"
 
@@ -98,7 +99,8 @@ bool waitIdle(Session& session) {
 TEST_CASE("cli23_help_overlay: ? and :help toggle overlay and swallow keys underneath") {
     EventQueue queue;
     Session    session(makeGame(), queue, {});
-    session.setExtensions({gomo::cli::ExtCommandDef{.name = "vcn", .head = "YXVCN"}});
+    session.setExtensions({gomo::cli::legacy_ext::toProfile(
+        gomo::cli::legacy_ext::ExtCommandDef{.name = "vcn", .head = "YXVCN"})});
     int   quits = 0;
     Shell shell(session, [&quits] { ++quits; });
 

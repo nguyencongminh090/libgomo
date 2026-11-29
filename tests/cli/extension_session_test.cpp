@@ -17,9 +17,11 @@
 
 #include "core/command_parser.hpp"
 #include "core/event_queue.hpp"
-#include "core/extension_file.hpp"
 #include "core/game.hpp"
 #include "core/session.hpp"
+#include "legacy/extension_file.hpp"
+#include "legacy/gomocup_protocol.hpp"
+#include "legacy/to_profile.hpp"
 #include "wiring/engine_stack.hpp"
 #include "wiring/gomocup_protocol.hpp"
 
@@ -29,6 +31,7 @@ using gomo::Limits;
 using gomo::MessageEvent;
 using gomo::Value;
 using namespace gomo::cli;
+using namespace gomo::cli::legacy_ext;
 
 namespace {
 
@@ -69,7 +72,7 @@ struct Rig {
         game->setLimits(Limits{.turnTime = 5000ms});
         session =
             std::make_unique<Session>(std::move(*game), queue, gomocupFactory(std::move(options)));
-        session->setExtensions(ext.commands);
+        session->setExtensions(toProfile(ext).commands);
         REQUIRE(session->start());
     }
     ~Rig() { session.reset(); }

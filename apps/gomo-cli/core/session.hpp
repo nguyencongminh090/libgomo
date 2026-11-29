@@ -21,12 +21,12 @@
 #include "core/analysis.hpp"
 #include "core/command_parser.hpp"
 #include "core/event_queue.hpp"
-#include "core/extension_file.hpp"
 #include "core/game.hpp"
 #include "core/protocol.hpp"
 #include "gomo/core/coord.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_event.hpp"
+#include "gomo/profile/profile.hpp"
 
 namespace gomo::cli {
 
@@ -134,7 +134,7 @@ class Session {
     /// `stop` ends a search with YXSTOP and an Until with its cancel flag plus the nudge line.
     /// `cmd` without `--until` needs no reply; with `--force` it is queued over the running work.
     /// An ExtCall runs an installed extension command the same way (args typed by commandArgs,
-    /// lines built by ProtocolCommands::extension, `until=` as its Until predicate).
+    /// lines built by ProtocolCommands::extension, `until=` through profile::completion).
     /// Errors: Busy and Unsupported from the library (shown, never retried), a closed engine, `play
     /// best` without a best move for this position, the game's own errors.
     [[nodiscard]] std::expected<Handled, SessionError> handle(const Action& action);
@@ -158,9 +158,9 @@ class Session {
     /// True between requestRestart() and the next restart() or cancelRestart().
     [[nodiscard]] bool restartRequested() const noexcept { return restartRequested_; }
 
-    /// Installs the extension-file commands (parseExtensionFile); handle(ExtCall) runs them. Keeps
+    /// Installs the extension-file commands (loadExtensionFile); handle(ExtCall) runs them. Keeps
     /// them across restarts. Call before the first ExtCall; UI thread.
-    void setExtensions(std::vector<ExtCommandDef> commands);
+    void setExtensions(std::vector<profile::CommandDef> commands);
     /// The CLI names of the installed extension commands, in definition order.
     [[nodiscard]] const std::vector<std::string>& extensionNames() const noexcept {
         return extensionNames_;
@@ -266,13 +266,13 @@ class Session {
     AnalysisReport              analysis_;
     AnalysisEnd                 analysisEnd_{AnalysisEnd::None};
     // One entry per tag, replaced in place; bounded by the parse rules' names (tag = rule name).
-    std::vector<CustomEvent>   customs_;
-    std::optional<SearchEvent> result_;
-    std::optional<std::string> error_;
-    std::string                engineName_;
-    std::vector<ExtCommandDef> extensions_;
-    std::vector<std::string>   extensionNames_;
-    bool                       restartRequested_{false};
+    std::vector<CustomEvent>         customs_;
+    std::optional<SearchEvent>       result_;
+    std::optional<std::string>       error_;
+    std::string                      engineName_;
+    std::vector<profile::CommandDef> extensions_;
+    std::vector<std::string>         extensionNames_;
+    bool                             restartRequested_{false};
 };
 
 }  // namespace gomo::cli

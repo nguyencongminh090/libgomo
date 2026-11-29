@@ -21,14 +21,16 @@
 #include "core/game.hpp"
 #include "core/session.hpp"
 #include "core/version.hpp"
+#include "gomo/gomocup/gomocup_profile.hpp"
+#include "gomo/profile/loader.hpp"
 #include "tui/shell.hpp"
 #include "wiring/engine_stack.hpp"
 #include "wiring/gomocup_protocol.hpp"
 
 namespace {
 
-// Reads the `--ext` files in order (planning F8). A bad line or file is skipped and reported as
-// `file:line: text`; the app starts without it.
+// Reads the `--ext` files in order (planning F8) into one profile. A bad line or file is skipped
+// and reported as `file:line: text`; the app starts without it.
 gomo::cli::Extensions loadExtensions(const std::vector<std::string>& paths,
                                      gomo::cli::Protocol             protocol,
                                      std::vector<std::string>&       errors) {
@@ -40,12 +42,12 @@ gomo::cli::Extensions loadExtensions(const std::vector<std::string>& paths,
             continue;
         }
         const std::string text{std::istreambuf_iterator<char>{in}, {}};
-        for (const auto& error : gomo::cli::parseExtensionFile(path, text, extensions)) {
+        for (const auto& error : gomo::cli::loadExtensionFile(path, text, extensions)) {
             errors.push_back(error.message());
         }
     }
     if (protocol == gomo::cli::Protocol::Gomocup) {
-        for (const auto& error : gomo::cli::checkGomocupParseRules(extensions.parseRules)) {
+        for (const auto& error : gomo::dropGomocupTerminalShapes(extensions.profile)) {
             errors.push_back(error.message());
         }
     }
@@ -96,11 +98,16 @@ int main(int argc, char** argv) {
     Extensions extensions = loadExtensions(config->extFiles, config->protocol, extErrors);
     for (const ExtEntry& entry : extensions.entries) {
         if (auto applied = game->apply(ExtSet{entry.target, entry.key, entry.value}); !applied) {
-            extErrors.push_back(ExtError{entry.source, applied.error().text}.message());
+            extErrors.push_back(
+                gomo::profile::LoadError{entry.source, applied.error().text}.message());
         }
     }
     EngineStackOptions options = engineStackOptions(*config);
-    options.extraParser        = extensionLineParser(std::move(extensions.parseRules));
+    if (auto parser = gomocupExtensionParser(extensions.profile)) {
+        options.extraParser = std::move(*parser);
+    } else {
+        extErrors.push_back(parser.error());
+    }
 
     if (config->batch || config->scriptFile) {
         std::string script;
@@ -118,7 +125,7 @@ int main(int argc, char** argv) {
         EventQueue  queue{[&signal] { signal.notify(); }};
         auto        session =
             std::make_unique<Session>(std::move(*game), queue, engineFactory(std::move(options)));
-        session->setExtensions(std::move(extensions.commands));
+        session->setExtensions(std::move(extensions.profile.commands));
         if (auto started = session->start(); !started) {
             std::cerr << "gomo-cli: " << started.error().text << '\n';
             return 1;
@@ -139,7 +146,7 @@ int main(int argc, char** argv) {
     EventQueue queue{[&screen] { screen.PostEvent(ftxui::Event::Custom); }};
     auto       session =
         std::make_unique<Session>(std::move(*game), queue, engineFactory(std::move(options)));
-    session->setExtensions(std::move(extensions.commands));
+    session->setExtensions(std::move(extensions.profile.commands));
     // A failed start leaves the session Closed; its lastError() is on the status line. The ABOUT
     // request goes out before the loop; a `go` typed before its reply is refused as busy.
     if (session->start()) (void)session->identify();

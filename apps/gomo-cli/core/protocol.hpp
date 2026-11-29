@@ -18,12 +18,12 @@
 #include <string_view>
 
 #include "core/event_queue.hpp"
-#include "core/extension_file.hpp"
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/coord.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_event.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/profile/profile.hpp"
 
 namespace gomo::cli {
 
@@ -69,10 +69,11 @@ class ProtocolCommands {
 
     /// Builds the lines of extension command `def` with its typed `args` (commandArgs), using
     /// `request` for `setup=position` and `block=position`. The completion is left None: the
-    /// session sets it from `def.until`. Errors: Unsupported (the default, for a protocol without
-    /// extension commands) when the protocol cannot express it.
+    /// session sets it from `def.until` (profile::completion). Errors: Unsupported (the default,
+    /// for a protocol without extension commands) when the protocol cannot express it.
     [[nodiscard]] virtual std::expected<Command, EngineError> extension(
-        const ExtCommandDef& def, std::span<const Value> args, const SearchRequest& request) const;
+        const profile::CommandDef& def, std::span<const Value> args,
+        const SearchRequest& request) const;
 };
 
 /// The sink of one session request: pushes every event onto the queue with its request id.
