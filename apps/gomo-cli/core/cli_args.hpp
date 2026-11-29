@@ -40,7 +40,10 @@ struct Config {
     /// `--grace` in ms for DeadlineEngine::Options; empty keeps the library default.
     std::optional<std::chrono::milliseconds> grace{};
     std::vector<std::string>                 extFiles{};  ///< `--ext`, repeatable, in order.
-    std::optional<std::string> loadFile{};  ///< `--load`: replay game script at start.
+    std::optional<std::string> loadFile{};    ///< `--load`: replay game script at start.
+    bool                       batch{false};  ///< `--batch`: headless mode reading stdin.
+    std::optional<std::string> scriptFile{};  ///< `--script`: headless mode reading file.
+    bool                       json{false};   ///< `--json`: JSONL output in batch mode.
     bool showHelp{false};     ///< `--help` / `-h`: print usage(); `--engine` is then not required.
     bool showVersion{false};  ///< `--version` / `-v`: print version; `--engine` is not required.
 };

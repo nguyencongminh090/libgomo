@@ -105,10 +105,13 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
             if (i + 1 == args.size()) return fail(name + ": missing value");
             return args[++i];
         };
-        if (flag == "--stderr" || flag == "--ascii" || flag == "--help" || flag == "--version") {
+        if (flag == "--stderr" || flag == "--ascii" || flag == "--batch" || flag == "--json" ||
+            flag == "--help" || flag == "--version") {
             if (eq != std::string_view::npos) return fail(name + ": takes no value");
             if (flag == "--stderr") config.mergeStderr = true;
             if (flag == "--ascii") config.ascii = true;
+            if (flag == "--batch") config.batch = true;
+            if (flag == "--json") config.json = true;
             if (flag == "--help") config.showHelp = true;
             if (flag == "--version") config.showVersion = true;
             continue;
@@ -120,7 +123,8 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
             continue;
         }
         if (flag != "--engine" && flag != "--protocol" && flag != "--cwd" && flag != "--board" &&
-            flag != "--rule" && flag != "--time" && flag != "--grace" && flag != "--load") {
+            flag != "--rule" && flag != "--time" && flag != "--grace" && flag != "--load" &&
+            flag != "--script") {
             return fail("unknown flag '" + name + "'");
         }
         if (std::ranges::contains(seen, flag)) return fail(name + ": given twice");
@@ -133,6 +137,9 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
         } else if (flag == "--load") {
             if (v->empty()) return fail("--load: empty path");
             config.loadFile = std::string(*v);
+        } else if (flag == "--script") {
+            if (v->empty()) return fail("--script: empty path");
+            config.scriptFile = std::string(*v);
         } else if (flag == "--protocol") {
             const auto proto = parseProtocol(*v);
             if (!proto) return std::unexpected(proto.error());
@@ -160,6 +167,12 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
         }
     }
     if (config.showHelp || config.showVersion) return config;
+    if (config.batch && config.scriptFile) {
+        return fail("--batch and --script cannot be used together");
+    }
+    if (config.json && !config.batch && !config.scriptFile) {
+        return fail("--json requires --batch or --script");
+    }
     if (config.program.empty()) return fail("--engine is required");
     // Owner answer 2026-11-28: the engine runs in its own directory unless --cwd says otherwise.
     if (!cwdGiven) {
@@ -186,6 +199,9 @@ std::string_view usage() noexcept {
            "      --grace <ms>        deadline grace period in ms\n"
            "      --ext <file>        load extension file (repeatable)\n"
            "      --load <file>       replay a saved game script at startup\n"
+           "      --batch             run headlessly reading commands from stdin\n"
+           "      --script <file>     run headlessly reading commands from <file>\n"
+           "      --json              emit JSONL output (requires --batch or --script)\n"
            "      --ascii             render board with ASCII glyphs instead of Unicode\n"
            "  -h, --help              show this help and exit\n"
            "  -v, --version           show version and exit\n";

@@ -14,6 +14,7 @@
 #include <ftxui/component/event.hpp>
 #include <ftxui/component/screen_interactive.hpp>
 
+#include "core/batch_runner.hpp"
 #include "core/cli_args.hpp"
 #include "core/event_queue.hpp"
 #include "core/extension_file.hpp"
@@ -100,6 +101,36 @@ int main(int argc, char** argv) {
     }
     EngineStackOptions options = engineStackOptions(*config);
     options.extraParser        = extensionLineParser(std::move(extensions.parseRules));
+
+    if (config->batch || config->scriptFile) {
+        std::string script;
+        if (config->scriptFile) {
+            std::ifstream in(*config->scriptFile, std::ios::binary);
+            if (!in) {
+                std::cerr << "gomo-cli: --script: cannot read " << *config->scriptFile << '\n';
+                return 2;
+            }
+            script.assign(std::istreambuf_iterator<char>{in}, {});
+        } else {
+            script.assign(std::istreambuf_iterator<char>{std::cin}, {});
+        }
+        BatchSignal signal;
+        EventQueue  queue{[&signal] { signal.notify(); }};
+        auto        session =
+            std::make_unique<Session>(std::move(*game), queue, engineFactory(std::move(options)));
+        session->setExtensions(std::move(extensions.commands));
+        if (auto started = session->start(); !started) {
+            std::cerr << "gomo-cli: " << started.error().text << '\n';
+            return 1;
+        }
+        const BatchResult result = runBatch(
+            *session, script, BatchOptions{.json = config->json},
+            [](std::string_view line) { std::cout << line << '\n'; },
+            [&signal] { signal.wait(std::chrono::milliseconds{50}); });
+        session.reset();
+        for (const auto& error : extErrors) std::cerr << "gomo-cli: " << error << '\n';
+        return result.exitCode;
+    }
 
     // Declaration order is the teardown contract: the session (and its engine threads) goes
     // before the queue whose wake it may still fire, and the queue before the screen that wake
