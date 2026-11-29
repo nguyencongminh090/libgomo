@@ -4,7 +4,6 @@
 - [ ] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
 - [ ] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
 - [ ] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
-- [ ] **GRAM-02.** Line shape model, C++ builder and tiered matcher - size M - [detail](docs/todo/GRAM-02-line-shape-model.md)
 - [ ] **GRAM-03.** Record slot type for key-value text - size M - [detail](docs/todo/GRAM-03-record-slot.md)
 - [ ] **GRAM-04.** Typed tokens in UnparsedEvent (the generic line) - size M - [detail](docs/todo/GRAM-04-generic-typed-line.md)
 - [ ] **GRAM-05.** Framing layer for multi-line engine output - size M - [detail](docs/todo/GRAM-05-framing-layer.md)
@@ -14,6 +13,7 @@
 - [ ] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
 
 ## Active
+- [~] **GRAM-02.** Line shape model, C++ builder and tiered matcher - size M - [detail](docs/todo/GRAM-02-line-shape-model.md)
 
 ## Done
 - [x] **GRAM-01.** Public typed lexical units in the core - size M - [detail](docs/todo/GRAM-01-typed-lexical-units.md)
