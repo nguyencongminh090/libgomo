@@ -124,8 +124,13 @@ TEST_CASE("gram09_gomocup: the default Gomocup script is byte-identical") {
                                Coord{1024, 3}};
     constexpr std::array openings{OpeningRule::FreeOpen, OpeningRule::Swap1, OpeningRule::Swap2};
     constexpr std::array<std::optional<std::int64_t>, 3> nodeCounts{std::nullopt, 0, kMaxInt};
-    constexpr Limits                                     fullLimits{
-                                            .turnTime = 1000ms, .matchTime = 180000ms, .maxDepth = 12, .maxNodes = kMaxInt};
+
+    constexpr Limits fullLimits{
+        .turnTime  = 1000ms,
+        .matchTime = 180000ms,
+        .maxDepth  = 12,
+        .maxNodes  = kMaxInt,
+    };
 
     const auto check = [](const SearchRequest& request, std::string_view description) {
         CHECK_MESSAGE(encode::defaultGomocupRequest(request) ==
