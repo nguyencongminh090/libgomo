@@ -70,6 +70,11 @@ Results 2026-11-29: release build clean, `ctest --preset release -LE release_bui
 `ctest --preset default` 324/324 (7 live skipped); check-core-deps and check-format OK. Reverting
 the katagomo site makes `build_release` fail with the original maybe-uninitialized error.
 Not done: tsan keeps its two `-Wno-error` flags (TSAN-01); whether it still needs them is unchecked.
+Follow-up 2026-11-29 (owner: "make fix"): the DeadlineEngine field-wise copy now goes through a
+structured binding over `command`, so a new `Command` field is a compile error there ("only 6
+names provided"), checked by adding a field. New test `ext10_deadline: a kept command keeps its
+args, lines and Until predicate` fails when a field is dropped (checked by dropping `args`).
+Default 324/324 (`build_release` rebuilt, clean), release ext10 6/6.
 
 ## Links
 `include/gomo/core/command_port.hpp`, `src/katagomo/katagomo_engine.cpp`,

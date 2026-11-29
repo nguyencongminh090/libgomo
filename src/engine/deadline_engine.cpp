@@ -153,14 +153,11 @@ std::expected<void, EngineError> DeadlineEngine::execute(const Command& command,
             if (!options.force || queued_) return std::unexpected(EngineError::Busy);
             queuedId = ++queueId_;
             // Field by field, completion assigned last: a whole-Command copy or copy-assign trips
-            // g++ 15 -O3 false positives (BUILD-01). Lists every Command field; keep it in step.
-            Queued next{
-                {command.name, command.lines, command.args, command.block, command.terminator, {}},
-                &sink,
-                queuedId,
-                true,
-                false};
-            next.command.completion = command.completion;
+            // g++ 15 -O3 false positives (BUILD-01). The structured binding names every Command
+            // field, so a new field is a compile error here instead of a silently dropped value.
+            const auto& [name, lines, args, block, terminator, completion] = command;
+            Queued next{{name, lines, args, block, terminator, {}}, &sink, queuedId, true, false};
+            next.command.completion = completion;
             queued_                 = std::move(next);
         }
     }

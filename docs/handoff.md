@@ -30,7 +30,8 @@ should get a glance. Earlier (same day): GRAM-10, GRAM-01..09.
   `SearchRequest` inside a brace init may trip it again (`build_release` will say). The
   default ctest is slower on a cold tree (about 70 s after a core header change; RUN_SERIAL, so
   it never runs beside the timing tests); skip with `-LE release_build`.
-  DeadlineEngine copies Command field by field: a new Command field must be added there.
+  DeadlineEngine copies Command field by field through a structured binding: a new Command
+  field is a compile error there, not a silent drop.
 - GRAM run: owner-approved deviations are in each GRAM todo's Evidence (extra lex units, strict
   `parseRange`, `UnparsedEvent ==` compares `line` only, CR/LF as blanks, exact large counts,
   KataGomo not framed, `kTerminalSamples` kept, Setter as a factory). GtpEngine feeds its Framer

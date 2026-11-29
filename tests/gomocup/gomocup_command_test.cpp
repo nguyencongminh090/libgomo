@@ -283,6 +283,32 @@ TEST_CASE("ext10_deadline: force waits for the search's move, then passes the co
     CHECK(cmd.get() == std::vector<SearchEvent>{BestMoveEvent{Coord{8, 8}}});
 }
 
+// DeadlineEngine copies a kept Command field by field (BUILD-01); `analyze()` above covers name,
+// block, terminator and Search, this covers args, lines and an Until predicate.
+TEST_CASE("ext10_deadline: a kept command keeps its args, lines and Until predicate") {
+    DeadlineRig r{2000ms};
+    LogSink     search{r.log, "search"};
+    REQUIRE(r.e.startSearch(threeMoves(), turn(5000ms), search));
+    LogSink cmd{r.log, "cmd"};
+    REQUIRE(r.e.execute(vcThread(), cmd, {.force = true}));
+    r.t.say("9,9");
+    CHECK(after(r.log.get(), "w YXSTOP") == Lines{"w YXSTOP", "search best", "w INFO VCTHREAD 2"});
+
+    REQUIRE(r.e.startSearch(threeMoves(), turn(5000ms), search));
+    Command info{.lines = {"YXSHOWINFO"}, .completion = Command::Until{[](const SearchEvent& e) {
+                                              const auto* m = std::get_if<MessageEvent>(&e);
+                                              return m && m->text == "INFO END";
+                                          }}};
+    REQUIRE(r.e.execute(info, cmd, {.force = true}));
+    r.t.say("8,8");
+    CHECK(r.t.lines().back() == "YXSHOWINFO");
+    r.t.say("MESSAGE INFO MAX_THREAD_NUM 1");  // not the end: still Busy
+    LogSink other{r.log, "other"};
+    CHECK(r.e.startSearch(threeMoves(), Limits{}, other).error() == EngineError::Busy);
+    r.t.say("MESSAGE INFO END");
+    CHECK(r.e.startSearch(threeMoves(), Limits{}, other));
+}
+
 TEST_CASE("ext10_deadline: after a timeout the kept command fails and is never written") {
     DeadlineRig r{30ms};
     LogSink     search{r.log, "search"};
