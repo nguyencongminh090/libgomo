@@ -1,0 +1,188 @@
+// Engine profile model (profile layer, ADR-05, design EP-08): an engine's extra commands and output
+// shapes as plain data, and the declarative mapping of a matched line to a SearchEvent.
+// Protocol-neutral and I/O-free; loaders (EP-03) fill it, adapters (EP-04, EP-05) apply it.
+#pragma once
+
+#include <expected>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "gomo/core/search_event.hpp"
+#include "gomo/core/value.hpp"
+
+namespace gomo::profile {
+
+/// The type of a command argument or a shape field.
+enum class ArgType {
+    Int,     ///< int64 (`3`, `-1`).
+    Double,  ///< A decimal number.
+    Bool,    ///< `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`.
+    Coord,   ///< One cell, `x,y` (0-based).
+    Coords,  ///< One or more cells; for a command argument, only the last one.
+    String   ///< The word as is.
+};
+
+/// Where a definition came from, for `file:line` messages.
+struct Source {
+    std::string file{};  ///< The file name as given to the loader.
+    int         line{};  ///< 1-based line number.
+
+    /// Compares file and line.
+    bool operator==(const Source&) const = default;
+};
+
+/// When a profile command is finished; a set of alternatives, any one of which ends it.
+struct Until {
+    bool                     terminal{};    ///< A terminal event (isTerminal).
+    bool                     error{};       ///< An engine error reply; the caller classifies it.
+    std::vector<std::string> customTags{};  ///< A CustomEvent with one of these tags.
+    std::vector<std::string> tokens{};      ///< A reply line starting with one of these texts.
+
+    /// Compares every field.
+    bool operator==(const Until&) const = default;
+};
+
+/// A command the engine understands beyond its protocol, sent through CommandPort::execute.
+struct CommandDef {
+    /// The command's word for users (`vcn`). Whether it clashes with a product's own command
+    /// words is the product's check, not the profile's.
+    std::string          name{};
+    std::string          head{};  ///< The engine head (`YXVCN`, `INFO VCTHREAD`); args follow it.
+    std::vector<ArgType> args{};  ///< Argument types, in order; Coords only last.
+    /// The protocol sets up the current position first (no search) before the command.
+    bool setupPosition{false};
+    /// The moves and walls of the position follow the head, one line each.
+    bool                       blockPosition{false};
+    std::optional<std::string> terminator{};  ///< Last line (e.g. `DONE`), when set.
+    /// Empty: done once written, any output is discarded. Otherwise runs until one of these.
+    std::optional<Until> until{};
+    bool                 force{false};  ///< Stop the running work first, always.
+    std::string          doc{};         ///< One line for help and introspection; may be empty.
+    Source               source{};      ///< Its file and line.
+
+    /// Compares every field.
+    bool operator==(const CommandDef&) const = default;
+};
+
+/// One typed field a shape reads from a line (a regex capture group, in group order).
+struct Field {
+    std::string name{};                 ///< The field key, unique in its shape.
+    ArgType     type{ArgType::String};  ///< How the captured text is typed.
+
+    /// Compares name and type.
+    bool operator==(const Field&) const = default;
+};
+
+/// Which SearchEvent a shape's match becomes (ADR-05 rule 2).
+enum class Target {
+    Custom,  ///< CustomEvent{tag, fields}.
+    Info,    ///< InfoEvent, fields named by kInfoFields.
+    Message  ///< MessageEvent, one field mapped to `text`.
+};
+
+/// Renames one matched field to a target field.
+struct FieldMap {
+    std::string from{};  ///< The shape's field name.
+    std::string to{};    ///< The target field name (an InfoEvent field, `text`, or a custom key).
+
+    /// Compares both names.
+    bool operator==(const FieldMap&) const = default;
+};
+
+/// A target and a field table: how a match becomes an event, as data.
+/// Custom: an empty table keeps every field in line order under its own name; otherwise only the
+/// mapped fields, renamed, in table order. Info and Message: only mapped fields are used; the
+/// shape's other fields are dropped.
+struct EventMap {
+    Target                target{Target::Custom};  ///< The event kind.
+    std::string           tag{};                   ///< The CustomEvent tag; empty otherwise.
+    std::vector<FieldMap> fields{};                ///< The field table.
+
+    /// Compares every field.
+    bool operator==(const EventMap&) const = default;
+};
+
+/// An output shape: a pattern whose match becomes an event through `map`.
+struct ShapeDef {
+    std::string        name{};     ///< The rule name; unique in a profile.
+    std::string        pattern{};  ///< An ECMAScript regex as written; compiled by EP-04.
+    std::vector<Field> fields{};   ///< One per capture group, in group order.
+    EventMap           map{};      ///< What a match becomes.
+    Source             source{};   ///< Its file and line.
+
+    /// Compares every field.
+    bool operator==(const ShapeDef&) const = default;
+};
+
+/// Everything known about one engine: its protocol plus the definitions loaded on top of it.
+/// Plain data and copyable; introspection is reading it.
+struct Profile {
+    std::string             protocol{};  ///< The protocol it extends (`gomocup`); may be empty.
+    std::vector<CommandDef> commands{};  ///< In load order.
+    std::vector<ShapeDef>   shapes{};    ///< In load order; tried in this order.
+
+    /// The command called `name`, or nullptr.
+    [[nodiscard]] const CommandDef* find(std::string_view name) const;
+    /// The command names, in load order.
+    [[nodiscard]] std::vector<std::string> commandNames() const;
+    /// The shape called `name`, or nullptr.
+    [[nodiscard]] const ShapeDef* findShape(std::string_view name) const;
+};
+
+/// An InfoEvent field a shape may fill, and the field types that can fill it.
+struct InfoField {
+    std::string_view         name{};   ///< The target name in a FieldMap.
+    std::span<const ArgType> types{};  ///< Accepted field types.
+};
+
+/// The InfoEvent targets: `depth`, `nodes`, `elapsed` (Int ms), `score` (Int, Score::Eval),
+/// `mate` (Int: n >= 0 is MateIn n, n < 0 is MatedIn -n), `pv` (Coord or Coords), and one
+/// Candidate from `candidate.rank`, `.move`, `.score`, `.mate`, `.visits`, `.winrate`,
+/// `.drawrate` (Double) and `.pv`.
+[[nodiscard]] std::span<const InfoField> infoFields();
+
+/// The standard CustomEvent tags a product renders without knowing the engine (ADR-05 rule 2).
+/// Any other tag starting with `gomo.` is reserved and rejected by checkShapeDef.
+namespace tags {
+inline constexpr std::string_view cell     = "gomo.cell";      ///< Annotates one board cell.
+inline constexpr std::string_view status   = "gomo.status";    ///< One key/value status field.
+inline constexpr std::string_view progress = "gomo.progress";  ///< Progress of a long task.
+inline constexpr std::string_view reserved = "gomo.";          ///< Prefix of the standard tags.
+}  // namespace tags
+
+/// A documented field of a standard tag.
+struct StandardField {
+    std::string_view       name{};      ///< The CustomEvent key.
+    std::optional<ArgType> type{};      ///< Its type; empty: any type.
+    bool                   required{};  ///< A shape with this tag must fill it.
+};
+
+/// The fields of standard tag `tag`: `gomo.cell` coord (Coord, required), label (String), value
+/// (any); `gomo.status` key (String, required), value (any, required); `gomo.progress` done (Int,
+/// required), total (Int), text (String). Empty for any other tag.
+[[nodiscard]] std::span<const StandardField> standardFields(std::string_view tag);
+
+/// Checks `def` on its own: a name and head, no control character in head or terminator, Coords
+/// only as the last argument, and a set Until with at least one alternative. Product rules (a
+/// clash with built-in words, a duplicate name) are the caller's. The error is one line.
+[[nodiscard]] std::expected<void, std::string> checkCommandDef(const CommandDef& def);
+
+/// Checks `shape` on its own: a name and pattern, unique field names, and a map that can always
+/// be applied: every `from` names a field, every `to` is a target field of a type that fits,
+/// no target filled twice, a Custom tag (standard tags with their documented fields, no other
+/// `gomo.` tag), no tag for Info and Message, exactly one `text` for Message. The error is one
+/// line.
+[[nodiscard]] std::expected<void, std::string> checkShapeDef(const ShapeDef& shape);
+
+/// Applies `map` to the typed fields of one match (name, value), in line order. A field the
+/// match lacks (an unmatched optional group) or whose value does not fit its target is skipped,
+/// so the result is always an event; for a shape that passed checkShapeDef only the first can
+/// happen. Pure; safe on any thread.
+[[nodiscard]] SearchEvent toEvent(const EventMap&                                map,
+                                  std::span<const std::pair<std::string, Value>> fields);
+
+}  // namespace gomo::profile

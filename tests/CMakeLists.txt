@@ -54,6 +54,15 @@ foreach(group lines write close limit misc)
            COMMAND gomo_transport_tests "-tc=transport_${group}*")
 endforeach()
 
+# EP-02: engine profile model and event mapping (include/gomo/profile/profile.hpp).
+add_executable(gomo_profile_tests main.cpp profile/profile_test.cpp)
+target_link_libraries(gomo_profile_tests PRIVATE gomo::profile)
+target_include_directories(gomo_profile_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+gomo_enable_warnings(gomo_profile_tests)
+foreach(group model map tags)
+  add_test(NAME ep02_${group} COMMAND gomo_profile_tests "-tc=ep02_${group}*")
+endforeach()
+
 add_executable(gomo_smoke smoke/smoke.cpp)
 target_link_libraries(gomo_smoke PRIVATE gomo::core)
 gomo_enable_warnings(gomo_smoke)

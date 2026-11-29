@@ -2898,7 +2898,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_model' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_model' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-02-map",
@@ -2908,7 +2908,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_map' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_map' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-02-tags",
@@ -2918,7 +2918,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_tags' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep02_tags' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-02-deps",
@@ -2928,7 +2928,7 @@
         "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn '<regex>' include/gomo/core src/core && scripts/check-core-deps.sh && grep -qE '^foreach\\(name [a-z ]*\\bprofile\\b' tests/dist/CMakeLists.txt"
       ],
       "checked_by": "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn '<regex>' include/gomo/core src/core && scripts/check-core-deps.sh && grep -qE '^foreach\\(name [a-z ]*\\bprofile\\b' tests/dist/CMakeLists.txt",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-02-suite",
@@ -2938,7 +2938,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     }
   ]
 }

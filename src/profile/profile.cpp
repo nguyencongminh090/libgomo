@@ -1,0 +1,335 @@
+#include "gomo/profile/profile.hpp"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <limits>
+#include <set>
+
+namespace gomo::profile {
+namespace {
+
+using Fail = std::unexpected<std::string>;
+
+constexpr std::array kInt{ArgType::Int};
+constexpr std::array kDouble{ArgType::Double};
+constexpr std::array kCell{ArgType::Coord};
+constexpr std::array kLine{ArgType::Coord, ArgType::Coords};
+
+constexpr std::array kInfoFields{
+    InfoField{"depth", kInt},
+    InfoField{"nodes", kInt},
+    InfoField{"elapsed", kInt},
+    InfoField{"score", kInt},
+    InfoField{"mate", kInt},
+    InfoField{"pv", kLine},
+    InfoField{"candidate.rank", kInt},
+    InfoField{"candidate.move", kCell},
+    InfoField{"candidate.score", kInt},
+    InfoField{"candidate.mate", kInt},
+    InfoField{"candidate.visits", kInt},
+    InfoField{"candidate.winrate", kDouble},
+    InfoField{"candidate.drawrate", kDouble},
+    InfoField{"candidate.pv", kLine},
+};
+
+constexpr std::array kCellFields{
+    StandardField{"coord", ArgType::Coord, true},
+    StandardField{"label", ArgType::String, false},
+    StandardField{"value", std::nullopt, false},
+};
+constexpr std::array kStatusFields{
+    StandardField{"key", ArgType::String, true},
+    StandardField{"value", std::nullopt, true},
+};
+constexpr std::array kProgressFields{
+    StandardField{"done", ArgType::Int, true},
+    StandardField{"total", ArgType::Int, false},
+    StandardField{"text", ArgType::String, false},
+};
+
+bool hasControl(std::string_view text) {
+    return std::ranges::any_of(
+        text, [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\x7f'; });
+}
+
+const InfoField* findInfo(std::string_view name) {
+    const auto it = std::ranges::find(kInfoFields, name, &InfoField::name);
+    return it == kInfoFields.end() ? nullptr : &*it;
+}
+
+const Field* findField(const ShapeDef& shape, std::string_view name) {
+    auto it = std::ranges::find(shape.fields, name, &Field::name);
+    return it == shape.fields.end() ? nullptr : &*it;
+}
+
+std::string_view typeName(ArgType type) {
+    switch (type) {
+    case ArgType::Int: return "int";
+    case ArgType::Double: return "double";
+    case ArgType::Bool: return "bool";
+    case ArgType::Coord: return "coord";
+    case ArgType::Coords: return "coords";
+    case ArgType::String: return "string";
+    }
+    return "string";
+}
+
+// The (name, type) pairs a Custom map produces: the table's renames, or every field as is.
+std::vector<std::pair<std::string, ArgType>> customOutput(const ShapeDef& shape) {
+    std::vector<std::pair<std::string, ArgType>> out;
+    if (shape.map.fields.empty()) {
+        for (const Field& field : shape.fields) out.emplace_back(field.name, field.type);
+    } else {
+        for (const FieldMap& entry : shape.map.fields) {
+            if (const Field* field = findField(shape, entry.from)) {
+                out.emplace_back(entry.to, field->type);
+            }
+        }
+    }
+    return out;
+}
+
+std::expected<void, std::string> checkStandardTag(const ShapeDef& shape) {
+    const std::string&             tag  = shape.map.tag;
+    std::span<const StandardField> spec = standardFields(tag);
+    if (spec.empty()) return Fail(shape.name + ": tag '" + tag + "' is reserved (gomo.*)");
+    const auto out = customOutput(shape);
+    for (const auto& [name, type] : out) {
+        const auto it = std::ranges::find(spec, std::string_view{name}, &StandardField::name);
+        if (it == spec.end()) {
+            return Fail(shape.name + ": " + tag + " has no field '" + name + "'");
+        }
+        if (it->type && *it->type != type) {
+            return Fail(shape.name + ": " + tag + " field '" + name + "' must be " +
+                        std::string(typeName(*it->type)));
+        }
+    }
+    for (const StandardField& field : spec) {
+        const bool present =
+            std::ranges::any_of(out, [&](const auto& p) { return p.first == field.name; });
+        if (field.required && !present) {
+            return Fail(shape.name + ": " + tag + " needs field '" + std::string(field.name) + "'");
+        }
+    }
+    return {};
+}
+
+// Typed reads of a Value for a target of a checked type; empty when it does not fit.
+std::optional<std::int64_t> asInt(const Value& value) {
+    if (const auto* v = std::get_if<std::int64_t>(&value)) return *v;
+    return std::nullopt;
+}
+
+std::optional<int> asSmallInt(const Value& value) {
+    auto v = asInt(value);
+    if (!v || *v < std::numeric_limits<int>::min() || *v > std::numeric_limits<int>::max()) {
+        return std::nullopt;
+    }
+    return static_cast<int>(*v);
+}
+
+std::optional<Score> asMate(const Value& value) {
+    auto v = asSmallInt(value);
+    if (!v || *v == std::numeric_limits<int>::min()) return std::nullopt;
+    return *v >= 0 ? Score{Score::Kind::MateIn, *v} : Score{Score::Kind::MatedIn, -*v};
+}
+
+std::optional<std::vector<Coord>> asLine(const Value& value) {
+    if (const auto* v = std::get_if<Coord>(&value)) return std::vector<Coord>{*v};
+    if (const auto* v = std::get_if<std::vector<Coord>>(&value)) return *v;
+    return std::nullopt;
+}
+
+// Writes `value` into the InfoEvent target `to`; `candidate` collects the candidate.* targets.
+void setInfo(InfoEvent& info, Candidate& candidate, bool& hasCandidate, std::string_view to,
+             const Value& value) {
+    auto setCandidate = [&](auto& slot, auto read) {
+        if (auto v = read(value)) {
+            slot         = *v;
+            hasCandidate = true;
+        }
+    };
+    if (to == "depth") {
+        if (auto v = asSmallInt(value)) info.depth = *v;
+    } else if (to == "nodes") {
+        if (auto v = asInt(value)) info.nodes = *v;
+    } else if (to == "elapsed") {
+        if (auto v = asInt(value)) info.elapsed = std::chrono::milliseconds{*v};
+    } else if (to == "score") {
+        if (auto v = asSmallInt(value)) info.score = Score{Score::Kind::Eval, *v};
+    } else if (to == "mate") {
+        if (auto v = asMate(value)) info.score = *v;
+    } else if (to == "pv") {
+        if (auto v = asLine(value)) info.principalVariation = std::move(*v);
+    } else if (to == "candidate.rank") {
+        setCandidate(candidate.rank, asSmallInt);
+    } else if (to == "candidate.move") {
+        if (const auto* v = std::get_if<Coord>(&value)) {
+            candidate.move = *v;
+            hasCandidate   = true;
+        }
+    } else if (to == "candidate.score") {
+        if (auto v = asSmallInt(value)) {
+            candidate.score = Score{Score::Kind::Eval, *v};
+            hasCandidate    = true;
+        }
+    } else if (to == "candidate.mate") {
+        setCandidate(candidate.score, asMate);
+    } else if (to == "candidate.visits") {
+        setCandidate(candidate.visits, asInt);
+    } else if (to == "candidate.winrate" || to == "candidate.drawrate") {
+        if (const auto* v = std::get_if<double>(&value)) {
+            (to == "candidate.winrate" ? candidate.winrate : candidate.drawrate) = *v;
+            hasCandidate                                                         = true;
+        }
+    } else if (to == "candidate.pv") {
+        setCandidate(candidate.principalVariation, asLine);
+    }
+}
+
+const Value* lookup(std::span<const std::pair<std::string, Value>> fields, std::string_view name) {
+    auto it = std::ranges::find(fields, name, &std::pair<std::string, Value>::first);
+    return it == fields.end() ? nullptr : &it->second;
+}
+
+}  // namespace
+
+const CommandDef* Profile::find(std::string_view name) const {
+    auto it = std::ranges::find(commands, name, &CommandDef::name);
+    return it == commands.end() ? nullptr : &*it;
+}
+
+std::vector<std::string> Profile::commandNames() const {
+    std::vector<std::string> names;
+    names.reserve(commands.size());
+    for (const CommandDef& def : commands) names.push_back(def.name);
+    return names;
+}
+
+const ShapeDef* Profile::findShape(std::string_view name) const {
+    auto it = std::ranges::find(shapes, name, &ShapeDef::name);
+    return it == shapes.end() ? nullptr : &*it;
+}
+
+std::span<const InfoField> infoFields() { return kInfoFields; }
+
+std::span<const StandardField> standardFields(std::string_view tag) {
+    if (tag == tags::cell) return kCellFields;
+    if (tag == tags::status) return kStatusFields;
+    if (tag == tags::progress) return kProgressFields;
+    return {};
+}
+
+std::expected<void, std::string> checkCommandDef(const CommandDef& def) {
+    if (def.name.empty()) return Fail("command has no name");
+    if (hasControl(def.name)) return Fail(def.name + ": name holds a control character");
+    if (def.head.empty()) return Fail(def.name + ": command has no head");
+    if (hasControl(def.head)) return Fail(def.name + ": head holds a control character");
+    if (def.terminator && (def.terminator->empty() || hasControl(*def.terminator))) {
+        return Fail(def.name + ": bad terminator");
+    }
+    for (std::size_t i = 0; i + 1 < def.args.size(); ++i) {
+        if (def.args[i] == ArgType::Coords) return Fail(def.name + ": coords must be last");
+    }
+    if (def.until && !def.until->terminal && !def.until->error && def.until->customTags.empty() &&
+        def.until->tokens.empty()) {
+        return Fail(def.name + ": empty until");
+    }
+    return {};
+}
+
+std::expected<void, std::string> checkShapeDef(const ShapeDef& shape) {
+    if (shape.name.empty()) return Fail("shape has no name");
+    if (shape.pattern.empty()) return Fail(shape.name + ": shape has no pattern");
+    std::set<std::string_view> names;
+    for (const Field& field : shape.fields) {
+        if (field.name.empty()) return Fail(shape.name + ": a field has no name");
+        if (!names.insert(field.name).second) {
+            return Fail(shape.name + ": field '" + field.name + "' declared twice");
+        }
+    }
+    std::set<std::string_view> targets;
+    for (const FieldMap& entry : shape.map.fields) {
+        if (!findField(shape, entry.from)) {
+            return Fail(shape.name + ": no field '" + entry.from + "' to map");
+        }
+        if (entry.to.empty()) return Fail(shape.name + ": '" + entry.from + "' maps to nothing");
+        if (!targets.insert(entry.to).second) {
+            return Fail(shape.name + ": target '" + entry.to + "' filled twice");
+        }
+    }
+    const EventMap& map = shape.map;
+    switch (map.target) {
+    case Target::Custom:
+        if (map.tag.empty()) return Fail(shape.name + ": custom target has no tag");
+        if (map.tag.starts_with(tags::reserved)) return checkStandardTag(shape);
+        return {};
+    case Target::Info:
+        if (!map.tag.empty()) return Fail(shape.name + ": info target takes no tag");
+        for (const FieldMap& entry : map.fields) {
+            const InfoField* info = findInfo(entry.to);
+            if (!info) return Fail(shape.name + ": info has no field '" + entry.to + "'");
+            const ArgType type = findField(shape, entry.from)->type;
+            if (std::ranges::find(info->types, type) == info->types.end()) {
+                return Fail(shape.name + ": " + std::string(typeName(type)) + " field '" +
+                            entry.from + "' cannot fill info '" + entry.to + "'");
+            }
+        }
+        if (targets.contains("score") && targets.contains("mate")) {
+            return Fail(shape.name + ": score and mate both fill the score");
+        }
+        if (targets.contains("candidate.score") && targets.contains("candidate.mate")) {
+            return Fail(shape.name + ": candidate.score and candidate.mate both fill one score");
+        }
+        return {};
+    case Target::Message:
+        if (!map.tag.empty()) return Fail(shape.name + ": message target takes no tag");
+        if (map.fields.size() != 1 || map.fields.front().to != "text") {
+            return Fail(shape.name + ": message maps exactly one field to 'text'");
+        }
+        return {};
+    }
+    return Fail(shape.name + ": unknown target");
+}
+
+SearchEvent toEvent(const EventMap& map, std::span<const std::pair<std::string, Value>> fields) {
+    switch (map.target) {
+    case Target::Info: {
+        InfoEvent info;
+        Candidate candidate;
+        bool      hasCandidate = false;
+        for (const FieldMap& entry : map.fields) {
+            if (const Value* value = lookup(fields, entry.from)) {
+                setInfo(info, candidate, hasCandidate, entry.to, *value);
+            }
+        }
+        if (hasCandidate) info.candidates.push_back(std::move(candidate));
+        return info;
+    }
+    case Target::Message: {
+        MessageEvent message;
+        for (const FieldMap& entry : map.fields) {
+            if (entry.to != "text") continue;
+            if (const Value* value = lookup(fields, entry.from)) message.text = format(*value);
+        }
+        return message;
+    }
+    case Target::Custom: break;
+    }
+    CustomEvent custom{map.tag, {}};
+    if (map.fields.empty()) {
+        // Copy-construct each field: assign() trips GCC 15 -O3 free-nonheap-object (as BUILD-01).
+        for (const auto& field : fields) custom.fields.push_back(field);
+    } else {
+        for (const FieldMap& entry : map.fields) {
+            if (const Value* value = lookup(fields, entry.from)) {
+                custom.fields.emplace_back(entry.to, *value);
+            }
+        }
+    }
+    return custom;
+}
+
+}  // namespace gomo::profile

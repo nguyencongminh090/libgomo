@@ -58,6 +58,11 @@ add_library(gomo_parse STATIC src/parse/gomocup_parser.cpp src/parse/gtp_parser.
 gomo_configure_library(parse)
 target_link_libraries(gomo_parse PUBLIC gomo::core)
 
+# Engine profile model (ADR-05): protocol-neutral and I/O-free, on top of core and parse.
+add_library(gomo_profile STATIC src/profile/profile.cpp)
+gomo_configure_library(profile)
+target_link_libraries(gomo_profile PUBLIC gomo::core gomo::parse)
+
 # Blocking helpers on top of the engine port. Uses threads, so it is not part of the core.
 add_library(gomo_engine STATIC src/engine/blocking_search.cpp src/engine/deadline_engine.cpp)
 gomo_configure_library(engine)

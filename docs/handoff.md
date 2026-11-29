@@ -4,34 +4,31 @@ type: handoff
 size: S
 status: active
 owner: claude
-created: 2026-11-29
+created: 2026-11-30
 supersedes: []
-links: [DIST-02-examples, DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui-library]
+links: [EP-02-profile-model, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-Planning `engine-profile` approved by the owner (2026-11-29). EP-01 done: ADR-05, design doc
-`docs/design/engine-profile.md` (EP-08), backlog todos EP-02..EP-07, and feature
-`EP-06-boundary` (fails until gomo-cli moves). EP-01's two features were written by Claude on
-the owner's "duyệt planning, làm EP-01" and should get a glance.
+EP-02 done (2026-11-30): `gomo_profile` target with the profile model, `EventMap` mapping
+(`toEvent`, `checkShapeDef`) and the standard tags. The owner approved the EP-01/EP-06
+features and chose option (c) for EP-06 (legacy copy of the old types in `tests/`, written into
+the EP-06 todo and the design doc).
 
 ## Next step
-- EP-02 (profile model in a new `gomo_profile` target): write its features first, as for DIST-02.
+- EP-03 (text loader in `gomo_profile`, moves the quoting tokenizer): write its features first.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
 ## Uncertain
-- EP-06 conflict (owner decision needed before EP-06): 9 tests in `tests/cli/` (cli23, cli24,
-  custom_panel, extension_file, extension_session, gram08_rules, gram10_info, legacy_ext_rules)
-  use `ExtCommandDef`/`ExtParseRule`/`parseExtensionFile`/`checkGomocupParseRules`. Removing the
-  types breaks them (tests may not be edited); keeping aliases fails `EP-06-boundary` (it greps
-  names). Options: (a) aliases + narrow the gate to definitions, (b) owner approves migrating
-  those tests, (c) a legacy copy in `tests/` as GRAM-08 did. ADR-05's "extension tests are the
-  safety net" then needs a superseding note.
-- EP-01-docs, EP-01-boundary-feature and EP-06-boundary were added to `features.json` by a node
-  script, so the owner hook did not prompt; the owner should approve them.
+- EP-02 decisions not in the planning are listed in its Evidence (`mate` target, one Candidate
+  per match, Message one field to `text`, reserved `gomo.*`, Coords fields allowed in the
+  model, `findShape`); the owner may review.
+- EP-06 option (c) narrows ADR-05's "extension tests are the safety net": the old tests then run
+  against the legacy copy and serve as an oracle. Whether that needs a superseding ADR is the
+  owner's call (ADRs are immutable, so it is recorded in the EP-06 todo and design doc).
 - DIST-02: `fake_gomocup` now builds in any POSIX tree (not only with gomo-cli). The examples
   were not added to the developer guide (the PDF would need a rebuild); each file and
   `examples/README.md` point to the guide sections instead. No CI config exists in the repo.
