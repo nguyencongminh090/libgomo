@@ -12,6 +12,7 @@
 #include <variant>
 #include <vector>
 
+#include "gomo/core/record.hpp"
 #include "gomo/core/search_event.hpp"
 #include "gomo/core/token.hpp"
 
@@ -24,25 +25,35 @@ enum class HeadKind {
     Prefix    ///< The line must start with `headText`; the slots read the text after it.
 };
 
-/// One typed position of a shape. GRAM-03 adds the Record kind here, so keep it a struct.
+/// One typed position of a shape: a lexeme read as `kind`, or, with `record` set, the rest of
+/// the line read as key-value fields.
 struct Slot {
     std::string    name{};                      ///< Key for ShapeMatch::find; unique in a shape.
     lex::TokenKind kind{lex::TokenKind::Text};  ///< How the lexeme is read; Text takes the rest.
+    /// Set for a Record slot (kind Text, last slot): the rest of the line read with this spec.
+    std::optional<RecordSpec> record{};
 };
 
 /// A slot's name and the token its lexeme was read as.
 struct SlotValue {
     std::string_view name{};   ///< Points into the shape's Slot::name.
     lex::Token       token{};  ///< Owned typed value.
+
+    std::optional<Record> record{};  ///< The fields of a Record slot; empty for other slots.
 };
 
-/// What a shape matched in one line. Views are valid only during the mapper call.
+/// What a shape matched in one line. Views, including those of a Record, point into the line
+/// and are valid only during the mapper call.
 struct ShapeMatch {
     std::string_view       line{};   ///< The line as given to the matcher, untrimmed.
     std::vector<SlotValue> slots{};  ///< One per slot, in declaration order.
 
     /// The token of the slot called `name`; nullptr when the shape has no such slot.
     [[nodiscard]] const lex::Token* find(std::string_view name) const;
+
+    /// The fields of the Record slot called `name`; nullptr when there is no such slot or it is
+    /// not a Record slot.
+    [[nodiscard]] const Record* record(std::string_view name) const;
 
     /// The value of slot `name` when its alternative is `T`; nullptr otherwise.
     template <class T> [[nodiscard]] const T* get(std::string_view name) const {
@@ -83,6 +94,9 @@ class ShapeBuilder {
     ShapeBuilder& prefix(std::string text);
     /// Appends a slot called `name` read as `kind`.
     ShapeBuilder& slot(std::string name, lex::TokenKind kind);
+    /// Appends a Record slot called `name`: the rest of the line read with `spec`. It takes the
+    /// rest, so it must be the last slot.
+    ShapeBuilder& record(std::string name, RecordSpec spec);
     /// Sets the extra split characters (each character of `chars` is one separator).
     ShapeBuilder& separators(std::string chars);
 

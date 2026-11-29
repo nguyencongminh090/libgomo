@@ -8,7 +8,8 @@ add_executable(gomo_core_tests
   core/engine_port_test.cpp
   core/command_port_test.cpp
   core/token_test.cpp
-  core/line_shape_test.cpp)
+  core/line_shape_test.cpp
+  core/record_test.cpp)
 target_link_libraries(gomo_core_tests PRIVATE gomo::core)
 # Vendored single header; SYSTEM keeps its own warnings out of our build.
 target_include_directories(gomo_core_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -29,6 +30,10 @@ endforeach()
 # GRAM-02: line shapes, builder and tiered matcher (include/gomo/core/line_shape.hpp).
 foreach(group builder check head slots tiers order custom fallback)
   add_test(NAME gram02_${group} COMMAND gomo_core_tests "-tc=gram02_${group}*")
+endforeach()
+# GRAM-03: Record slots for key-value text (include/gomo/core/record.hpp).
+foreach(group blank bar equals spec slot)
+  add_test(NAME gram03_${group} COMMAND gomo_core_tests "-tc=gram03_${group}*")
 endforeach()
 add_test(NAME core_tests COMMAND gomo_core_tests)
 
