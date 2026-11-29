@@ -26,6 +26,11 @@ extension_file, extension_session, gram08_rules, gram10_info, legacy_ext_rules) 
 against a frozen legacy copy of those types in `tests/`, as GRAM-08 did with
 `legacy_ext_rules`; the gate greps `apps/gomo-cli` only. New EP-06 tests load the same `.ext`
 files through `profile::load` and compare with the legacy copy, so the old tests stay the oracle.
+From EP-05: gomo-cli's `GomocupProtocol::extension`, `gomocupSetupLines`, `wallLines` and
+`Session`'s `until` predicate / `matchesToken` are still its own (the `ep05_oracle` reference).
+Switch them to `encode::profileCommand`, `encode::gomocupSetupLines`/`gomocupWallLines` and
+`profile::completion`/`matchesToken` (keep `RequestSink::until`'s cancel/nudge wrapper in the
+app), and move `ep05_oracle` onto a frozen copy like `ep03_oracle`/`ep04_oracle`.
 
 ## Done-when
 Features in `docs/features.json` with `"todo": "EP-06"`, written when the todo starts.

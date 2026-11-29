@@ -60,9 +60,16 @@ Names are a sketch; each todo fixes them with doc comments in `include/gomo/prof
 - `std::expected<std::vector<grammar::LineShape>, std::string> userShapes(const Profile&)`:
   compiled once, immutable after, shared by reader threads (as `extensionLineParser` does
   today); a bad shape is an error, never an exception.
-- `Command::Until completion(const Until&, std::function<bool(const SearchEvent&)> isErrorReply)`.
+- `Command::Until completion(const Until&, std::function<bool(const SearchEvent&)> isErrorReply)`
+  and `bool matchesToken(const SearchEvent&, std::string_view)` in `profile/completion.hpp`
+  (EP-05): a terminal event always ends it; an empty callback means no error reply; a token also
+  matches a CustomEvent whose tag equals it (gomo-cli's `--until about`).
 - `gomo_gomocup`: `encode::profileCommand(const profile::CommandDef&, std::span<const Value>,
-  const SearchRequest&) -> std::expected<Command, EngineError>`;
+  const SearchRequest&) -> std::expected<Command, EngineError>` (completion None, the caller sets
+  `completion`; bad arguments or a def failing `checkCommandDef` are Unsupported), built on
+  `encode::gomocupSetupLines(request)` and `encode::gomocupWallLines(layout)` in
+  `gomocup_encode.hpp` (EP-05: the layout-aware setup moved from gomo-cli, which keeps its copy as
+  the oracle until EP-06);
   `dropGomocupTerminalShapes(profile::Profile&) -> std::vector<profile::LoadError>` (removes and
   reports shapes matching a terminal sample) and `gomocupProfileParser(const profile::Profile&,
   parse::LineParser protect = {}) -> std::expected<parse::LineParser, std::string>` (user shapes

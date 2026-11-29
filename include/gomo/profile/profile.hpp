@@ -40,7 +40,9 @@ struct Until {
     bool                     terminal{};    ///< A terminal event (isTerminal).
     bool                     error{};       ///< An engine error reply; the caller classifies it.
     std::vector<std::string> customTags{};  ///< A CustomEvent with one of these tags.
-    std::vector<std::string> tokens{};      ///< A reply line starting with one of these texts.
+    /// A reply line starting with one of these texts, or a CustomEvent with it as its tag
+    /// (matchesToken).
+    std::vector<std::string> tokens{};
 
     /// Compares every field.
     bool operator==(const Until&) const = default;

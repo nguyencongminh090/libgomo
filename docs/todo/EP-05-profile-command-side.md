@@ -26,6 +26,32 @@ A terminal event must still end every Until command (Session's guard today).
 Features in `docs/features.json` with `"todo": "EP-05"`, written when the todo starts.
 
 ## Evidence
+- 2026-11-30: code `include/gomo/profile/completion.hpp`, `src/profile/completion.cpp`,
+  `encode::gomocupSetupLines`/`gomocupWallLines` in `gomocup_encode.hpp`, `encode::profileCommand`
+  in `gomocup_profile.hpp`. Tests: `tests/profile/completion_test.cpp` (ep05_completion, 40
+  assertions), `tests/gomocup/gomocup_profile_command_test.cpp` (ep05_gomocup, 99, incl. three
+  GomocupEngine::execute seam tests: token reply, move, ERROR via the callback, and ERROR with no
+  callback staying Busy), `tests/cli/ep05_oracle_test.cpp` (ep05_oracle, 1373: 7 test commands +
+  `rapfi.ext` x 36 requests: square/RECTSTART, empty/played, no layout/walls/walls+torus+portals+
+  layout key, plain/extended/no-Gomocup-id rules).
+- Decisions not in the design sketch (design doc Interfaces updated; owner may review):
+  - The layout-aware setup (`gomocupSetupLines`, walls, torus, portals, extension keys) moved to
+    `gomo_gomocup` as `encode::gomocupSetupLines`/`gomocupWallLines`: `profileCommand` needs it
+    and `defaultGomocupRequest` refuses any layout. Same bytes (`lex::formatInt` vs
+    `std::to_string`), pinned by ep05_oracle.
+  - `profileCommand` returns completion None; the caller sets `profile::completion(...)` (it has
+    no error-reply classifier). It validates what gomo-cli's `commandArgs` checked before:
+    count, type per ArgType, cells on the board, non-empty Coords, and also no control character
+    in a String argument (a newline would inject a wire line) and `checkCommandDef`; all
+    Unsupported (EngineError has no closer value).
+  - `profile::matchesToken` is public: a token also matches a CustomEvent tag equal to it
+    (gomo-cli's `--until about`); `Until::tokens` doc updated to say so.
+  - `completion` with `until.error` and an empty callback matches no error reply.
+- GTP/KataGomo: no library builder; gomo-cli's `ProtocolCommands::extension` default already
+  answers Unsupported, now pinned by ep05_oracle.
+- Deferred to EP-06 on purpose (recorded in its Traps): gomo-cli keeps
+  `GomocupProtocol::extension`, `gomocupSetupLines`, `wallLines` and Session's until predicate
+  and `matchesToken` as the oracle.
 
 ## Links
 `docs/design/engine-profile.md`, `docs/adr/ADR-05-engine-profile.md`,

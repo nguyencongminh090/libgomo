@@ -1,11 +1,14 @@
 #include "gomo/gomocup/gomocup_profile.hpp"
 
 #include <algorithm>
+#include <cstdint>
 #include <memory>
 #include <regex>
 #include <utility>
+#include <variant>
 
 #include "gomo/core/line_shape.hpp"
+#include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/gomocup_parser.hpp"
 #include "gomo/parse/shape_parser.hpp"
 #include "gomo/profile/shapes.hpp"
@@ -82,3 +85,79 @@ std::expected<parse::LineParser, std::string> gomocupProfileParser(const profile
 }
 
 }  // namespace gomo
+
+namespace gomo::encode {
+
+namespace {
+
+bool onBoard(Coord c, const Position& position) {
+    return c.x >= 0 && c.y >= 0 && c.x < position.width() && c.y < position.height();
+}
+
+bool hasControl(std::string_view text) {
+    return std::ranges::any_of(
+        text, [](char c) { return static_cast<unsigned char>(c) < 0x20 || c == '\x7f'; });
+}
+
+// True if `value` is what an argument of `type` must be (profileCommand's doc).
+bool fits(profile::ArgType type, const Value& value, const Position& position) {
+    using profile::ArgType;
+    switch (type) {
+    case ArgType::Int: return std::holds_alternative<std::int64_t>(value);
+    case ArgType::Double: return std::holds_alternative<double>(value);
+    case ArgType::Bool: return std::holds_alternative<bool>(value);
+    case ArgType::Coord: {
+        const auto* c = std::get_if<Coord>(&value);
+        return c && onBoard(*c, position);
+    }
+    case ArgType::Coords: {
+        const auto* cells = std::get_if<std::vector<Coord>>(&value);
+        return cells && !cells->empty() &&
+               std::ranges::all_of(*cells, [&](Coord c) { return onBoard(c, position); });
+    }
+    case ArgType::String: {
+        const auto* s = std::get_if<std::string>(&value);
+        return s && !hasControl(*s);
+    }
+    }
+    return false;
+}
+
+}  // namespace
+
+std::expected<Command, EngineError> profileCommand(const profile::CommandDef& def,
+                                                   std::span<const Value>     args,
+                                                   const SearchRequest&       request) {
+    if (!profile::checkCommandDef(def)) return std::unexpected(EngineError::Unsupported);
+    if (args.size() != def.args.size()) return std::unexpected(EngineError::Unsupported);
+    for (std::size_t i = 0; i < args.size(); ++i) {
+        if (!fits(def.args[i], args[i], request.position)) {
+            return std::unexpected(EngineError::Unsupported);
+        }
+    }
+
+    std::vector<std::string> lines;
+    const auto               walls = gomocupWallLines(request.position.layout());
+    if (def.setupPosition) {
+        auto setup = gomocupSetupLines(request);
+        if (!setup) return std::unexpected(setup.error());
+        lines = std::move(*setup);
+        // YXBOARD sets the position without a search, as for YXANALZ.
+        auto block = boardBlock("YXBOARD", request.position.moves(), walls);
+        lines.insert(lines.end(), block.begin(), block.end());
+    }
+    std::string head = def.head;
+    for (const Value& arg : args) head += " " + format(arg);
+    lines.push_back(std::move(head));
+    if (def.blockPosition) {
+        // boardBlock's own head and DONE are dropped: the definition names its terminator.
+        const auto block = boardBlock("", request.position.moves(), walls);
+        lines.insert(lines.end(), block.begin() + 1, block.end() - 1);
+    }
+    if (def.terminator) lines.push_back(*def.terminator);
+    Command command;
+    command.lines = std::move(lines);
+    return command;
+}
+
+}  // namespace gomo::encode

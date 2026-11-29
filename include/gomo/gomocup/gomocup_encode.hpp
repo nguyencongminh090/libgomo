@@ -29,6 +29,17 @@ namespace gomo::encode {
 [[nodiscard]] std::expected<std::vector<std::string>, EngineError> defaultGomocupRequest(
     const SearchRequest& request);
 
+/// Builds the setup lines of a position, without a search: START n (RECTSTART w,h), INFO rule,
+/// the limits as in defaultGomocupRequest, then one `INFO <key> <value>` per rules extension and
+/// per layout extension (in that order), `INFO WALL x,y` per blocked cell, `INFO TORUS 1` and
+/// `INFO YXPORTAL x1,y1 x2,y2` per portal pair. No BEGIN, BOARD or YXBOARD block follows.
+/// Errors: Unsupported for rules without a Gomocup rule id.
+[[nodiscard]] std::expected<std::vector<std::string>, EngineError> gomocupSetupLines(
+    const SearchRequest& request);
+
+/// The walls of `layout` as position-block lines `x,y,3`, for boardBlock's `extra`.
+[[nodiscard]] std::vector<std::string> gomocupWallLines(const BoardLayout& layout);
+
 /// Builds a position block: `command`, one `x,y,c` line per move, the `extra` lines as given
 /// (e.g. walls `x,y,3`), then DONE. `c` is 1 for the side to move after these moves (the
 /// engine's own stones; Black after an even count) and 2 for the other side.

@@ -1,6 +1,6 @@
-// A profile's shapes on the Gomocup parse side (adapter layer, ADR-05 rule 5, design EP-08): the
-// load-time check that drops shapes claiming a terminal line, and the guarded parser for the
-// adapter's parser seam (GomocupEngine, chained before parseGomocupLine).
+// A profile on the Gomocup side (adapter layer, ADR-05 rule 5, design EP-08): the load-time check
+// that drops shapes claiming a terminal line, the guarded parser for the adapter's parser seam
+// (GomocupEngine, chained before parseGomocupLine), and the lines of a profile command (EP-05).
 #pragma once
 
 #include <expected>
@@ -9,6 +9,9 @@
 #include <string_view>
 #include <vector>
 
+#include "gomo/core/command_port.hpp"
+#include "gomo/core/search_request.hpp"
+#include "gomo/core/value.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/profile/loader.hpp"
 #include "gomo/profile/profile.hpp"
@@ -38,3 +41,23 @@ namespace gomo {
     const profile::Profile& profile, parse::LineParser protect = {});
 
 }  // namespace gomo
+
+namespace gomo::encode {
+
+/// Builds the Gomocup lines of profile command `def` called with `args` on `request`'s position:
+/// when `def.setupPosition`, gomocupSetupLines and a YXBOARD block (moves and walls; it sets the
+/// position without a search); then the head, `def.head` and each argument via format(Value)
+/// joined by one space; when `def.blockPosition`, one line per move and wall (as in boardBlock,
+/// without its head and DONE); then `def.terminator` if set. All of it is in `lines`.
+/// The completion is None: when `def.until` is set the caller sets
+/// profile::completion(*def.until, ...) before CommandPort::execute.
+/// `args` match `def.args` one to one: Int int64, Double double, Bool bool, Coord a Coord and
+/// Coords a non-empty std::vector<Coord>, every cell on the board; String a std::string with no
+/// control character (it could start a new line).
+/// Errors: Unsupported, nothing built, when `def` fails profile::checkCommandDef, the arguments
+/// do not match, or the setup lines are Unsupported.
+[[nodiscard]] std::expected<Command, EngineError> profileCommand(const profile::CommandDef& def,
+                                                                 std::span<const Value>     args,
+                                                                 const SearchRequest& request);
+
+}  // namespace gomo::encode

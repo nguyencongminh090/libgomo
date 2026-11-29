@@ -57,8 +57,9 @@ endforeach()
 # EP-02: engine profile model and event mapping (include/gomo/profile/profile.hpp).
 # EP-03: text loader and tokenizer (include/gomo/profile/loader.hpp, tokenizer.hpp).
 # EP-04: profile shapes as Tier::User line shapes (include/gomo/profile/shapes.hpp).
+# EP-05: profile command completion (include/gomo/profile/completion.hpp).
 add_executable(gomo_profile_tests main.cpp profile/profile_test.cpp profile/loader_test.cpp
-                                  profile/shapes_test.cpp)
+                                  profile/shapes_test.cpp profile/completion_test.cpp)
 target_link_libraries(gomo_profile_tests PRIVATE gomo::profile Threads::Threads)
 target_include_directories(gomo_profile_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_profile_tests)
@@ -69,6 +70,7 @@ foreach(group load errors)
   add_test(NAME ep03_${group} COMMAND gomo_profile_tests "-tc=ep03_${group}*")
 endforeach()
 add_test(NAME ep04_shapes COMMAND gomo_profile_tests "-tc=ep04_shapes*")
+add_test(NAME ep05_completion COMMAND gomo_profile_tests "-tc=ep05_completion*")
 
 add_executable(gomo_smoke smoke/smoke.cpp)
 target_link_libraries(gomo_smoke PRIVATE gomo::core)
@@ -128,7 +130,8 @@ add_executable(gomo_gomocup_tests
   gomocup/gomocup_engine_test.cpp
   gomocup/gomocup_encode_test.cpp
   gomocup/gomocup_command_test.cpp
-  gomocup/gomocup_profile_test.cpp)
+  gomocup/gomocup_profile_test.cpp
+  gomocup/gomocup_profile_command_test.cpp)
 target_link_libraries(gomo_gomocup_tests PRIVATE gomo::gomocup gomo::engine)
 target_include_directories(gomo_gomocup_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_gomocup_tests)
@@ -138,6 +141,7 @@ endforeach()
 add_test(NAME ext02_gomocup COMMAND gomo_gomocup_tests "-tc=ext02_*")
 add_test(NAME ext03_gomocup COMMAND gomo_gomocup_tests "-tc=ext03_*")
 add_test(NAME ep04_gomocup COMMAND gomo_gomocup_tests "-tc=ep04_gomocup*")
+add_test(NAME ep05_gomocup COMMAND gomo_gomocup_tests "-tc=ep05_gomocup*")
 add_test(NAME ext05_gomocup COMMAND gomo_gomocup_tests "-tc=ext05_*")
 add_test(NAME ext09_gomocup COMMAND gomo_gomocup_tests "-tc=ext09_gomocup*")
 foreach(group default custom refuse board_block)
@@ -335,7 +339,7 @@ if(TARGET gomo_cli_core)
                                 cli/cli23_test.cpp cli/cli24_test.cpp cli/cli25_test.cpp
                                 cli/legacy_ext_rules.cpp cli/gram08_rules_test.cpp
                                 cli/gram10_info_test.cpp cli/ep03_oracle_test.cpp
-                                cli/ep04_oracle_test.cpp)
+                                cli/ep04_oracle_test.cpp cli/ep05_oracle_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -343,6 +347,7 @@ if(TARGET gomo_cli_core)
   add_test(NAME cli01_wake COMMAND gomo_cli_tests "-tc=cli01_wake*")
   add_test(NAME ep03_oracle COMMAND gomo_cli_tests "-tc=ep03_oracle*")
   add_test(NAME ep04_oracle COMMAND gomo_cli_tests "-tc=ep04_oracle*")
+  add_test(NAME ep05_oracle COMMAND gomo_cli_tests "-tc=ep05_oracle*")
   foreach(group coord token parser complete args)
     add_test(NAME cli02_${group} COMMAND gomo_cli_tests "-tc=cli02_${group}*")
   endforeach()
