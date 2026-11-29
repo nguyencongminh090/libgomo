@@ -273,3 +273,50 @@ hides the stale line. The unused public `analysisCandidates` was removed with it
 
 `ctest --preset default -R '^cli17_'`: `cli17_keep` (report, PV and best move kept; tied to the
 searched position) and `cli17_reset` (a forced analysis or `cmd --until` still starts empty).
+
+## GRAM-02-01-slot-name-dangles-after-temporary-shape (2026-11-29, owner claude)
+
+### Symptom
+
+`ctest --preset tsan -R '^gram02_slots$'` failed: ThreadSanitizer heap-use-after-free at
+`tests/core/line_shape_test.cpp:290` (`big->slots[0].name == "v"`) and `:308`
+(`ShapeMatch::find`, `src/core/line_shape.cpp:118`). The freed block was the
+`std::vector<Slot>` buffer of a `LineShape`, freed by `~LineShape` at `:287` and `:305`.
+The Debug preset passed.
+
+### First fix
+
+None. The GRAM-02 wave was verified with the Debug preset only, where reading freed memory
+usually still sees the old bytes, so the bug shipped as "passing".
+
+### Real source
+
+`SlotValue::name` was a `std::string_view` into the shape's `Slot::name` (as the GRAM-02 brief
+specified). `matchShape` returns a `ShapeMatch` to the caller, so a match can outlive its shape:
+`matchShape(nodesShape(), "n 15")` destroys the temporary shape at the end of the statement and
+leaves every slot name dangling; `find`, `get` and `record` compare against freed memory. The
+brief's lifetime ("views valid only during the mapper call") held for `ShapeSet::match` but not
+for `matchShape`, added for framing and diagnostics. A lifetime contract was not an option: the
+existing tests use temporary shapes and must not be changed.
+
+Checked for the same pattern: `RecordField::key`/`text` view the matched text (lexemes and
+substrings of the line), never the `RecordSpec`, so a Record is valid while the line is (tests
+pass literals). GRAM-05 `shapeLine` owns its shape and keeps only `has_value()`; `frame.hpp` has
+no view members. `gtp_parser.cpp` uses only `has_value()` within one expression. All safe.
+
+### Corrected fix
+
+`SlotValue::name` is now a `std::string` copied from `Slot::name`
+(`include/gomo/core/line_shape.hpp`; no change in `src/`). Slot names are short, so the copy
+stays in the string's inline buffer (no heap allocation), which keeps the brief's
+allocation-light rule. The `ShapeMatch` doc now says slot names and tokens are owned, and only
+`line` and Record views point into the line, valid while that line is.
+
+### Regression check
+
+`gram02_slots_lifetime` (runs under the existing `gram02_slots` ctest entry, `-tc=gram02_slots*`;
+4 cases now): matches against temporary shapes with slot and Record names longer than the
+inline buffer, then uses `slots[0].name`, `find`, `get` and `record` after the shape is gone.
+Against the old header it gives 4 tsan heap-use-after-free reports; with the fix it is clean.
+It only bites under a sanitizer, so the check is `ctest --preset tsan -R gram0` (66 tests), which
+belongs in the per-wave verify next to the Debug preset for any todo returning views or matches.

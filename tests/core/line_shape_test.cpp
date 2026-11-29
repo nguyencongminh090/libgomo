@@ -317,6 +317,30 @@ TEST_CASE("gram02_slots: find and get look a slot up by name") {
     CHECK(coord->get<Coord>("nope") == nullptr);
 }
 
+TEST_CASE("gram02_slots_lifetime: a match outlives the temporary shape it was matched with") {
+    // Each shape is a temporary that dies with its matchShape statement; only tsan or ASan sees
+    // a dangling slot name. Names longer than the inline buffer make the shape own heap memory.
+    const std::string at   = "a-slot-name-longer-than-sso";
+    const std::string rest = "a-record-name-longer-than-sso";
+
+    const ShapeBuilder atBuilder = ShapeBuilder{"at"}.slot(at, TokenKind::Coord);
+    const auto         coord     = grammar::matchShape(atBuilder.emit(SwapEvent{}), "7,7");
+    REQUIRE(coord.has_value());
+    CHECK(coord->slots[0].name == at);
+    REQUIRE(coord->get<Coord>(at) != nullptr);
+    CHECK(*coord->get<Coord>(at) == Coord{7, 7});
+
+    const grammar::RecordSpec spec{.keys = {{"depth", TokenKind::Int}}};
+    const ShapeBuilder        infoBuilder = ShapeBuilder{"info"}.keyword("info").record(rest, spec);
+    const auto info = grammar::matchShape(infoBuilder.emit(SwapEvent{}), "info depth 12");
+    REQUIRE(info.has_value());
+    REQUIRE(info->find(rest) != nullptr);
+    const grammar::Record* record = info->record(rest);
+    REQUIRE(record != nullptr);
+    REQUIRE(record->get<std::int64_t>("depth") != nullptr);
+    CHECK(*record->get<std::int64_t>("depth") == 12);
+}
+
 TEST_CASE("gram02_tiers: Terminal, then User, then Builtin whatever the add order") {
     const ShapeSet set = tierSet(true);
 

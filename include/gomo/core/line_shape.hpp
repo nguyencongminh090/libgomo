@@ -36,14 +36,16 @@ struct Slot {
 
 /// A slot's name and the token its lexeme was read as.
 struct SlotValue {
-    std::string_view name{};   ///< Points into the shape's Slot::name.
-    lex::Token       token{};  ///< Owned typed value.
+    /// A copy of the shape's Slot::name, so a match may outlive its shape (matchShape on a
+    /// temporary shape); a short name stays in the string's inline buffer, with no allocation.
+    std::string name{};
+    lex::Token  token{};  ///< Owned typed value.
 
     std::optional<Record> record{};  ///< The fields of a Record slot; empty for other slots.
 };
 
-/// What a shape matched in one line. Views, including those of a Record, point into the line
-/// and are valid only during the mapper call.
+/// What a shape matched in one line. Slot names and tokens are owned; `line` and the views of a
+/// Record point into the line given to the matcher and are valid only while that line is.
 struct ShapeMatch {
     std::string_view       line{};   ///< The line as given to the matcher, untrimmed.
     std::vector<SlotValue> slots{};  ///< One per slot, in declaration order.
