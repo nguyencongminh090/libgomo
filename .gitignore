@@ -1,6 +1,50 @@
+# Build output (CMake presets write to build/<preset>; packages go to build/dist)
+build/
+out/
+cmake-build-*/
+CMakeUserPresets.json
+/compile_commands.json
+Testing/
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.lib
+*.exe
+*.tar.gz
+*.zip
+
+# Local agent and tool state
 CLAUDE.local.md
 .claude/settings.local.json
-build/
 .codegraph/
 .codex/
+.agents/
+.cache/
+.clangd/
 
+# Credentials and secrets (never commit)
+.aws/
+.env
+.env.*
+*.pem
+*.key
+
+# Python (skill scripts and tests)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+
+# Node (harness scripts)
+node_modules/
+
+# Editors and OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
