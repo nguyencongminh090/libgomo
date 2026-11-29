@@ -2,7 +2,7 @@
 id: GRAM-04-generic-typed-line
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -33,5 +33,17 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   everything passes, with no existing test edited.
 
 ## Evidence
+2026-11-29 (orchestrator wave 3; brief by sonnet designer, code by agy neon-medium):
+- `token.hpp`: `lex::GuessedToken{token, column, length}`, `lex::guessToken` (fixed order Move,
+  Coord, Int, Count with K/M/G/T suffix, Double, else Text) and `lex::guessTokens(line)`.
+- `UnparsedEvent` gains `std::vector<lex::GuessedToken> tokens{}`; `UnparsedEvent{line}` and every
+  existing use compile unchanged. Only the `ShapeSet::match` fallback fills `tokens`.
+- Decision (allowed by this todo's Traps): `UnparsedEvent::operator==` compares `line` only.
+  This differs from ADR-04's Consequences sentence "code that compares events compares the new
+  field too"; the reason is in a comment beside the operator.
+- Verification:
+  - `ctest --preset default -R '^gram04_' --no-tests=error --output-on-failure`: 4/4 passed.
+  - GRAM-04-suite (build, `ctest --preset default`, check-core-deps, check-format): 284/284
+    passed, all scripts passed; `node scripts/harness/harness-check.mjs`: 0 findings.
 ## Links
 `include/gomo/core/search_event.hpp`

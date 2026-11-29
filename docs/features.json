@@ -2578,7 +2578,7 @@
         "ctest --preset default -R '^gram03_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R '^gram03_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "GRAM-03-suite",
@@ -2588,7 +2588,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "GRAM-04-tests",
@@ -2598,7 +2598,7 @@
         "ctest --preset default -R '^gram04_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R '^gram04_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "GRAM-04-suite",
@@ -2608,7 +2608,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "GRAM-05-tests",
