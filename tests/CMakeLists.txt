@@ -62,6 +62,8 @@ add_test(NAME smoke COMMAND gomo_smoke)
 add_executable(gomo_parse_tests
   main.cpp
   parse/gomocup_parser_test.cpp
+  parse/legacy_gomocup_parser.cpp
+  parse/gram06_gomocup_shapes_test.cpp
   parse/rapfi_format_test.cpp
   parse/gtp_parser_test.cpp
   parse/shape_parser_test.cpp
@@ -83,6 +85,10 @@ endforeach()
 # GRAM-05: framing of multi-line engine output (include/gomo/parse/frame.hpp, gtpReplyFrame).
 foreach(group check outside pv gtp terminal reset lifetime kinds)
   add_test(NAME gram05_${group} COMMAND gomo_parse_tests "-tc=gram05_${group}*")
+endforeach()
+# GRAM-06: the Gomocup parser on shapes, compared with a frozen copy of the old parser.
+foreach(group same fixtures deviation tokens bench)
+  add_test(NAME gram06_${group} COMMAND gomo_parse_tests "-tc=gram06_${group}*")
 endforeach()
 
 add_executable(gomo_engine_tests
