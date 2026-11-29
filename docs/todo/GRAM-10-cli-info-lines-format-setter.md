@@ -2,7 +2,7 @@
 id: GRAM-10-cli-info-lines-format-setter
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -31,6 +31,18 @@ gomo-cli setup and extension lines are byte-identical to today's, and no `INFO` 
 `apps/gomo-cli` is assembled by hand.
 
 ## Evidence
+- Freeze first: `tests/cli/gram10_info_test.cpp` written and passing against the old
+  `std::to_string` code (setup on a 20x15 board with every limit, rule/layout extensions of int,
+  negative int, double, bool, string with a space, coord list, two walls, torus, two portals;
+  plus encodeGomocupRequest, analyze and a `setup=position` extension command).
+- Change: `gomocupSetupLines` builds every INFO line through `formatSetter`; `START`/`RECTSTART`
+  are not setters and keep `std::to_string` (out of scope). `extension()` heads come from the
+  extension file and are unchanged.
+- Features owner-requested 2026-11-29 ("do GRAM-10"). The `no-hand-info` grep skips comment
+  lines: the first form matched a `///` example in `core/tokenizer.hpp`; it finds 11 lines in the
+  old code and 0 now.
+- `ctest --preset default` 322/322; gram10_ 4/4; check-core-deps and check-format OK. tsan not
+  run (no thread-related change).
 
 ## Links
 `apps/gomo-cli/wiring/gomocup_protocol.cpp`, `include/gomo/core/command_port.hpp` (`Setter`),

@@ -282,7 +282,8 @@ if(TARGET gomo_cli_core)
                                 cli/custom_panel_test.cpp cli/cli18_test.cpp cli/cli19_test.cpp
                                 cli/cli20_test.cpp cli/cli21_test.cpp cli/cli22_test.cpp
                                 cli/cli23_test.cpp cli/cli24_test.cpp cli/cli25_test.cpp
-                                cli/legacy_ext_rules.cpp cli/gram08_rules_test.cpp)
+                                cli/legacy_ext_rules.cpp cli/gram08_rules_test.cpp
+                                cli/gram10_info_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -380,6 +381,10 @@ if(TARGET gomo_cli_core)
   # GRAM-08: extension parse rules as tier-2 shapes, compared with a frozen copy of the old code.
   foreach(group field same terminal about warn samples)
     add_test(NAME gram08_${group} COMMAND gomo_cli_tests "-tc=gram08_${group}*")
+  endforeach()
+  # GRAM-10: gomo-cli INFO lines through formatSetter, compared with lines frozen before the change.
+  foreach(group setup request analyze extension)
+    add_test(NAME gram10_${group} COMMAND gomo_cli_tests "-tc=gram10_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

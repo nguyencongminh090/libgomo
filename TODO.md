@@ -4,7 +4,6 @@
 - [ ] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
 - [ ] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
 - [ ] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
-- [ ] **GRAM-10.** gomo-cli INFO setting lines through formatSetter - size M - [detail](docs/todo/GRAM-10-cli-info-lines-format-setter.md)
 
 ## Active
 
@@ -83,6 +82,7 @@
 - [x] **GRAM-07.** Port the GTP and KataGomo parsers onto shapes and frames - size M - [detail](docs/todo/GRAM-07-port-gtp-katagomo-parsers.md)
 - [x] **GRAM-08.** gomo-cli parse rules on shapes; remove kProtectedLines - size M - [detail](docs/todo/GRAM-08-cli-rules-on-shapes.md)
 - [x] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
+- [x] **GRAM-10.** gomo-cli INFO setting lines through formatSetter - size M - [detail](docs/todo/GRAM-10-cli-info-lines-format-setter.md)
 - [x] **GTP-01.** GTP response and vertex parser (source-derived) - size M - [detail](docs/todo/GTP-01-gtp-parser.md)
 - [x] **GTP-02.** GTP engine adapter (source-derived, fake-transport tested) - size M - [detail](docs/todo/GTP-02-gtp-adapter.md)
 - [x] **GTP-03.** GtpEngine: `kata-genmove_analyze` streaming (source-derived) - size M - [detail](docs/todo/GTP-03-kata-genmove-analyze.md)

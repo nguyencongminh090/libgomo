@@ -1,5 +1,6 @@
 #include "wiring/gomocup_protocol.hpp"
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <regex>
@@ -8,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "gomo/core/command_port.hpp"
 #include "gomo/core/line_shape.hpp"
 #include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/gomocup_parser.hpp"
@@ -42,28 +44,23 @@ EncodedRequest gomocupSetupLines(const SearchRequest& request) {
         lines.push_back("RECTSTART " + std::to_string(position.width()) + "," +
                         std::to_string(position.height()));
     }
-    lines.push_back("INFO rule " + std::to_string(*rule));
-    if (rules.maxMoves) lines.push_back("INFO max_moves " + std::to_string(*rules.maxMoves));
-    if (limits.turnTime) {
-        lines.push_back("INFO timeout_turn " + std::to_string(limits.turnTime->count()));
-    }
-    if (limits.matchTime) {
-        lines.push_back("INFO timeout_match " + std::to_string(limits.matchTime->count()));
-    }
-    if (limits.maxDepth) lines.push_back("INFO max_depth " + std::to_string(*limits.maxDepth));
-    if (limits.maxNodes) lines.push_back("INFO max_node " + std::to_string(*limits.maxNodes));
+    // Settings go through formatSetter like the library encoders (GRAM-09), so app and library
+    // format a value the same way.
+    const auto info = [&lines](std::string key, Value value) {
+        lines.push_back(formatSetter({.key = std::move(key), .value = std::move(value)}));
+    };
+    info("rule", std::int64_t{*rule});
+    if (rules.maxMoves) info("max_moves", std::int64_t{*rules.maxMoves});
+    if (limits.turnTime) info("timeout_turn", std::int64_t{limits.turnTime->count()});
+    if (limits.matchTime) info("timeout_match", std::int64_t{limits.matchTime->count()});
+    if (limits.maxDepth) info("max_depth", std::int64_t{*limits.maxDepth});
+    if (limits.maxNodes) info("max_node", std::int64_t{*limits.maxNodes});
     // Extension keys after START (owner answer: `INFO <key> <value>`), rules before layout.
-    for (const auto& [key, value] : rules.extensions) {
-        lines.push_back("INFO " + key + " " + format(value));
-    }
-    for (const auto& [key, value] : layout.extensions) {
-        lines.push_back("INFO " + key + " " + format(value));
-    }
-    for (Coord c : layout.blocked) lines.push_back("INFO WALL " + format(c));
-    if (layout.torus) lines.emplace_back("INFO TORUS 1");
-    for (const auto& [a, b] : layout.portals) {
-        lines.push_back("INFO YXPORTAL " + format(a) + " " + format(b));
-    }
+    for (const auto& [key, value] : rules.extensions) info(key, value);
+    for (const auto& [key, value] : layout.extensions) info(key, value);
+    for (Coord c : layout.blocked) info("WALL", c);
+    if (layout.torus) info("TORUS", std::int64_t{1});
+    for (const auto& [a, b] : layout.portals) info("YXPORTAL", std::vector<Coord>{a, b});
     return lines;
 }
 

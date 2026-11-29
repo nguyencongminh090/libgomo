@@ -12,22 +12,16 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-No todo is active. This session ran `prompts/orchestrator.md` over GRAM-01..09 (the
-`protocol-grammar` planning): 6 waves, all 9 todos done, 18 features passing, one reviewer pass
-(no correctness bug; doc and Evidence fixes in commit 5532003). A tsan run after review found a
-use-after-free in GRAM-02 (`SlotValue::name` dangled; fixed in 4dfe2cf, fix-log GRAM-02-01).
-Final: `ctest --preset default` 318/318, `ctest --preset tsan` 318/318 with no warnings, live
-Rapfi V2 tests 7/7, gomo-cli `--batch` with `examples/rapfi.ext` against Rapfi V2 played a move.
-Rollback point is still tag `backup/pre-orchestrator`.
+No todo is active. GRAM-10 done this session: gomo-cli INFO setup lines go through
+`formatSetter`; output frozen by `gram10_*` tests (byte-identical), 322/322 ctest. Its three
+features were written by Claude on the owner's "do GRAM-10" and should get a glance.
+Earlier (same day): GRAM-01..09 orchestrator run, tsan 318/318; rollback tag
+`backup/pre-orchestrator`.
 
 ## Next step
-- Done after the run (owner said "theo ý bạn"): feature `GRAM-07-tests` description reworded
-  (KataGomo stays line-based; `checked_by` unchanged); follow-up todo GRAM-10 (gomo-cli INFO
-  lines through `formatSetter`, needs features before it starts) and note
-  `docs/notes/2026-11-29-gram-run-leftovers.md`; `prompts/orchestrator.md` now has the run's
-  fixes (tsan in the per-wave verify, worktree/commit/format steps, designer constraints).
-- Next: GRAM-10 once it has features, BUILD-01, DIST-01, DIST-02 (owner adds features first), or
-  `engine-profile`.
+- BUILD-01, DIST-01, DIST-02 (owner adds features first), or `engine-profile`.
+- Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
+  `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
 ## Uncertain
 - GRAM run: owner-approved deviations are in each GRAM todo's Evidence (extra lex units, strict

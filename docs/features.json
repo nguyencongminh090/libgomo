@@ -2709,6 +2709,36 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "GRAM-10-tests",
+      "todo": "GRAM-10",
+      "description": "WHEN the gram10_ tests run THEN gomo-cli setup, analyze and extension lines are byte-identical to the frozen pre-GRAM-10 lines",
+      "steps": [
+        "ctest --preset default -R '^gram10_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram10_' --no-tests=error --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "GRAM-10-no-hand-info",
+      "todo": "GRAM-10",
+      "description": "WHEN apps/gomo-cli sources are searched THEN no code line (outside comments) builds an INFO line from a string literal",
+      "steps": [
+        "! grep -rnE '^[^/]*\"INFO ' apps/gomo-cli --include=*.cpp --include=*.hpp"
+      ],
+      "checked_by": "! grep -rnE '^[^/]*\"INFO ' apps/gomo-cli --include=*.cpp --include=*.hpp",
+      "passes": true
+    },
+    {
+      "id": "GRAM-10-suite",
+      "todo": "GRAM-10",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": true
     }
   ]
 }
