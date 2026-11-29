@@ -8,6 +8,8 @@
 #include <utility>
 #include <variant>
 
+#include "core/extension_file.hpp"
+#include "core/text_escape.hpp"
 #include "core/view_models.hpp"
 #include "tui/panels.hpp"
 
@@ -479,7 +481,10 @@ Element Shell::render(int terminalWidth) {
     const bool         preview = focus_ == Panel::Analysis && !analysis.preview.empty();
     const BoardOverlay overlay{.cursor   = cursor_.coord(),
                                .bestMove = session_.bestMove(),
-                               .pv       = preview ? analysis.preview : session_.shownPv()};
+                               .pv       = preview ? analysis.preview : session_.shownPv(),
+                               .notes    = session_.analysisCurrent()
+                                               ? session_.standardReports().cells
+                                               : std::vector<CellNote>{}};
     Element            board =
         renderBoardPanel(makeBoardView(game, overlay), focus_ == Panel::Board, boardTheme_) |
         reflect(boardBox_);
@@ -547,8 +552,12 @@ Element Shell::render(int terminalWidth) {
     }
     Element root = vbox(std::move(rows));
     if (helpOpen_) {
+        const auto*       def = session_.extension(helpTopic_);
+        const std::string extensionDetail =
+            def ? escapeControls(extensionHelp(*def)) : std::string{};
         root = dbox(
-            {std::move(root), renderHelpOverlay(session_.extensionNames(), helpTopic_) | center});
+            {std::move(root),
+             renderHelpOverlay(session_.extensionNames(), helpTopic_, extensionDetail) | center});
     }
     return root;
 }

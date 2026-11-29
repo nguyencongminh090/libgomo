@@ -43,6 +43,9 @@ struct BoardView {
     std::optional<Coord>     cursor{};    ///< The board cursor; empty when no cursor is drawn.
     std::optional<Coord>     bestMove{};  ///< The engine's best move for this position.
     std::vector<Coord>       pv{};  ///< Current principal variation; entry i is drawn as i + 1.
+    /// `gomo.cell` notes on the board: the cell and the one character drawn there (the label's
+    /// first printable ASCII character, `!` otherwise). Under stones, the best move and the PV.
+    std::vector<std::pair<Coord, char>> notes{};
 
     /// Returns the cell at `c`, which must be on the board.
     [[nodiscard]] CellView at(Coord c) const {
@@ -56,6 +59,8 @@ struct BoardOverlay {
     std::optional<Coord> cursor{};    ///< The board cursor.
     std::optional<Coord> bestMove{};  ///< Session::bestMove().
     std::vector<Coord>   pv{};        ///< Session::shownPv().
+    /// Session::standardReports() cell notes; pass them only while analysisCurrent().
+    std::vector<CellNote> notes{};
 };
 
 /// One row of the move list.
@@ -181,6 +186,14 @@ struct AnalysisView {
     /// Session::customReports() in first-seen tag order, at most kMaxCustomRows.
     std::vector<CustomRow> custom{};
     std::size_t            customHidden{0};  ///< Tags past kMaxCustomRows, not listed.
+    /// `gomo.cell` notes as `h8 label=value` (escaped), in first-seen order, at most
+    /// kMaxCustomRows; the rest are counted in notesHidden.
+    std::vector<std::string> notes{};
+    std::size_t              notesHidden{0};  ///< Notes past kMaxCustomRows, not listed.
+    /// `gomo.status` fields as `key=value`, in first-seen order, joined by two spaces; escaped.
+    std::string engineStatus{};
+    /// `gomo.progress` as `done/total (pct%) text` (or `done text` with no total); escaped.
+    std::string progress{};
 };
 
 /// Returns a score as the table shows it: an Eval with its sign (`+34`, `-12`, `0`), MateIn as

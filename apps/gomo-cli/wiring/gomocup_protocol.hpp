@@ -13,6 +13,7 @@
 #include "core/protocol.hpp"
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/gomocup/gomocup_engine.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/profile/profile.hpp"
 
@@ -38,6 +39,12 @@ namespace gomo::cli {
 /// that does not compile (profile::userShapes). The parser and its copies may run on several
 /// reader threads at once.
 [[nodiscard]] std::expected<parse::LineParser, std::string> gomocupExtensionParser(
+    const profile::Profile& profile);
+
+/// The profile's frames for GomocupEngine (gomocupProfileFrames), with the ABOUT reply guarded
+/// like a terminal line, as in gomocupExtensionParser. No kinds for a profile without frames.
+/// Error: a frame that does not compile (profile::userFrames).
+[[nodiscard]] std::expected<GomocupFrames, std::string> gomocupExtensionFrames(
     const profile::Profile& profile);
 
 /// Gomocup commands for the session. YXANALZ is V2 Rapfi only (AUD-08); V3 answers

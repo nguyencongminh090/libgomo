@@ -79,6 +79,9 @@ Element cell(const BoardView& view, Coord c, BoardTheme theme) {
         out = text(" * ") | bold | color(Color::Green);
     } else if (auto index = pvIndex(view, c)) {
         out = text(std::format("{:>2} ", *index + 1)) | color(Color::Cyan);
+    } else if (auto note = std::ranges::find(view.notes, c, &std::pair<Coord, char>::first);
+               note != view.notes.end()) {
+        out = text(std::format(" {} ", note->second)) | bold | color(Color::Yellow);
     } else if (isPortal(view, c)) {
         out = text(" @ ") | color(Color::Magenta);
     } else if (unicode && isHoshi(view.width, view.height, c)) {
@@ -259,6 +262,18 @@ Element renderAnalysis(const AnalysisView& view, bool focused, bool autoHideEmpt
             rows.push_back(text(std::format("+{} more", view.customHidden)) | dim);
         }
     }
+    // Standard tags (EP-10): engine status, progress and cell notes, each only when sent.
+    if (!view.engineStatus.empty()) rows.push_back(text("status  " + view.engineStatus));
+    if (!view.progress.empty()) rows.push_back(text("progress  " + view.progress));
+    if (!view.notes.empty()) {
+        rows.push_back(text("cells") | dim);
+        for (const std::string& note : view.notes) {
+            rows.push_back(text(note) | color(Color::Yellow));
+        }
+        if (view.notesHidden > 0) {
+            rows.push_back(text(std::format("+{} more", view.notesHidden)) | dim);
+        }
+    }
     // No xframe: it would scroll sideways to a selected row wider than the panel. Long lines
     // are cut at the frame like the console's.
     return vbox(std::move(rows));
@@ -321,7 +336,8 @@ Element renderStatusBar(const StatusView& view, bool includeHints) {
 
 Element renderFooter(const StatusView& view) { return text(view.hints) | dim | xframe; }
 
-Element renderHelpOverlay(std::span<const std::string> extensions, std::string_view topic) {
+Element renderHelpOverlay(std::span<const std::string> extensions, std::string_view topic,
+                          std::string_view extensionDetail) {
     Elements rows;
     rows.push_back(text("Keybindings") | bold | color(Color::Cyan));
     rows.push_back(
@@ -351,8 +367,9 @@ Element renderHelpOverlay(std::span<const std::string> extensions, std::string_v
     if (!topic.empty()) {
         rows.push_back(separator());
         const std::string_view detail = commandHelp(topic);
-        if (!detail.empty()) {
-            rows.push_back(text("Topic: " + std::string(detail)) | color(Color::Yellow) | bold);
+        if (!detail.empty() || !extensionDetail.empty()) {
+            const std::string_view shown = detail.empty() ? extensionDetail : detail;
+            rows.push_back(text("Topic: " + std::string(shown)) | color(Color::Yellow) | bold);
         } else {
             rows.push_back(text("Topic: " + std::string(topic)) | color(Color::Yellow) | bold);
         }

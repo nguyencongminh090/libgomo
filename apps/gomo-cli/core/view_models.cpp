@@ -48,6 +48,12 @@ BoardView makeBoardView(const Game& game, const BoardOverlay& overlay) {
         if (!on(c)) break;
         view.pv.push_back(c);
     }
+    for (const CellNote& note : overlay.notes) {
+        if (!on(note.coord)) continue;
+        const auto shown =
+            std::ranges::find_if(note.label, [](char ch) { return ch > ' ' && ch < '\x7f'; });
+        view.notes.emplace_back(note.coord, shown == note.label.end() ? '!' : *shown);
+    }
     return view;
 }
 
@@ -253,6 +259,34 @@ AnalysisView makeAnalysisView(const Session& session, std::optional<std::size_t>
         } else {
             view.custom.push_back(customRow(event, game));
         }
+    }
+    const StandardReports& standard = session.standardReports();
+    for (const CellNote& note : standard.cells) {
+        if (view.notes.size() == kMaxCustomRows) {
+            ++view.notesHidden;
+            continue;
+        }
+        std::string row = cellText(note.coord, game);
+        if (!note.label.empty()) row += " " + note.label;
+        if (note.value) row += (note.label.empty() ? " " : "=") + valueText(*note.value, game);
+        view.notes.push_back(escapeControls(row));
+    }
+    std::string status;
+    for (const StatusField& field : standard.status) {
+        status += (status.empty() ? "" : "  ") + field.key + "=" + valueText(field.value, game);
+    }
+    view.engineStatus = escapeControls(status);
+    if (const auto& progress = standard.progress) {
+        std::string line = std::to_string(progress->done);
+        if (progress->total) {
+            line += "/" + std::to_string(*progress->total);
+            if (*progress->total > 0) {
+                line += std::format(" ({:.0f}%)", 100.0 * static_cast<double>(progress->done) /
+                                                      static_cast<double>(*progress->total));
+            }
+        }
+        if (!progress->text.empty()) line += " " + progress->text;
+        view.progress = escapeControls(line);
     }
     switch (session.analysisEnd()) {
     case AnalysisEnd::NoValidMove: view.status = "no valid analyze move"; break;

@@ -159,6 +159,7 @@ void Session::resetReports() {
     analysis_.clear();
     analysisEnd_ = AnalysisEnd::None;
     customs_.clear();
+    standard_.clear();
 }
 
 std::expected<void, SessionError> Session::jumpTo(int ply) {
@@ -338,6 +339,11 @@ std::expected<Handled, SessionError> Session::command(const Cmd& cmd) {
     return run(std::move(command), std::move(done), cmd.force);
 }
 
+const profile::CommandDef* Session::extension(std::string_view name) const {
+    auto def = std::ranges::find(extensions_, name, &profile::CommandDef::name);
+    return def == extensions_.end() ? nullptr : &*def;
+}
+
 void Session::setExtensions(std::vector<profile::CommandDef> commands) {
     extensions_ = std::move(commands);
     extensionNames_.clear();
@@ -505,7 +511,9 @@ void Session::onEngineEvent(const EngineEvent& item) {
     }
     // F8 custom area: the latest event per tag, in first-seen order so rows do not jump. `about`
     // is identify's and the stop nudge's reply, not a parse rule's (CLI-14).
-    if (const auto* custom = std::get_if<CustomEvent>(&event); custom && custom->tag != "about") {
+    // Standard tags have their own views (EP-10), not a raw custom row.
+    if (const auto* custom = std::get_if<CustomEvent>(&event);
+        custom && custom->tag != "about" && !standard_.add(*custom)) {
         const auto kept = std::ranges::find(customs_, custom->tag, &CustomEvent::tag);
         if (kept != customs_.end()) {
             *kept = *custom;

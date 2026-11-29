@@ -108,6 +108,9 @@ int main(int argc, char** argv) {
     } else {
         extErrors.push_back(parser.error());
     }
+    for (auto& error : setExtensionFrames(extensions.profile, options)) {
+        extErrors.push_back(std::move(error));
+    }
 
     if (config->batch || config->scriptFile) {
         std::string script;

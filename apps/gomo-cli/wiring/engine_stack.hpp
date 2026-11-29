@@ -20,6 +20,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 #include "core/cli_args.hpp"
 #include "core/event_queue.hpp"
@@ -28,6 +29,7 @@
 #include "gomo/gomocup/gomocup_engine.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/process/process_transport.hpp"
+#include "gomo/profile/profile.hpp"
 #include "gomo/transport/transport.hpp"
 #include "wiring/gomocup_protocol.hpp"
 #include "wiring/raw_log_transport.hpp"
@@ -40,6 +42,7 @@ struct EngineStackOptions {
     ProcessOptions          process{};                    ///< How to launch the engine.
     DeadlineEngine::Options deadline{};                   ///< Grace of the search deadline.
     parse::LineParser       extraParser{};  ///< Tried before the built-in parsers (CLI-09).
+    GomocupFrames           frames{};       ///< Profile frames; Gomocup only (EP-10).
 };
 
 /// The running Gomocup engine of one generation. Not copyable; UI thread only (engine threads
@@ -87,6 +90,13 @@ class EngineStack final : public EngineLink {
 /// Copies the startup flags into stack options: protocol, program, args, working directory,
 /// stderr and the deadline grace (empty keeps the DeadlineEngine default).
 [[nodiscard]] EngineStackOptions engineStackOptions(const Config& config);
+
+/// Sets `options.frames` from the profile's frames for the Gomocup protocol (EP-10); another
+/// protocol reads lines one by one, so each frame there is reported as `file:line: frame '<name>'
+/// needs the Gomocup protocol; ignored`. Returns those messages, or the build error of a frame
+/// that does not compile; empty when all is well.
+[[nodiscard]] std::vector<std::string> setExtensionFrames(const profile::Profile& profile,
+                                                          EngineStackOptions&     options);
 
 /// Returns a factory that opens a Gomocup EngineStack with `options` for each generation.
 [[nodiscard]] EngineFactory gomocupFactory(EngineStackOptions options);

@@ -5,6 +5,7 @@
 
 #include "gomo/gtp/gtp_engine.hpp"
 #include "gomo/katagomo/katagomo_engine.hpp"
+#include "gomo/profile/loader.hpp"
 #include "wiring/gtp_protocol.hpp"
 #include "wiring/katagomo_protocol.hpp"
 
@@ -20,13 +21,16 @@ constexpr std::string_view kNoAnswer = "engine did not answer";
 // destroys deadline_, adapter_, rawLog_, transport_, protocol_, and finally sinks_.
 template <typename Adapter, typename Proto> class ProtocolStack final : public EngineLink {
   public:
+    // `extra` goes to the adapter after its encoder (GomocupEngine's frames).
+    template <typename... Extra>
     ProtocolStack(std::unique_ptr<Transport> transport, EventQueue& queue, Generation generation,
                   parse::LineParser logParser, parse::LineParser adapterParser,
                   RequestEncoder encoder, DeadlineEngine::Options deadline,
-                  std::function<std::optional<int>()> exitStatus)
+                  std::function<std::optional<int>()> exitStatus, Extra&&... extra)
         : queue_(queue), generation_(generation), transport_(std::move(transport)),
           rawLog_(*transport_, queue_, generation_, std::move(logParser), std::move(exitStatus)),
-          adapter_(rawLog_, std::move(adapterParser), std::move(encoder)),
+          adapter_(rawLog_, std::move(adapterParser), std::move(encoder),
+                   std::forward<Extra>(extra)...),
           deadline_(adapter_, deadline) {}
 
     ~ProtocolStack() override { rawLog_.close(); }
@@ -66,7 +70,8 @@ EngineStack::EngineStack(EventQueue& queue, Generation generation, EngineStackOp
     : queue_(queue), generation_(generation), process_(std::move(options.process)),
       rawLog_(process_, queue_, generation_, gomocupLineParser(options.extraParser),
               [this] { return process_.exitStatus(); }),
-      gomocup_(rawLog_, gomocupLineParser(std::move(options.extraParser)), encodeGomocupRequest),
+      gomocup_(rawLog_, gomocupLineParser(std::move(options.extraParser)), encodeGomocupRequest,
+               std::move(options.frames)),
       deadline_(gomocup_, options.deadline) {}
 
 std::expected<std::unique_ptr<EngineStack>, std::string> EngineStack::open(
@@ -91,6 +96,26 @@ RequestSink& EngineStack::newSink(std::uint64_t requestId) {
 bool EngineStack::isNoAnswer(const SearchEvent& event) const {
     const auto* error = std::get_if<ErrorEvent>(&event);
     return error && error->message == kNoAnswer;
+}
+
+std::vector<std::string> setExtensionFrames(const profile::Profile& profile,
+                                            EngineStackOptions&     options) {
+    std::vector<std::string> errors;
+    // Frames are assembled by GomocupEngine only (EP-09).
+    if (options.protocol == Protocol::Gomocup) {
+        if (auto frames = gomocupExtensionFrames(profile)) {
+            options.frames = std::move(*frames);
+        } else {
+            errors.push_back(std::move(frames.error()));
+        }
+        return errors;
+    }
+    for (const profile::FrameDef& frame : profile.frames) {
+        errors.push_back(profile::LoadError{
+            frame.source, "frame '" + frame.name + "' needs the Gomocup protocol; ignored"}
+                             .message());
+    }
+    return errors;
 }
 
 EngineStackOptions engineStackOptions(const Config& config) {
@@ -124,7 +149,7 @@ std::expected<std::unique_ptr<EngineLink>, std::string> openEngineLink(
         auto stack = std::make_unique<ProtocolStack<GomocupEngine, GomocupProtocol>>(
             std::move(transport), queue, generation, gomocupLineParser(options.extraParser),
             gomocupLineParser(std::move(options.extraParser)), encodeGomocupRequest,
-            options.deadline, std::move(exitStatus));
+            options.deadline, std::move(exitStatus), std::move(options.frames));
         if (!stack->open()) return std::unexpected("could not start engine: " + program);
         return std::unique_ptr<EngineLink>(std::move(stack));
     }

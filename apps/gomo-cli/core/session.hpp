@@ -23,6 +23,7 @@
 #include "core/event_queue.hpp"
 #include "core/game.hpp"
 #include "core/protocol.hpp"
+#include "core/standard_tags.hpp"
 #include "gomo/core/coord.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_event.hpp"
@@ -165,6 +166,8 @@ class Session {
     [[nodiscard]] const std::vector<std::string>& extensionNames() const noexcept {
         return extensionNames_;
     }
+    /// The installed extension command called `name`, or nullptr (for `help <name>`).
+    [[nodiscard]] const profile::CommandDef* extension(std::string_view name) const;
 
     /// The engine's name and the first word of its version from its identification reply; empty
     /// until it answered, and again after a restart. Control characters are escaped
@@ -208,6 +211,10 @@ class Session {
     [[nodiscard]] const std::vector<CustomEvent>& customReports() const noexcept {
         return customs_;
     }
+    /// The standard-tag reports (`gomo.cell`, `gomo.status`, `gomo.progress`) of the current or
+    /// last request; cleared with analysis(). Their events are not in customReports(). Raw engine
+    /// text: escape before showing; check analysisCurrent() before drawing the cell notes.
+    [[nodiscard]] const StandardReports& standardReports() const noexcept { return standard_; }
     /// The last search's terminal event (best move, swap, pass, resign or error).
     [[nodiscard]] const std::optional<SearchEvent>& lastResult() const noexcept { return result_; }
     /// The last error: an engine ERROR reply, an ErrorEvent, a refused call or a failed start.
@@ -267,6 +274,7 @@ class Session {
     AnalysisEnd                 analysisEnd_{AnalysisEnd::None};
     // One entry per tag, replaced in place; bounded by the parse rules' names (tag = rule name).
     std::vector<CustomEvent>         customs_;
+    StandardReports                  standard_;
     std::optional<SearchEvent>       result_;
     std::optional<std::string>       error_;
     std::string                      engineName_;

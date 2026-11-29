@@ -352,7 +352,7 @@ if(TARGET gomo_cli_core)
                                 cli/gram08_rules_test.cpp
                                 cli/gram10_info_test.cpp cli/ep03_oracle_test.cpp
                                 cli/ep04_oracle_test.cpp cli/ep05_oracle_test.cpp
-                                cli/ep06_test.cpp)
+                                cli/ep06_test.cpp cli/ep10_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -367,6 +367,12 @@ if(TARGET gomo_cli_core)
   add_test(NAME ep06_batch
            COMMAND ${PROJECT_SOURCE_DIR}/tests/cli/ep06_batch.sh $<TARGET_FILE:gomo-cli>
                    $<TARGET_FILE:fake_gomocup> ${PROJECT_SOURCE_DIR})
+  # EP-10: gomo-cli on profile frames, doc text and the standard tags.
+  foreach(group frames tags help)
+    add_test(NAME ep10_${group} COMMAND gomo_cli_tests "-tc=ep10_${group}*")
+  endforeach()
+  add_test(NAME ep10_batch COMMAND ${PROJECT_SOURCE_DIR}/tests/cli/ep10_batch.sh
+                                   $<TARGET_FILE:gomo-cli> $<TARGET_FILE:fake_gomocup>)
   foreach(group coord token parser complete args)
     add_test(NAME cli02_${group} COMMAND gomo_cli_tests "-tc=cli02_${group}*")
   endforeach()

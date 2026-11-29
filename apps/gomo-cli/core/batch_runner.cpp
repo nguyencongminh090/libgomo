@@ -7,6 +7,7 @@
 
 #include "core/command_parser.hpp"
 #include "core/coord_notation.hpp"
+#include "core/extension_file.hpp"
 #include "core/view_models.hpp"
 
 namespace gomo::cli {
@@ -115,8 +116,12 @@ BatchResult runBatch(Session& session, std::string_view script, BatchOptions opt
             return BatchResult{.exitCode = 0};
         }
         if (const auto* help = std::get_if<Help>(&*action)) {
-            const std::string_view text =
-                help->topic ? commandHelp(*help->topic) : std::string_view{"gomo-cli batch help"};
+            std::string text{help->topic ? commandHelp(*help->topic)
+                                         : std::string_view{"gomo-cli batch help"}};
+            // An extension command's line carries its doc (EP-07 `doc` head).
+            if (text.empty() && help->topic) {
+                if (const auto* def = session.extension(*help->topic)) text = extensionHelp(*def);
+            }
             if (options.json) {
                 emitLine(std::format("{{\"type\":\"help\",\"text\":\"{}\"}}", escapeJson(text)));
             } else {

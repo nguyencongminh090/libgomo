@@ -45,10 +45,10 @@ struct Extensions {
 [[nodiscard]] profile::LoadChecks cliLoadChecks();
 
 /// Parses one extension file `text` named `file` and appends its valid definitions to `into`:
-/// `command` and `parse` lines through profile::load with cliLoadChecks, `rule` and `layout`
-/// lines as entries. A name already defined (also by an earlier file) is an error; any other
-/// head is `unknown definition`. Returns the errors in line order; never throws except
-/// std::bad_alloc.
+/// `command`, `parse`, `frame`, `map` and `doc` lines through profile::load with cliLoadChecks,
+/// `rule` and `layout` lines as entries. A name already defined (also by an earlier file) is an
+/// error; any other head is `unknown definition`. Returns the errors in line order; never throws
+/// except std::bad_alloc.
 std::vector<profile::LoadError> loadExtensionFile(std::string_view file, std::string_view text,
                                                   Extensions& into);
 
@@ -58,5 +58,9 @@ std::vector<profile::LoadError> loadExtensionFile(std::string_view file, std::st
 [[nodiscard]] std::expected<std::vector<Value>, std::string> commandArgs(
     const profile::CommandDef& def, std::span<const std::string> args, int boardWidth,
     int boardHeight);
+
+/// Returns the `help <name>` line of extension command `def`: its name, one `<type>` per
+/// argument (`<coords>...` for a last Coords) and, when it has a doc, ` -- ` and the doc.
+[[nodiscard]] std::string extensionHelp(const profile::CommandDef& def);
 
 }  // namespace gomo::cli

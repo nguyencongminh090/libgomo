@@ -147,4 +147,14 @@ std::expected<std::vector<Value>, std::string> commandArgs(const profile::Comman
     return values;
 }
 
+std::string extensionHelp(const profile::CommandDef& def) {
+    std::string line = def.name;
+    for (std::size_t i = 0; i < def.args.size(); ++i) {
+        line += " <" + std::string(typeName(def.args[i])) + ">";
+        if (def.args[i] == profile::ArgType::Coords && i + 1 == def.args.size()) line += "...";
+    }
+    if (!def.doc.empty()) line += " -- " + def.doc;
+    return line;
+}
+
 }  // namespace gomo::cli

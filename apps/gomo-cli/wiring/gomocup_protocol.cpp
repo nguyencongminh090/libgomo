@@ -110,6 +110,10 @@ std::expected<parse::LineParser, std::string> gomocupExtensionParser(
     return gomocupProfileParser(profile, parseAboutLine);
 }
 
+std::expected<GomocupFrames, std::string> gomocupExtensionFrames(const profile::Profile& profile) {
+    return gomocupProfileFrames(profile, parseAboutLine);
+}
+
 std::expected<Command, EngineError> GomocupProtocol::extension(const profile::CommandDef& def,
                                                                std::span<const Value>     args,
                                                                const SearchRequest& request) const {

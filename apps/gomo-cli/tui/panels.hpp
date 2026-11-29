@@ -90,8 +90,10 @@ enum class BoardTheme {
 [[nodiscard]] ftxui::Element renderFooter(const StatusView& view);
 
 /// Draws the centered in-app help overlay listing keybindings, built-in commands, and any loaded
-/// `--ext` commands. When `topic` is non-empty, highlights or filters for that command.
-[[nodiscard]] ftxui::Element renderHelpOverlay(std::span<const std::string> extensions = {},
-                                               std::string_view             topic      = {});
+/// `--ext` commands. When `topic` is non-empty, highlights or filters for that command;
+/// `extensionDetail` is its line when `topic` names an extension command (extensionHelp()).
+[[nodiscard]] ftxui::Element renderHelpOverlay(std::span<const std::string> extensions      = {},
+                                               std::string_view             topic           = {},
+                                               std::string_view             extensionDetail = {});
 
 }  // namespace gomo::cli::tui
