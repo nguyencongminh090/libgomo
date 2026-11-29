@@ -1,12 +1,16 @@
 # TODO
 
 ## Backlog
+- [ ] **EP-02.** Profile model and declarative event mapping in the library - size M - [detail](docs/todo/EP-02-profile-model.md)
+- [ ] **EP-03.** Text loader for the extension syntax in the library - size M - [detail](docs/todo/EP-03-profile-loader.md)
+- [ ] **EP-04.** Apply a profile's shapes to an adapter's parse side - size M - [detail](docs/todo/EP-04-profile-parse-side.md)
+- [ ] **EP-05.** Build commands from a profile and its completion - size M - [detail](docs/todo/EP-05-profile-command-side.md)
+- [ ] **EP-06.** gomo-cli runs on the library profile - size M - [detail](docs/todo/EP-06-cli-on-library-profile.md)
+- [ ] **EP-07.** frame and doc heads, standard-tag rendering, docs - size M - [detail](docs/todo/EP-07-frames-doc-standard-tags.md)
 
 ## Active
 
 ## Done
-- [x] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
-- [x] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
 - [x] **CLI-01.** CMake skeleton for gomo-cli with vendored FTXUI - size M - [detail](docs/todo/CLI-01-cmake-skeleton-ftxui.md)
 - [x] **CLI-02.** Pure command parser, coordinate notation and argument parser - size M - [detail](docs/todo/CLI-02-command-parser.md)
@@ -46,10 +50,13 @@
 - [x] **DEAD-02.** DeadlineEngine over GtpEngine and KataGomoEngine (fake-transport tests) - size M - [detail](docs/todo/DEAD-02-deadline-gtp-katagomo.md)
 - [x] **DEAD-03.** GomocupEngine: retire the built-in deadline, use DeadlineEngine - size M - [detail](docs/todo/DEAD-03-retire-gomocup-builtin-deadline.md)
 - [x] **DEAD-04.** Live test: a frozen Rapfi times out, then answers late and is usable again - size M - [detail](docs/todo/DEAD-04-live-frozen-rapfi.md)
+- [x] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
+- [x] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
 - [x] **DOC-01.** Developer guide, pass 1: restructure the content by documentation type - size M - [detail](docs/todo/DOC-01-developer-guide-restructure.md)
 - [x] **DOC-02.** Developer guide, pass 2: prose, structure inside sections, and fact re-check - size M - [detail](docs/todo/DOC-02-developer-guide-prose.md)
 - [x] **DOC-03.** Developer guide, pass 3: the three TikZ figures - size M - [detail](docs/todo/DOC-03-developer-guide-figures.md)
 - [x] **DOC-04.** ADR cho hình dạng `InfoEvent` và cập nhật guide - size M - [detail](docs/todo/DOC-04-candidates-adr-guide.md)
+- [x] **EP-01.** Engine profile: design doc, ADR and the boundary feature - size M - [detail](docs/todo/EP-01-profile-design-adr.md)
 - [x] **EXT-00.** Audit: Rapfi extension findings (VC2, YXANALZ, WALL, Torus, Portal, Caro, BOARD, STOP) - size M - [detail](docs/todo/EXT-00-audit-rapfi-findings.md)
 - [x] **EXT-01.** Core: isTerminal(SearchEvent) replaces four copies of the terminal test - size M - [detail](docs/todo/EXT-01-is-terminal-helper.md)
 - [x] **EXT-02.** Core: Value and CustomEvent - size M - [detail](docs/todo/EXT-02-value-and-custom-event.md)

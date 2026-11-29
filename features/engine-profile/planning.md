@@ -2,11 +2,11 @@
 id: engine-profile
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-11-29
 supersedes: []
-links: [protocol-grammar, AUD-10-gomocup-protocol-grammar, ADR-02-extensible-engine-commands, extensible-engine-commands, engine-capabilities-options, dev-test-kit, library-use-case-layer]
+links: [ADR-05-engine-profile, EP-08-engine-profile-design, protocol-grammar, AUD-10-gomocup-protocol-grammar, ADR-02-extensible-engine-commands, extensible-engine-commands, engine-capabilities-options, dev-test-kit, library-use-case-layer]
 ---
 # Engine profile: a declarative description of an engine, owned by the library
 
@@ -77,9 +77,8 @@ the Framer; new `SearchEvent` alternatives per semantic kind; folding
 `engine-capabilities-options` in; one profile per engine binary with no protocol base.
 
 ## Decision
-Proposed answers to the six questions (claude, 2026-11-29). The owner confirms them by approving
-this planning; any answer can be overridden before that. An ADR beside ADR-02 and ADR-04 follows
-approval.
+Answers to the six questions (claude, 2026-11-29), approved by the owner on 2026-11-29 as
+written. Recorded in ADR-05 (`docs/adr/ADR-05-engine-profile.md`) beside ADR-02 and ADR-04.
 
 1. **Format: one model, first loader is the gomo-cli extension syntax moved into the library.**
    The model is plain structs: `CommandDef` (today `ExtCommandDef` without the CLI-only parts,
@@ -121,7 +120,7 @@ approval.
    split into todos of size M. The profile reserves room for it (a later `option` head) and that
    planning links back here.
 
-## Todos (proposed; created after approval, each at most M, build green after each)
+## Todos (each at most M, build green after each; `planning: engine-profile`)
 1. **EP-01** Design doc `docs/design/engine-profile.md` and the ADR: the model, where each part
    lives (I/O-free part in the library, file reading in the app), the moved code. Feature: the
    doc names the dependency that must not exist afterwards (`apps/gomo-cli` defining command or

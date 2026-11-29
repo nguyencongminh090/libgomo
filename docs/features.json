@@ -2859,6 +2859,36 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "EP-01-docs",
+      "todo": "EP-01",
+      "description": "WHEN the engine-profile docs are checked THEN the planning is approved, ADR-05 is active, the design doc has its four sections, EP-02..EP-07 name planning engine-profile, and the harness check is clean",
+      "steps": [
+        "test \"$(sed -n 's/^status: //p' features/engine-profile/planning.md)\" = approved && grep -q '^status: active' docs/adr/ADR-05-engine-profile.md && grep -q '^id: EP-08-engine-profile-design' docs/design/engine-profile.md && for s in Intent Structure Interfaces Trade-offs; do grep -q \"^## $s\" docs/design/engine-profile.md || exit 1; done && test \"$(grep -l '^planning: engine-profile' docs/todo/EP-0[2-7]-*.md | wc -l)\" -eq 6 && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "test \"$(sed -n 's/^status: //p' features/engine-profile/planning.md)\" = approved && grep -q '^status: active' docs/adr/ADR-05-engine-profile.md && grep -q '^id: EP-08-engine-profile-design' docs/design/engine-profile.md && for s in Intent Structure Interfaces Trade-offs; do grep -q \"^## $s\" docs/design/engine-profile.md || exit 1; done && test \"$(grep -l '^planning: engine-profile' docs/todo/EP-0[2-7]-*.md | wc -l)\" -eq 6 && node scripts/harness/harness-check.mjs",
+      "passes": true
+    },
+    {
+      "id": "EP-01-boundary-feature",
+      "todo": "EP-01",
+      "description": "WHEN features.json is read THEN feature EP-06-boundary exists for todo EP-06 and its command is the one in the design doc (no gomo-cli syntax afterwards, gomo_profile I/O-free and protocol-neutral)",
+      "steps": [
+        "node -e \"const n=s=>s.split(String.fromCharCode(92)).join('').replace(/\\s+/g,' '); const f=require('./docs/features.json').features.find(x=>x.id==='EP-06-boundary'); const d=n(require('fs').readFileSync('docs/design/engine-profile.md','utf8')); process.exit(f && f.todo==='EP-06' && d.includes(n(f.checked_by)) ? 0 : 1)\""
+      ],
+      "checked_by": "node -e \"const n=s=>s.split(String.fromCharCode(92)).join('').replace(/\\s+/g,' '); const f=require('./docs/features.json').features.find(x=>x.id==='EP-06-boundary'); const d=n(require('fs').readFileSync('docs/design/engine-profile.md','utf8')); process.exit(f && f.todo==='EP-06' && d.includes(n(f.checked_by)) ? 0 : 1)\"",
+      "passes": true
+    },
+    {
+      "id": "EP-06-boundary",
+      "todo": "EP-06",
+      "description": "WHEN gomo-cli runs on the library profile THEN apps/gomo-cli defines no command or parse-rule syntax and no regex wiring, and include/gomo/profile and src/profile include no I/O, thread or protocol header",
+      "steps": [
+        "! grep -rnE 'parseCommandLine|parseRuleLine|ExtParseRule|ExtCommandDef|ExtField|ExtUntil|std::regex' apps/gomo-cli && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh"
+      ],
+      "checked_by": "! grep -rnE 'parseCommandLine|parseRuleLine|ExtParseRule|ExtCommandDef|ExtField|ExtUntil|std::regex' apps/gomo-cli && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh",
+      "passes": false
     }
   ]
 }
