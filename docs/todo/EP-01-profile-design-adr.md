@@ -35,6 +35,8 @@ the owner's "duyệt planning, làm EP-01"; the owner may want to glance at them
 - Decisions not in the planning: the design doc is EP-08 (own code); the quoting tokenizer moves
   with the loader; `until=error` takes the error-reply test as a callback; CLI letter cells and
   the built-in name check stay in gomo-cli.
+- 2026-11-30: the owner approved the three features added by script (`EP-01-docs`,
+  `EP-01-boundary-feature`, `EP-06-boundary`).
 
 ## Links
 `features/engine-profile/planning.md`, `docs/adr/ADR-05-engine-profile.md`,

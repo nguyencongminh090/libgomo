@@ -88,5 +88,8 @@ After EP-06: `apps/gomo-cli` defines no command or parse-rule syntax and no rege
   copy, at the cost of gomo-cli's command parser depending on `gomo::profile`.
 - **Correlation limits.** A late reply after a timeout, or a command Rapfi V3 dropped (AUD-08),
   can reach the next command's sink (ADR-05 rule 3). Documented in the profile header, not guarded.
+- **Legacy copy for the old extension tests** (owner, 2026-11-30): after EP-06 the extension
+  tests that name gomo-cli's old types build against a frozen copy in `tests/` and act as the
+  oracle for new tests on `profile::load`; they no longer exercise gomo-cli's own code.
 - **Gomocup only at first.** `setup=position` and `block=position` are Gomocup notions; GTP and
   KataGomo return Unsupported for profile commands, as gomo-cli does today.

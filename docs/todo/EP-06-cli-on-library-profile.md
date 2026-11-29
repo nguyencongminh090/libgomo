@@ -20,6 +20,12 @@ Edit the existing extension tests to make them pass; existing `.ext` files must 
 
 ## Traps
 Feature `EP-06-boundary` (written in EP-01) is the proof; run it last.
+Owner decision 2026-11-30 (option c): the `tests/cli/` files that use `ExtCommandDef`,
+`ExtParseRule`, `parseExtensionFile` or `checkGomocupParseRules` (cli23, cli24, custom_panel,
+extension_file, extension_session, gram08_rules, gram10_info, legacy_ext_rules) keep compiling
+against a frozen legacy copy of those types in `tests/`, as GRAM-08 did with
+`legacy_ext_rules`; the gate greps `apps/gomo-cli` only. New EP-06 tests load the same `.ext`
+files through `profile::load` and compare with the legacy copy, so the old tests stay the oracle.
 
 ## Done-when
 Features in `docs/features.json` with `"todo": "EP-06"`, written when the todo starts.
