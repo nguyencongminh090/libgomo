@@ -3,6 +3,9 @@
 #include <string>
 #include <vector>
 
+#include "gomo/core/command_port.hpp"
+#include "gomo/core/token.hpp"
+
 namespace gomo::encode {
 namespace {
 
@@ -29,20 +32,23 @@ EncodedRequest defaultKataGomoRequest(const SearchRequest& request) {
 
     // START resets the board, so the settings follow it.
     std::vector<std::string> lines;
-    lines.push_back("START " + std::to_string(position.width()));
+    lines.push_back("START " + lex::formatInt(position.width()));
     lines.push_back(ruleCommand(rules.board));
-    if (rules.maxMoves) lines.push_back("maxmoves " + std::to_string(*rules.maxMoves));
+    if (rules.maxMoves) lines.push_back("maxmoves " + lex::formatInt(*rules.maxMoves));
     if (limits.turnTime) {
-        lines.push_back("INFO timeout_turn " + std::to_string(limits.turnTime->count()));
+        lines.push_back(
+            formatSetter({.key = "timeout_turn", .value = std::int64_t{limits.turnTime->count()}}));
     }
     if (limits.maxNodes) {
-        lines.push_back("kata-set-param maxVisits " + std::to_string(*limits.maxNodes));
+        lines.push_back(formatSetter({.verb = "kata-set-param",
+                                      .key = "maxVisits",
+                                      .value = std::int64_t{*limits.maxNodes}}));
     }
     // BOARD alternates colours from Black and ignores any third field; an empty list is the
     // empty board.
     lines.push_back("BOARD");
     for (const Move& m : position.moves()) {
-        lines.push_back(std::to_string(m.coord.x) + "," + std::to_string(m.coord.y));
+        lines.push_back(lex::formatCoord(m.coord));
     }
     lines.push_back("DONE");
     return lines;

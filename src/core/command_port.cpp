@@ -19,6 +19,14 @@ std::vector<std::string> commandLines(const Command& command) {
     return out;
 }
 
+std::string formatSetter(const Setter& setter) {
+    return setter.verb + ' ' + setter.key + ' ' + format(setter.value);
+}
+
+Command setterCommand(const Setter& setter) {
+    return Command{.lines = {formatSetter(setter)}};
+}
+
 bool CommandPort::canExecute(const Command& command) const {
     const auto* until = std::get_if<Command::Until>(&command.completion);
     if (until && !until->done) return false;

@@ -1,5 +1,8 @@
 #include "gomo/gomocup/gomocup_encode.hpp"
 
+#include "gomo/core/command_port.hpp"
+#include "gomo/core/token.hpp"
+
 namespace gomo::encode {
 
 std::optional<int> gomocupRuleId(const Rules& r) {
@@ -26,21 +29,30 @@ std::expected<std::vector<std::string>, EngineError> defaultGomocupRequest(
 
     std::vector<std::string> lines;
     if (position.width() == position.height()) {
-        lines.push_back("START " + std::to_string(position.width()));
+        lines.push_back("START " + lex::formatInt(position.width()));
     } else {
-        lines.push_back("RECTSTART " + std::to_string(position.width()) + "," +
-                        std::to_string(position.height()));
+        lines.push_back("RECTSTART " + lex::formatInt(position.width()) + "," +
+                        lex::formatInt(position.height()));
     }
-    lines.push_back("INFO rule " + std::to_string(*rule));
-    if (rules.maxMoves) lines.push_back("INFO max_moves " + std::to_string(*rules.maxMoves));
+    lines.push_back(formatSetter({.key = "rule", .value = std::int64_t{*rule}}));
+    if (rules.maxMoves) {
+        lines.push_back(formatSetter({.key = "max_moves", .value = std::int64_t{*rules.maxMoves}}));
+    }
     if (limits.turnTime) {
-        lines.push_back("INFO timeout_turn " + std::to_string(limits.turnTime->count()));
+        lines.push_back(
+            formatSetter({.key = "timeout_turn", .value = std::int64_t{limits.turnTime->count()}}));
     }
     if (limits.matchTime) {
-        lines.push_back("INFO timeout_match " + std::to_string(limits.matchTime->count()));
+        lines.push_back(formatSetter(
+            {.key = "timeout_match", .value = std::int64_t{limits.matchTime->count()}}));
     }
-    if (limits.maxDepth) lines.push_back("INFO max_depth " + std::to_string(*limits.maxDepth));
-    if (limits.maxNodes) lines.push_back("INFO max_node " + std::to_string(*limits.maxNodes));
+    if (limits.maxDepth) {
+        lines.push_back(
+            formatSetter({.key = "max_depth", .value = std::int64_t{*limits.maxDepth}}));
+    }
+    if (limits.maxNodes) {
+        lines.push_back(formatSetter({.key = "max_node", .value = std::int64_t{*limits.maxNodes}}));
+    }
     if (position.moves().empty()) {
         lines.push_back("BEGIN");
     } else {
@@ -58,8 +70,8 @@ std::vector<std::string> boardBlock(std::string_view command, std::span<const Mo
     // Same rule as Position::sideToMove: Black moves after an even number of moves.
     const Side mine = moves.size() % 2 == 0 ? Side::Black : Side::White;
     for (const Move& m : moves) {
-        lines.push_back(std::to_string(m.coord.x) + "," + std::to_string(m.coord.y) + "," +
-                        (m.side == mine ? "1" : "2"));
+        lines.push_back(lex::formatMove(
+            lex::RelativeMove{m.coord, m.side == mine ? lex::Stone::Own : lex::Stone::Opponent}));
     }
     lines.insert(lines.end(), extra.begin(), extra.end());
     lines.emplace_back("DONE");
