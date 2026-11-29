@@ -2379,6 +2379,156 @@
       ],
       "checked_by": "node scripts/harness/harness-check.mjs",
       "passes": true
+    },
+    {
+      "id": "CLI-18-tests",
+      "todo": "CLI-18",
+      "description": "WHEN the cli18 tests run THEN analysis unsupported status is protocol-neutral, :rule validates inline via ProtocolCommands::supports(Rules), and Shell save/load works with injected file I/O callbacks",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli18_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli18_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-18-deps",
+      "todo": "CLI-18",
+      "description": "WHEN scripts/check-cli-deps.sh runs THEN no file in apps/gomo-cli/tui/ other than main.cpp includes wiring/, and core/wiring dep rules still hold",
+      "steps": [
+        "scripts/check-cli-deps.sh && scripts/check-core-deps.sh"
+      ],
+      "checked_by": "scripts/check-cli-deps.sh && scripts/check-core-deps.sh",
+      "passes": false
+    },
+    {
+      "id": "CLI-18-tsan",
+      "todo": "CLI-18",
+      "description": "WHEN the cli18 tests run under ThreadSanitizer THEN no race is reported",
+      "steps": [
+        "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli18_'"
+      ],
+      "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli18_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-19-tests",
+      "todo": "CLI-19",
+      "description": "WHEN the cli19 tests run THEN --protocol parses gomocup|gtp|katagomo, the wiring factory builds EngineLink for each protocol, and fake-transport sessions run GTP and KataGomo searches cleanly",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli19_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli19_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-19-tsan",
+      "todo": "CLI-19",
+      "description": "WHEN the cli19 tests run under ThreadSanitizer THEN no race is reported",
+      "steps": [
+        "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli19_'"
+      ],
+      "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli19_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-20-tests",
+      "todo": "CLI-20",
+      "description": "WHEN the cli20 tests run THEN Unicode board rendering draws ●/○ and hoshi on 15x15 and 19x19, --ascii selects ASCII mode, scores are color-coded, and empty visits/win/draw analysis columns are auto-hidden",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli20_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli20_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-21-tests",
+      "todo": "CLI-21",
+      "description": "WHEN the cli21 tests run THEN Console and MoveList can be toggled with focus handoff, narrow terminals fall back to a vertical layout, status bar and key hints are split, and Tab cycles Board -> MoveList -> Console -> Analysis",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli21_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli21_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-22-tests",
+      "todo": "CLI-22",
+      "description": "WHEN the cli22 tests run THEN CommandLine supports UTF-8 cursor editing (Left/Right/Home/End/Delete/Backspace/Ctrl-W/Ctrl-U), renders the cursor at its position, and Tab-completes subcommands and flags",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli22_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli22_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-23-tests",
+      "todo": "CLI-23",
+      "description": "WHEN the cli23 tests run THEN ? and :help toggle the help overlay swallowing other keys, Enter on an analysis candidate plays that move, and basic mouse clicks focus panels and select board/list/analysis cells",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli23_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli23_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-24-tests",
+      "todo": "CLI-24",
+      "description": "WHEN the cli24 tests run THEN short CLI flags (-h/-v/-e/-b/-r/-t/-p), documented usage(), --load <file>, short command aliases (p/n/q/a/u/r), and :help [command] work without breaking --arg -foo or ext collisions",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli24_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli24_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-25-tests",
+      "todo": "CLI-25",
+      "description": "WHEN the cli25 tests run THEN --batch and --script run Session headlessly in plain text and --json JSONL modes, wait for async commands, and exit non-zero on error or engine crash",
+      "steps": [
+        "ctest --preset default --no-tests=error --output-on-failure -R '^cli25_'"
+      ],
+      "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli25_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-25-tsan",
+      "todo": "CLI-25",
+      "description": "WHEN the cli25 tests run under ThreadSanitizer THEN no race is reported",
+      "steps": [
+        "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli25_'"
+      ],
+      "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli25_'",
+      "passes": false
+    },
+    {
+      "id": "CLI-26-suite",
+      "todo": "CLI-26",
+      "description": "WHEN the full default suite, tsan ^cli suite, and all check scripts run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R '^cli' --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && scripts/check-line-length.sh && scripts/check-doc-comments.sh && scripts/check-ctest-coverage.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R '^cli' --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && scripts/check-line-length.sh && scripts/check-doc-comments.sh && scripts/check-ctest-coverage.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "CLI-26-docs",
+      "todo": "CLI-26",
+      "description": "WHEN README.md and docs/design/gomo-cli.md are read THEN they document v2 flags (--protocol, --batch), TUI features, and the enforced tui/ dep boundary",
+      "steps": [
+        "grep -q -- '--protocol' README.md && grep -q -- '--batch' README.md && grep -q 'tui/' docs/design/gomo-cli.md"
+      ],
+      "checked_by": "grep -q -- '--protocol' README.md && grep -q -- '--batch' README.md && grep -q 'tui/' docs/design/gomo-cli.md",
+      "passes": false
+    },
+    {
+      "id": "CLI-26-live",
+      "todo": "CLI-26",
+      "description": "WHEN gomo-cli v2 is verified against live Rapfi V2 THEN a verification report is recorded in docs/reports/gomo-cli-v2-live-*.md",
+      "steps": [
+        "f=$(ls docs/reports/gomo-cli-v2-live-*.md | tail -1) && test -f \"$f\" && grep -q 'pbrain-rapfi' \"$f\""
+      ],
+      "checked_by": "f=$(ls docs/reports/gomo-cli-v2-live-*.md | tail -1) && test -f \"$f\" && grep -q 'pbrain-rapfi' \"$f\"",
+      "passes": false
     }
   ]
 }
