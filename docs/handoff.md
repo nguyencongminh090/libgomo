@@ -12,17 +12,14 @@ links: [EP-06-cli-on-library-profile, EP-05-profile-command-side, EP-07-frames-d
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-EP-06 code complete (2026-11-30), todo still **active**: gomo-cli loads `--ext` through
+EP-06 done (2026-11-30; owner accepted the gram10_extension retarget and the EP-06 features): gomo-cli loads `--ext` through
 `profile::load` (`core/extension_file` keeps rule/layout, name checks, `commandArgs`), Session uses
 `profile::completion`/`matchesToken`, Gomocup wiring uses `encode::profileCommand`,
 `encode::gomocupSetupLines` and `gomocupProfileParser`. Old tests run on a frozen copy in
 `tests/cli/legacy` (namespace `legacy_ext`). All six EP-06 features pass (suite 343/343).
 
 ## Next step
-- Owner answers the two open questions in the EP-06 Evidence ("Open for the owner"): the
-  `gram10_extension` retarget, and the Claude-written / rescoped EP-06 features. Then close
-  EP-06 (status done, TODO.md `[x]`, `harness-check`).
-- Then EP-07 (frame and doc heads, standard-tag rendering, docs).
+- EP-07 (frame and doc heads, standard-tag rendering, docs): last todo of planning engine-profile.
 
 ## Uncertain
 - EP-06 intended differences (rows in `tests/cli/ep06_test.cpp`): a parse rule naming a field

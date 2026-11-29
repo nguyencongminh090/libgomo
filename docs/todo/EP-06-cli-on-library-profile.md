@@ -2,7 +2,7 @@
 id: EP-06-cli-on-library-profile
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -87,7 +87,8 @@ Features in `docs/features.json` with `"todo": "EP-06"`, written when the todo s
   Checked: the Gomocup-only drop in `main.cpp` matches the pre-EP-06 code. Noted, not changed:
   the cli09/cli14 session rigs keep the frozen parser (the app parser runs live in ep06_batch and
   line by line in ep06_wiring).
-- **Open for the owner (the todo stays active until answered):**
+- **Owner decisions (2026-11-30): both accepted** (the `gram10_extension` retarget to the
+  frozen builder; the Claude-written EP-06 features and the rescoped EP-06-legacy check):
   1. `gram10_extension` retargeted to the frozen builder. The reviewer reads this as against the
      Don't (option c covers frozen types, not a swapped unit under test). Alternatives: accept
      it; or let the test declare `args=int` (an edit of its setup, same expected lines) so it
