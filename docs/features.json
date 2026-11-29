@@ -24,7 +24,7 @@
     {
       "id": "CORE-01-core-deps",
       "todo": "CORE-01",
-      "description": "WHEN the dependency check runs THEN pygomo_core includes no process, stream, thread or protocol-name header and the command exits 0",
+      "description": "WHEN the dependency check runs THEN gomo_core includes no process, stream, thread or protocol-name header and the command exits 0",
       "steps": [
         "scripts/check-core-deps.sh"
       ],
@@ -85,7 +85,7 @@
     {
       "id": "PROTO-01-deps",
       "todo": "PROTO-01",
-      "description": "WHEN the dependency check runs THEN pygomo_core is still clean and the transport port headers contain no protocol or engine name, exit 0",
+      "description": "WHEN the dependency check runs THEN gomo_core is still clean and the transport port headers contain no protocol or engine name, exit 0",
       "steps": [
         "scripts/check-core-deps.sh"
       ],
@@ -135,7 +135,7 @@
     {
       "id": "PARSE-01-deps",
       "todo": "PARSE-01",
-      "description": "WHEN the whole suite and the dependency check run THEN every test passes, pygomo_core is untouched and still clean, exit 0",
+      "description": "WHEN the whole suite and the dependency check run THEN every test passes, gomo_core is untouched and still clean, exit 0",
       "steps": [
         "ctest --preset default && scripts/check-core-deps.sh"
       ],
@@ -175,7 +175,7 @@
     {
       "id": "PORT-01-deps",
       "todo": "PORT-01",
-      "description": "WHEN the dependency check runs THEN pygomo_core is still clean (the blocking helper lives outside core) and exit 0",
+      "description": "WHEN the dependency check runs THEN gomo_core is still clean (the blocking helper lives outside core) and exit 0",
       "steps": [
         "scripts/check-core-deps.sh"
       ],
@@ -315,7 +315,7 @@
     {
       "id": "PROC-01-deps",
       "todo": "PROC-01",
-      "description": "WHEN the dependency check runs THEN pygomo_core is untouched and clean, and POSIX headers appear only in pygomo_process, exit 0",
+      "description": "WHEN the dependency check runs THEN gomo_core is untouched and clean, and POSIX headers appear only in gomo_process, exit 0",
       "steps": [
         "scripts/check-core-deps.sh"
       ],
@@ -345,7 +345,7 @@
     {
       "id": "GOMO-02-live",
       "todo": "GOMO-02",
-      "description": "WHEN PYGOMO_RAPFI points at the engine THEN search() through GomocupEngine and ProcessTransport returns a legal move on a 15x15 board with 3 moves and at least one info event; WHEN it is unset THEN the test is skipped",
+      "description": "WHEN GOMO_RAPFI points at the engine THEN search() through GomocupEngine and ProcessTransport returns a legal move on a 15x15 board with 3 moves and at least one info event; WHEN it is unset THEN the test is skipped",
       "steps": [
         "ctest --preset default -R gomo2_live --output-on-failure"
       ],
@@ -375,7 +375,7 @@
     {
       "id": "GOMO-02-deps",
       "todo": "GOMO-02",
-      "description": "WHEN the whole suite and the dependency check run without PYGOMO_RAPFI THEN everything passes and exit is 0",
+      "description": "WHEN the whole suite and the dependency check run without GOMO_RAPFI THEN everything passes and exit is 0",
       "steps": [
         "ctest --preset default && scripts/check-core-deps.sh"
       ],
@@ -495,11 +495,11 @@
     {
       "id": "GOMO-03-live",
       "todo": "GOMO-03",
-      "description": "WHEN the gomo2_* live tests run with PYGOMO_RAPFI set THEN search, stop and close still pass with the lower-case keys",
+      "description": "WHEN the gomo2_* live tests run with GOMO_RAPFI set THEN search, stop and close still pass with the lower-case keys",
       "steps": [
-        "PYGOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R gomo2_ --output-on-failure"
+        "GOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R gomo2_ --output-on-failure"
       ],
-      "checked_by": "PYGOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R gomo2_ --output-on-failure",
+      "checked_by": "GOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R gomo2_ --output-on-failure",
       "passes": true
     },
     {
@@ -1019,9 +1019,9 @@
       "todo": "DEAD-03",
       "description": "WHEN GomocupEngine runs through DeadlineEngine THEN the former gomo_deadline cases pass with Busy instead of NotReady while owed, GomocupEngine has no thread of its own, and the live Rapfi tests pass",
       "steps": [
-        "ctest --preset default -R gomo_deadline --output-on-failure && PYGOMO_RAPFI=$PYGOMO_RAPFI ctest --preset default -R gomo2_"
+        "ctest --preset default -R gomo_deadline --output-on-failure && GOMO_RAPFI=$GOMO_RAPFI ctest --preset default -R gomo2_"
       ],
-      "checked_by": "ctest --preset default -R gomo_deadline --output-on-failure && PYGOMO_RAPFI=$PYGOMO_RAPFI ctest --preset default -R gomo2_",
+      "checked_by": "ctest --preset default -R gomo_deadline --output-on-failure && GOMO_RAPFI=$GOMO_RAPFI ctest --preset default -R gomo2_",
       "passes": true
     },
     {
@@ -1037,11 +1037,11 @@
     {
       "id": "DEAD-04-live",
       "todo": "DEAD-04",
-      "description": "WHEN PYGOMO_RAPFI is set and the Rapfi child is frozen with SIGSTOP during a search with turnTime THEN the sink gets ErrorEvent, startSearch is Busy, and after SIGCONT the late move is dropped and a new search returns a legal move; WHEN it is unset THEN the test is skipped",
+      "description": "WHEN GOMO_RAPFI is set and the Rapfi child is frozen with SIGSTOP during a search with turnTime THEN the sink gets ErrorEvent, startSearch is Busy, and after SIGCONT the late move is dropped and a new search returns a legal move; WHEN it is unset THEN the test is skipped",
       "steps": [
-        "PYGOMO_RAPFI=$PYGOMO_RAPFI ctest --preset default -R gomo2_deadline --output-on-failure"
+        "GOMO_RAPFI=$GOMO_RAPFI ctest --preset default -R gomo2_deadline --output-on-failure"
       ],
-      "checked_by": "PYGOMO_RAPFI=$PYGOMO_RAPFI ctest --preset default -R gomo2_deadline --output-on-failure",
+      "checked_by": "GOMO_RAPFI=$GOMO_RAPFI ctest --preset default -R gomo2_deadline --output-on-failure",
       "passes": true
     },
     {
@@ -1049,9 +1049,9 @@
       "todo": "STYLE-01",
       "description": "WHEN scripts/check-line-length.sh and scripts/check-doc-comments.sh run on a tree with a 101-column line or a public declaration without `///` THEN each lists the offending file:line and exits non-zero; on a clean tree they exit 0",
       "steps": [
-        "scripts/check-line-length.sh include/pygomo/core src/core tests/core && scripts/check-doc-comments.sh include/pygomo/core  # plus a manual negative case"
+        "scripts/check-line-length.sh include/gomo/core src/core tests/core && scripts/check-doc-comments.sh include/gomo/core  # plus a manual negative case"
       ],
-      "checked_by": "scripts/check-line-length.sh include/pygomo/core src/core tests/core && scripts/check-doc-comments.sh include/pygomo/core  # plus a manual negative case",
+      "checked_by": "scripts/check-line-length.sh include/gomo/core src/core tests/core && scripts/check-doc-comments.sh include/gomo/core  # plus a manual negative case",
       "passes": true
     },
     {
@@ -1059,9 +1059,9 @@
       "todo": "STYLE-01",
       "description": "WHEN check-line-length.sh runs on the STYLE-01 directories THEN no line is over 100 columns",
       "steps": [
-        "scripts/check-line-length.sh include/pygomo/core src/core tests/core"
+        "scripts/check-line-length.sh include/gomo/core src/core tests/core"
       ],
-      "checked_by": "scripts/check-line-length.sh include/pygomo/core src/core tests/core",
+      "checked_by": "scripts/check-line-length.sh include/gomo/core src/core tests/core",
       "passes": true
     },
     {
@@ -1069,9 +1069,9 @@
       "todo": "STYLE-01",
       "description": "WHEN check-doc-comments.sh runs on the STYLE-01 headers THEN every public declaration has a /// doc comment (summary first, then errors, ownership, thread-safety, blocking where relevant)",
       "steps": [
-        "scripts/check-doc-comments.sh include/pygomo/core"
+        "scripts/check-doc-comments.sh include/gomo/core"
       ],
-      "checked_by": "scripts/check-doc-comments.sh include/pygomo/core",
+      "checked_by": "scripts/check-doc-comments.sh include/gomo/core",
       "passes": true
     },
     {
@@ -1099,9 +1099,9 @@
       "todo": "STYLE-02",
       "description": "WHEN check-line-length.sh runs on the STYLE-02 directories THEN no line is over 100 columns",
       "steps": [
-        "scripts/check-line-length.sh include/pygomo/parse include/pygomo/transport include/pygomo/process src/parse src/transport src/process tests/parse tests/transport tests/process"
+        "scripts/check-line-length.sh include/gomo/parse include/gomo/transport include/gomo/process src/parse src/transport src/process tests/parse tests/transport tests/process"
       ],
-      "checked_by": "scripts/check-line-length.sh include/pygomo/parse include/pygomo/transport include/pygomo/process src/parse src/transport src/process tests/parse tests/transport tests/process",
+      "checked_by": "scripts/check-line-length.sh include/gomo/parse include/gomo/transport include/gomo/process src/parse src/transport src/process tests/parse tests/transport tests/process",
       "passes": true
     },
     {
@@ -1109,9 +1109,9 @@
       "todo": "STYLE-02",
       "description": "WHEN check-doc-comments.sh runs on the STYLE-02 headers THEN every public declaration has a /// doc comment (summary first, then errors, ownership, thread-safety, blocking where relevant)",
       "steps": [
-        "scripts/check-doc-comments.sh include/pygomo/parse include/pygomo/transport include/pygomo/process"
+        "scripts/check-doc-comments.sh include/gomo/parse include/gomo/transport include/gomo/process"
       ],
-      "checked_by": "scripts/check-doc-comments.sh include/pygomo/parse include/pygomo/transport include/pygomo/process",
+      "checked_by": "scripts/check-doc-comments.sh include/gomo/parse include/gomo/transport include/gomo/process",
       "passes": true
     },
     {
@@ -1139,9 +1139,9 @@
       "todo": "STYLE-03",
       "description": "WHEN check-line-length.sh runs on the STYLE-03 directories THEN no line is over 100 columns",
       "steps": [
-        "scripts/check-line-length.sh include/pygomo/engine include/pygomo/gomocup include/pygomo/gtp include/pygomo/katagomo src/engine src/gomocup src/gtp src/katagomo tests/engine tests/gomocup tests/gtp tests/katagomo"
+        "scripts/check-line-length.sh include/gomo/engine include/gomo/gomocup include/gomo/gtp include/gomo/katagomo src/engine src/gomocup src/gtp src/katagomo tests/engine tests/gomocup tests/gtp tests/katagomo"
       ],
-      "checked_by": "scripts/check-line-length.sh include/pygomo/engine include/pygomo/gomocup include/pygomo/gtp include/pygomo/katagomo src/engine src/gomocup src/gtp src/katagomo tests/engine tests/gomocup tests/gtp tests/katagomo",
+      "checked_by": "scripts/check-line-length.sh include/gomo/engine include/gomo/gomocup include/gomo/gtp include/gomo/katagomo src/engine src/gomocup src/gtp src/katagomo tests/engine tests/gomocup tests/gtp tests/katagomo",
       "passes": true
     },
     {
@@ -1149,9 +1149,9 @@
       "todo": "STYLE-03",
       "description": "WHEN check-doc-comments.sh runs on the STYLE-03 headers THEN every public declaration has a /// doc comment (summary first, then errors, ownership, thread-safety, blocking where relevant)",
       "steps": [
-        "scripts/check-doc-comments.sh include/pygomo/engine include/pygomo/gomocup include/pygomo/gtp include/pygomo/katagomo"
+        "scripts/check-doc-comments.sh include/gomo/engine include/gomo/gomocup include/gomo/gtp include/gomo/katagomo"
       ],
-      "checked_by": "scripts/check-doc-comments.sh include/pygomo/engine include/pygomo/gomocup include/pygomo/gtp include/pygomo/katagomo",
+      "checked_by": "scripts/check-doc-comments.sh include/gomo/engine include/gomo/gomocup include/gomo/gtp include/gomo/katagomo",
       "passes": true
     },
     {
@@ -1412,9 +1412,9 @@
       "todo": "CORE-03",
       "description": "WHEN the Draw.io source and the Mermaid diagrams are read THEN they show the parse -> core link of CMakeLists.txt, and the Mermaid dependency graph matches every target_link_libraries line (no missing or extra edge)",
       "steps": [
-        "grep -q \"links pygomo::core\" docs/design/architecture.drawio && grep -q \"parse --> core\" docs/design/architecture.md"
+        "grep -q \"links gomo::core\" docs/design/architecture.drawio && grep -q \"parse --> core\" docs/design/architecture.md"
       ],
-      "checked_by": "grep -q \"links pygomo::core\" docs/design/architecture.drawio && grep -q \"parse --> core\" docs/design/architecture.md",
+      "checked_by": "grep -q \"links gomo::core\" docs/design/architecture.drawio && grep -q \"parse --> core\" docs/design/architecture.md",
       "passes": true
     },
     {
@@ -1522,9 +1522,9 @@
       "todo": "GOMO-07",
       "description": "WHEN a real Rapfi searches with MultiPV above 1 THEN at least one InfoEvent carries a Candidate with rank 2",
       "steps": [
-        "PYGOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R \"^gomo7_live\" --output-on-failure"
+        "GOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R \"^gomo7_live\" --output-on-failure"
       ],
-      "checked_by": "PYGOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R \"^gomo7_live\" --output-on-failure  # must run, not be Skipped",
+      "checked_by": "GOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi ctest --preset default -R \"^gomo7_live\" --output-on-failure  # must run, not be Skipped",
       "passes": true
     },
     {
@@ -1680,7 +1680,7 @@
     {
       "id": "EXT-02-core-deps",
       "todo": "EXT-02",
-      "description": "WHEN the dependency check runs THEN pygomo_core still includes no I/O, thread, process or protocol header",
+      "description": "WHEN the dependency check runs THEN gomo_core still includes no I/O, thread, process or protocol header",
       "steps": [
         "scripts/check-core-deps.sh"
       ],
@@ -1893,9 +1893,9 @@
       "todo": "TSAN-01",
       "description": "WHEN the presets are read THEN only free-nonheap-object and maybe-uninitialized are demoted from errors, only in the tsan preset, and warnings as errors stay on",
       "steps": [
-        "Read CMakePresets.json: the tsan CMAKE_CXX_FLAGS carry exactly these two -Wno-error= flags, the default preset has none and keeps PYGOMO_WARNINGS_AS_ERRORS=ON"
+        "Read CMakePresets.json: the tsan CMAKE_CXX_FLAGS carry exactly these two -Wno-error= flags, the default preset has none and keeps GOMO_WARNINGS_AS_ERRORS=ON"
       ],
-      "checked_by": "node -e 'const p=require(\"./CMakePresets.json\").configurePresets;const t=p.find(x=>x.name===\"tsan\"),d=p.find(x=>x.name===\"default\");const w=(t.cacheVariables.CMAKE_CXX_FLAGS.match(/-Wno-\\S+/g)||[]).sort().join(\" \");process.exit(w===\"-Wno-error=free-nonheap-object -Wno-error=maybe-uninitialized\"&&d.cacheVariables.PYGOMO_WARNINGS_AS_ERRORS===\"ON\"&&!(\"PYGOMO_WARNINGS_AS_ERRORS\" in t.cacheVariables)&&!d.cacheVariables.CMAKE_CXX_FLAGS?0:1)'",
+      "checked_by": "node -e 'const p=require(\"./CMakePresets.json\").configurePresets;const t=p.find(x=>x.name===\"tsan\"),d=p.find(x=>x.name===\"default\");const w=(t.cacheVariables.CMAKE_CXX_FLAGS.match(/-Wno-\\S+/g)||[]).sort().join(\" \");process.exit(w===\"-Wno-error=free-nonheap-object -Wno-error=maybe-uninitialized\"&&d.cacheVariables.GOMO_WARNINGS_AS_ERRORS===\"ON\"&&!(\"GOMO_WARNINGS_AS_ERRORS\" in t.cacheVariables)&&!d.cacheVariables.CMAKE_CXX_FLAGS?0:1)'",
       "passes": true
     },
     {
@@ -1932,11 +1932,11 @@
     {
       "id": "LIVE-01-live",
       "todo": "LIVE-01",
-      "description": "WHEN the ext10 live tests run with PYGOMO_RAPFI_V2 and PYGOMO_RAPFI_V3 set THEN force-Search, force-Until and YXANALZ pass on V2 and force-Search and force-Until pass on V3; without the binaries they skip",
+      "description": "WHEN the ext10 live tests run with GOMO_RAPFI_V2 and GOMO_RAPFI_V3 set THEN force-Search, force-Until and YXANALZ pass on V2 and force-Search and force-Until pass on V3; without the binaries they skip",
       "steps": [
-        "PYGOMO_RAPFI_V2=<path> PYGOMO_RAPFI_V3=<path> ctest --preset default -R ext10_live --no-tests=error --output-on-failure"
+        "GOMO_RAPFI_V2=<path> GOMO_RAPFI_V3=<path> ctest --preset default -R ext10_live --no-tests=error --output-on-failure"
       ],
-      "checked_by": "PYGOMO_RAPFI_V2=<path> PYGOMO_RAPFI_V3=<path> ctest --preset default -R ext10_live --no-tests=error --output-on-failure",
+      "checked_by": "GOMO_RAPFI_V2=<path> GOMO_RAPFI_V3=<path> ctest --preset default -R ext10_live --no-tests=error --output-on-failure",
       "passes": true
     },
     {
@@ -2278,6 +2278,106 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli14_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli14_'",
+      "passes": true
+    },
+    {
+      "id": "CORE-08-suite",
+      "todo": "CORE-08",
+      "description": "WHEN the default preset is configured, built and tested THEN the build has no warnings and every CTest entry passes with the gomo headers and namespace",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "CORE-08-deps",
+      "todo": "CORE-08",
+      "description": "WHEN the dependency check runs on the relocated tree THEN gomo_core is protocol- and I/O-free, the transport is protocol-blind, exit 0",
+      "steps": [
+        "scripts/check-core-deps.sh"
+      ],
+      "checked_by": "scripts/check-core-deps.sh",
+      "passes": true
+    },
+    {
+      "id": "CORE-08-style",
+      "todo": "CORE-08",
+      "description": "WHEN the line-length, doc-comment and format checks run THEN they pass against include/gomo",
+      "steps": [
+        "ctest --preset default -R \"^style_\" --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R \"^style_\" --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "CORE-08-no-old-tree",
+      "todo": "CORE-08",
+      "description": "WHEN the source tree is searched THEN include/pygomo is gone and no C++ source names pygomo",
+      "steps": [
+        "test ! -e include/pygomo && ! git grep -n -i pygomo -- include src tests apps ':!tests/fixtures'"
+      ],
+      "checked_by": "test ! -e include/pygomo && ! git grep -n -i pygomo -- include src tests apps ':!tests/fixtures'",
+      "passes": true
+    },
+    {
+      "id": "CORE-09-no-old-names",
+      "todo": "CORE-09",
+      "description": "WHEN the CMake files and presets are searched THEN no PyGomo project, pygomo target or PYGOMO option remains",
+      "steps": [
+        "! git grep -n -i pygomo -- CMakeLists.txt CMakePresets.json '*CMakeLists.txt' '*.cmake'"
+      ],
+      "checked_by": "! git grep -n -i pygomo -- CMakeLists.txt CMakePresets.json '*CMakeLists.txt' '*.cmake'",
+      "passes": true
+    },
+    {
+      "id": "CORE-09-tsan",
+      "todo": "CORE-09",
+      "description": "WHEN the tsan preset is configured, built and tested THEN every CTest entry passes under the renamed targets",
+      "steps": [
+        "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan --output-on-failure"
+      ],
+      "checked_by": "cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "CORE-09-live",
+      "todo": "CORE-09",
+      "description": "WHEN GOMO_RAPFI, GOMO_RAPFI_V2 and GOMO_RAPFI_V3 point at Rapfi V2 and V3 THEN the live entries run (not Skipped) and pass",
+      "steps": [
+        "GOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi GOMO_RAPFI_V2=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi GOMO_RAPFI_V3=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi ctest --preset default -R \"gomo2_|^gomo7_live|^ext09_live|^ext10_live\" --output-on-failure  # none Skipped"
+      ],
+      "checked_by": "GOMO_RAPFI=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi GOMO_RAPFI_V2=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi GOMO_RAPFI_V3=/run/media/ngmint/Data/Programming/Programming/C++/Project/Lab/Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi ctest --preset default -R \"gomo2_|^gomo7_live|^ext09_live|^ext10_live\" --output-on-failure  # none Skipped",
+      "passes": true
+    },
+    {
+      "id": "CORE-10-readme",
+      "todo": "CORE-10",
+      "description": "WHEN the README is read THEN it shows the gomo:: integration and the PyGomo-to-libgomo substitution table",
+      "steps": [
+        "grep -q 'gomo::gomocup' README.md && grep -q '## Migrating from PyGomo' README.md && grep -q 'GOMO_RAPFI_V3' README.md"
+      ],
+      "checked_by": "grep -q 'gomo::gomocup' README.md && grep -q '## Migrating from PyGomo' README.md && grep -q 'GOMO_RAPFI_V3' README.md",
+      "passes": true
+    },
+    {
+      "id": "CORE-10-guide",
+      "todo": "CORE-10",
+      "description": "WHEN the developer guide is rebuilt THEN it has no undefined references or overfull boxes",
+      "steps": [
+        "latexmk -pdf -interaction=nonstopmode -outdir=/tmp/gomo-guide docs/guide/developer-guide.tex && ! grep -E \"undefined|Overfull\" /tmp/gomo-guide/developer-guide.log"
+      ],
+      "checked_by": "latexmk -pdf -interaction=nonstopmode -outdir=/tmp/gomo-guide docs/guide/developer-guide.tex && ! grep -E \"undefined|Overfull\" /tmp/gomo-guide/developer-guide.log",
+      "passes": true
+    },
+    {
+      "id": "CORE-10-harness",
+      "todo": "CORE-10",
+      "description": "WHEN the harness check runs THEN it reports zero errors",
+      "steps": [
+        "node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "node scripts/harness/harness-check.mjs",
       "passes": true
     }
   ]

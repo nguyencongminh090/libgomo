@@ -23,10 +23,13 @@ tsan `^cli` green. Live report `docs/reports/gomo-cli-live-2026-11-28.md`.
 ## Next step
 Owner approved the CLI-13/14/16 decisions (2026-11-28; recorded in `docs/design/gomo-cli.md`
 "Decisions after the planning"). New work becomes a todo (next code CLI-18). Optionally a
-`reviewer` second opinion on CLI-13..17. Separately: close CORE-08/09/10 once their acceptance
-edits are approved.
+`reviewer` second opinion on CLI-13..17. CORE-08/09/10 (libgomo rename) closed 2026-11-29
+with owner approval; no active todo.
 
 ## Uncertain
+- Live V3 checks use `Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi`; the dev
+  `build-release` binary fails `ext09_live` (no answer on 15x10), and the failed REQUIRE then
+  aborts with "pure virtual method called" (test teardown order; not filed yet).
 - CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`. Owner decision 2026-11-28:
   gomo-cli never sends it; the sample `rapfi.ext` (CLI-09) offers it as a user command (it puts
   V3 into GUI mode, where unknown commands get no reply). The Analysis panel is reached with
@@ -93,7 +96,4 @@ edits are approved.
 - DeadlineEngine: an engine that never answers after a timeout stays Busy; the caller must close it (docs/audit/AUD-03). The Gomocup timeout path ran against a real Rapfi (frozen with SIGSTOP, DEAD-04); GTP and KataGomo only against fake transports.
 
 ## Blockers
-CORE-08 needs owner approval for its acceptance entries and the seven style-check header path
-updates in `docs/features.json`. CORE-09 needs owner approval for its acceptance entries and
-the warning and Rapfi name updates in that file. CORE-10 needs approval for its acceptance
-entries and the `CORE-03-edges` label update. The diagram check passed with the new label.
+None.

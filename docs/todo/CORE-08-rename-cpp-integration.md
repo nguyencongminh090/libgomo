@@ -2,7 +2,7 @@
 id: CORE-08-rename-cpp-integration
 type: todo
 size: M
-status: active
+status: done
 owner: codex
 created: 2026-11-23
 supersedes: []
@@ -43,6 +43,9 @@ updates with owner authorization.
 - Updated four Markdown link targets to point to the relocated headers.
 - The acceptance entries and the seven path-only changes in `docs/features.json` await owner
   approval.
+- 2026-11-29: owner approved closing; the acceptance entries were added and the seven STYLE path
+  updates applied. Default build and 224/224 CTest, deps check, `^style_` and the old-tree
+  search passed.
 
 ## Links
 

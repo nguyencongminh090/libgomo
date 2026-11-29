@@ -3,9 +3,6 @@
 ## Backlog
 
 ## Active
-- [~] **CORE-08.** Rename the C++ namespace and public headers to gomo - size M - [detail](docs/todo/CORE-08-rename-cpp-integration.md)
-- [~] **CORE-09.** Rename the CMake project, targets, and test settings - size M - [detail](docs/todo/CORE-09-rename-cmake-test-identifiers.md)
-- [~] **CORE-10.** Document the libgomo consumer migration - size M - [detail](docs/todo/CORE-10-document-libgomo-migration.md)
 
 ## Done
 - [x] **CLI-01.** CMake skeleton for gomo-cli with vendored FTXUI - size M - [detail](docs/todo/CLI-01-cmake-skeleton-ftxui.md)
@@ -30,6 +27,9 @@
 - [x] **CORE-04.** DeadlineEngine: startSearch thất bại không được xóa sink của lượt mới hơn - size M - [detail](docs/todo/CORE-04-failed-start-clears-newer-search.md)
 - [x] **CORE-06.** Core: kiểu `Candidate` và `InfoEvent::candidates` - size M - [detail](docs/todo/CORE-06-info-event-candidates.md)
 - [x] **CORE-07.** Plan the PyGomo rename to libgomo - size M - [detail](docs/todo/CORE-07-plan-libgomo-rename.md)
+- [x] **CORE-08.** Rename the C++ namespace and public headers to gomo - size M - [detail](docs/todo/CORE-08-rename-cpp-integration.md)
+- [x] **CORE-09.** Rename the CMake project, targets, and test settings - size M - [detail](docs/todo/CORE-09-rename-cmake-test-identifiers.md)
+- [x] **CORE-10.** Document the libgomo consumer migration - size M - [detail](docs/todo/CORE-10-document-libgomo-migration.md)
 - [x] **DEAD-01.** DeadlineEngine: decorator that gives any EnginePort a search deadline - size M - [detail](docs/todo/DEAD-01-deadline-engine-decorator.md)
 - [x] **DEAD-02.** DeadlineEngine over GtpEngine and KataGomoEngine (fake-transport tests) - size M - [detail](docs/todo/DEAD-02-deadline-gtp-katagomo.md)
 - [x] **DEAD-03.** GomocupEngine: retire the built-in deadline, use DeadlineEngine - size M - [detail](docs/todo/DEAD-03-retire-gomocup-builtin-deadline.md)

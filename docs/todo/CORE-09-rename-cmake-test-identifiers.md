@@ -2,7 +2,7 @@
 id: CORE-09-rename-cmake-test-identifiers
 type: todo
 size: M
-status: active
+status: done
 owner: codex
 created: 2026-11-23
 supersedes: []
@@ -53,6 +53,10 @@ listed in the plan with owner authorization.
   same settings and assertions.
 - Approval for the CORE-09 acceptance entries and the renamed checks in `docs/features.json`
   is pending.
+- 2026-11-29: owner approved closing; acceptance entries added, the warning and Rapfi
+  settings in old features renamed to `GOMO_*`. tsan 224/224; the nine live entries ran (none
+  Skipped) and passed with Rapfi V2 and the V3 `gomoku-portal-ui-distribute` build. The
+  V3 `build-release` binary fails `ext09_live` (no answer on 15x10); not used.
 
 ## Links
 

@@ -2,7 +2,7 @@
 id: CORE-10-document-libgomo-migration
 type: todo
 size: M
-status: active
+status: done
 owner: codex
 created: 2026-11-23
 supersedes: []
@@ -45,6 +45,8 @@ policy. Update the `CORE-03-edges` diagram check with owner authorization.
 - The saved `CORE-03-edges` command exits 1 on its legacy label. The same command with
   `gomo::core` exits 0. Updating the saved command and adding the CORE-10 acceptance entries
   await owner approval under the acceptance rules.
+- 2026-11-29: owner approved closing; `CORE-03-edges` now checks `links gomo::core` and
+  passes. README, guide (no undefined/Overfull) and harness (0 errors) checks passed.
 
 ## Links
 
