@@ -55,8 +55,8 @@ struct ShapeMatch {
 /// line, so a tier-1 line can never fall through to a lower tier.
 using ShapeMapper = std::function<SearchEvent(const ShapeMatch&)>;
 
-/// A matcher written as code (for example a gomo-cli regex rule, GRAM-08). It receives the raw
-/// line; empty means no match, so the next shape is tried.
+/// A matcher written as code (for example an application's regex rule, GRAM-08). It receives
+/// the raw line; empty means no match, so the next shape is tried.
 using LineMatcher = std::function<std::optional<SearchEvent>(std::string_view)>;
 
 /// A line shape as plain data. A pattern shape (head and/or slots, with `toEvent`) or a custom
