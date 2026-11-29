@@ -19,6 +19,7 @@ Testing/
 # Local agent and tool state
 CLAUDE.local.md
 .claude/settings.local.json
+.claude/briefs/
 .codegraph/
 .codex/
 .agents/
