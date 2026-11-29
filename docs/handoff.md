@@ -12,6 +12,9 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+The root README now includes an Unreleased changelog and a contributor invitation with guidance
+for reporting engine behavior and submitting pull requests.
+
 The root README quickstart accepts the path to any Gomocup-compatible engine executable. The
 example built as a standalone CMake consumer and returned a legal move. Its usage and missing-engine
 diagnostics passed, and all README links resolved. The default build, smoke test and harness check

@@ -137,8 +137,27 @@ of `default` in all three commands.
 Live integration tests are optional. Each test skips when the environment variable for its engine
 executable is unset. See the [live test configuration](tests/CMakeLists.txt#L111) for the settings.
 
-For contributor checks and project conventions, see the [project commands](CLAUDE.md) and the
-[documentation map](docs/README.md).
+## Changelog
+
+### Unreleased
+
+- Renamed the C++ namespace, public header paths and CMake target namespace from `pygomo` to `gomo`.
+  See the [migration notes](docs/audit/AUD-09-libgomo-migration.md).
+- Added Gomocup, GTP and KataGomo protocol selection and headless batch mode with JSON Lines output
+  in `gomo-cli` v2. See the [CLI guide](apps/gomo-cli/README.md).
+- Improved the `gomo-cli` terminal interface with a responsive layout, command completion and
+  in-app help.
+
+## Contributing
+
+We welcome documentation fixes, code contributions and reports from people using libgomo with
+Gomoku engines. Sample engine output and test fixtures help broaden protocol coverage.
+
+- Open an issue with the engine name and version, steps to reproduce and any relevant engine output.
+- Open a pull request with a short description of the change and how you verified it. See the
+  [build and test instructions](#build-and-test), [project commands](CLAUDE.md) and
+  [developer guide](docs/guide/developer-guide.pdf). The [documentation map](docs/README.md)
+  explains where project records live.
 
 ## Project status
 
