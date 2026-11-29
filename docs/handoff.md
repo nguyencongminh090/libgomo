@@ -4,7 +4,7 @@ type: handoff
 size: S
 status: active
 owner: claude
-created: 2026-11-28
+created: 2026-11-29
 supersedes: []
 links: [gomo-cli, ADR-03-cli-tui-library]
 ---
@@ -12,41 +12,24 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-The root README lists recent changes, states that the first release is pending and invites
-contributors to report engine behavior and submit pull requests.
-
-The root README quickstart accepts the path to any Gomocup-compatible engine executable. The
-example built as a standalone CMake consumer and returned a legal move. Its usage and missing-engine
-diagnostics passed, and all README links resolved. The default build, smoke test and harness check
-passed. The default suite recorded 245 passes and seven live-test skips.
-
-`gomo-cli` v2 (`features/gomo-cli-v2/planning.md`, todos `CLI-18`..`CLI-26`) is complete; no open
-CLI todo remains.
-- `CLI-18`: protocol-neutral analysis unsupported status, `ProtocolCommands::supports(Rules)` inline
-  validation on `:rule`, enforced `tui/` dep boundary in `scripts/check-cli-deps.sh`, injected
-  `tui::FileIo` hooks in `tui::Shell`.
-- `CLI-19`: `--protocol gomocup|gtp|katagomo`, `GtpProtocol` / `KataGomoProtocol`, `openEngineLink()`
-  / `engineFactory()`, fake-transport GTP & KataGomo session tests.
-- `CLI-20`: Unicode board default (`●`/`○`/hoshi on 15x15 & 19x19) with `--ascii` fallback, stone &
-  score colors, auto-hiding empty `visits`/`win`/`draw` analysis columns.
-- `CLI-21`: narrow-terminal vertical fallback, collapsible MoveList (`m`) & Console (`c`) with focus
-  handoff, color-coded status bar + dedicated footer, `Analysis` in `Tab` cycle.
-- `CLI-22`: UTF-8 `CommandLine` cursor editing (`Left`/`Right`/`Home`/`End`/`Delete`/`Ctrl-W`/
-  `Ctrl-U`), cursor rendering at position, multi-word Tab completion for subcommands and flags.
-- `CLI-23`: `?` / `:help` overlay (swallowing other keys while open), `Enter` to play selected
-  analysis candidate, basic FTXUI mouse clicks via `reflect()`.
-- `CLI-24`: short CLI flags (`-h`, `-v`, `-e`, `-b`, `-r`, `-t`, `-p`), documented `usage()` with
-  defaults, `--load <file>`, short command aliases (`p`, `n`, `q`, `a`, `u`, `r`) and `commandHelp()`.
-- `CLI-25`: headless batch mode (`--batch` / `--script <file>`, plain text + `--json` JSONL) running
-  `Session` without FTXUI.
-- `CLI-26`: updated `docs/design/gomo-cli.md` and `README.md`, verified 252/252 default tests,
-  133/133 `tsan` `^cli` tests, all check scripts, and live Rapfi V2 (`docs/reports/gomo-cli-v2-live-2026-11-29.md`).
+No todo is active. This session prepared the next run instead of coding:
+- Backlog reviewed: BUILD-01, DIST-01, DIST-02, GRAM-01..09 (all size M). The `protocol-grammar`
+  planning is approved, so GRAM-01..09 can start; dependency order GRAM-01 -> 02 -> (03, 04) -> 05
+  -> (06, 07) -> (08, 09). BUILD-01 and DIST-01/02 are independent.
+- `prompts/orchestrator.md`: a Sonnet orchestrator that runs todos in waves (designer brief by
+  Opus medium / Sonnet high -> write-only executors codex medium|high, agy neon-medium, Claude
+  subagents -> one build + verify script per wave -> one reviewer pass after all todos).
+  Briefs go to `.claude/briefs/` (git-ignored).
+- Rollback point: tag `backup/pre-orchestrator` (commit `b5cbdc8`), pushed to origin.
 
 ## Next step
-All `gomo-cli` v2 todos (`CLI-18`..`CLI-26`) are done and committed. Next work starts as a new todo
-(`CLI-27+` or next feature).
+Open a new Sonnet session, paste `prompts/orchestrator.md`, set `{{TODOS}}` (e.g. `GRAM-01..GRAM-09`).
+Before including BUILD-01, DIST-01 or DIST-02, the owner adds their features to `docs/features.json`
+(the orchestrator's gate drops todos without features).
 
 ## Uncertain
+- Orchestrator prompt is untested: first run should be watched (worktree paths for codex/agy, the
+  `harness-track.mjs` step for marking passes, merge conflicts in `tests/CMakeLists.txt`).
 - Live V3 checks use `Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi`; the dev
   `build-release` binary fails `ext09_live` (no answer on 15x10), and the failed REQUIRE then
   aborts with "pure virtual method called" (test teardown order; not filed yet).
