@@ -4,6 +4,7 @@
 - [ ] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
 - [ ] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
 - [ ] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
+- [ ] **GRAM-10.** gomo-cli INFO setting lines through formatSetter - size M - [detail](docs/todo/GRAM-10-cli-info-lines-format-setter.md)
 
 ## Active
 

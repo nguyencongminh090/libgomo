@@ -2653,7 +2653,7 @@
     {
       "id": "GRAM-07-tests",
       "todo": "GRAM-07",
-      "description": "WHEN the gram07_ tests run THEN GTP and KataGomo adapters behave as before on every existing scenario, now through shapes and the envelope frame",
+      "description": "WHEN the gram07_ tests run THEN the GTP adapter behaves as before on every existing scenario, now through shapes and the envelope frame, and KataGomo keeps its line-based behaviour (owner decision 2026-11-29)",
       "steps": [
         "ctest --preset default -R '^gram07_' --no-tests=error --output-on-failure"
       ],

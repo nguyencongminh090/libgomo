@@ -21,18 +21,13 @@ Rapfi V2 tests 7/7, gomo-cli `--batch` with `examples/rapfi.ext` against Rapfi V
 Rollback point is still tag `backup/pre-orchestrator`.
 
 ## Next step
-- Owner: reword feature `GRAM-07-tests`; it still says KataGomo goes through the envelope frame,
-  but the owner decided (2026-11-29) to keep KataGomo line-based.
-- Record follow-up todos: gomo-cli `gomocupSetupLines` / `GomocupProtocol::extension` onto
-  `formatSetter`; `gram08_terminal` tests a state the load path never reaches; Gomocup parse is
-  3.2x slower (Debug, partly `guessTokens` on every fallback line) if a budget is ever set.
-- Fold the run's fixes into `prompts/orchestrator.md`: add `ctest --preset tsan` to the per-wave
-  verify (it caught what Debug missed); the orchestrator commits each executor
-  worktree before merging; it creates Claude implementers' worktrees itself (not
-  `isolation: worktree`); prompts go through a file; clang-format after each merge; the TODO.md
-  active marker is `[~]`; `harness-track.mjs` only shows a todo, so `passes` is set in
-  `docs/features.json` after running `checked_by`.
-- Then BUILD-01, DIST-01, DIST-02 (owner adds their features first), or `engine-profile`.
+- Done after the run (owner said "theo ý bạn"): feature `GRAM-07-tests` description reworded
+  (KataGomo stays line-based; `checked_by` unchanged); follow-up todo GRAM-10 (gomo-cli INFO
+  lines through `formatSetter`, needs features before it starts) and note
+  `docs/notes/2026-11-29-gram-run-leftovers.md`; `prompts/orchestrator.md` now has the run's
+  fixes (tsan in the per-wave verify, worktree/commit/format steps, designer constraints).
+- Next: GRAM-10 once it has features, BUILD-01, DIST-01, DIST-02 (owner adds features first), or
+  `engine-profile`.
 
 ## Uncertain
 - GRAM run: owner-approved deviations are in each GRAM todo's Evidence (extra lex units, strict
