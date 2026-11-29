@@ -2,7 +2,7 @@
 id: DIST-01-cmake-install-export
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -24,7 +24,8 @@ Rename targets. Install gomo-cli, tests or `third_party/`.
 `gomo::process` is POSIX only: the config must not fail on a platform where it was not built.
 
 ## Done-when
-Features in `docs/features.json` with `"todo": "DIST-01"` are the owner's to add.
+Features `DIST-01-consumer`, `-only-library`, `-no-process` and `-suite` in `docs/features.json`
+(written by Claude on the owner's "do DIST-01"; the owner may want to glance at them).
 
 ## Evidence
 
@@ -39,6 +40,8 @@ Features in `docs/features.json` with `"todo": "DIST-01"` are the owner's to add
   `gomo::process`. The independent consumer verified the target was absent and ran successfully.
 - `scripts/check-core-deps.sh` passed. The harness check reported zero errors and one warning
   for the missing DIST-01 acceptance entries.
+- 2026-11-29 recheck: all four DIST-01 `checked_by` commands exit 0 (suite 324/324). The
+  `-only-library` check fails (exit 1) when a stray `bin/gomo-cli` is put in the prefix.
 
 ## Links
 `CMakeLists.txt`

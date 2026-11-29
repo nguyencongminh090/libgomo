@@ -12,15 +12,14 @@ links: [DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-No todo is active. TSAN-01 recheck: tsan still needs both -Wno-error flags (recorded).
-BUILD-01 done this session: Release -O3 with -Werror now builds on g++ 15
-(11 objects, all GCC false positives, reshaped per site with BUILD-01 comments; std-only repro in
-the todo Evidence). New `release` preset; the default ctest runs `build_release` (label
-`release_build`). Its four features were written by Claude on the owner's "do BUILD-01" and
-should get a glance. Earlier (same day): GRAM-10, GRAM-01..09.
+No todo is active. DIST-01 done: install/export with `find_package(libgomo)`; its four features
+(`DIST-01-consumer`, `-only-library`, `-no-process`, `-suite`) were written by Claude on the
+owner's "do DIST-01" and should get a glance. `-no-process` builds a `CMAKE_SYSTEM_NAME=Generic`
+tree under `build/dist01-check/`. Earlier (same day): BUILD-01 (its features also need a glance),
+TSAN-01 recheck, GRAM-10, GRAM-01..09.
 
 ## Next step
-- DIST-01, DIST-02 (owner adds features first), or `engine-profile`.
+- DIST-02 (owner adds features first), or `engine-profile`.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 

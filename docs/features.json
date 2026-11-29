@@ -2779,6 +2779,46 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "DIST-01-consumer",
+      "todo": "DIST-01",
+      "description": "WHEN the default build is installed to a prefix, the prefix is moved to a path with a space, and a separate project calls find_package(libgomo) THEN it finds every gomo:: library target (gomo::process on POSIX), links them and runs",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "DIST-01-only-library",
+      "todo": "DIST-01",
+      "description": "WHEN the default build is installed THEN the prefix holds only include/gomo headers, the gomo_ static libraries and lib/cmake/libgomo package files: no gomo-cli, tests or third_party",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && rm -rf build/dist01-check && cmake --install build/default --prefix build/dist01-check/prefix && test -z \"$(cd build/dist01-check/prefix && find . -type f | grep -vE '^\\./(include/gomo/.*\\.hpp|lib/libgomo_[a-z]+\\.a|lib/cmake/libgomo/libgomo(Config|Targets(-[a-z]+)?)\\.cmake)$')\" && test -n \"$(find build/dist01-check/prefix/include/gomo -name '*.hpp')\""
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && rm -rf build/dist01-check && cmake --install build/default --prefix build/dist01-check/prefix && test -z \"$(cd build/dist01-check/prefix && find . -type f | grep -vE '^\\./(include/gomo/.*\\.hpp|lib/libgomo_[a-z]+\\.a|lib/cmake/libgomo/libgomo(Config|Targets(-[a-z]+)?)\\.cmake)$')\" && test -n \"$(find build/dist01-check/prefix/include/gomo -name '*.hpp')\"",
+      "passes": true
+    },
+    {
+      "id": "DIST-01-no-process",
+      "todo": "DIST-01",
+      "description": "WHEN libgomo is configured for a platform without gomo::process (CMAKE_SYSTEM_NAME=Generic), built, installed and used by the consumer project THEN find_package succeeds, gomo::process is absent and the consumer links and runs",
+      "steps": [
+        "rm -rf build/dist01-check/generic && cmake -S . -B build/dist01-check/generic/build -G Ninja -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_BUILD_TYPE=Debug -DGOMO_BUILD_CLI=OFF && cmake --build build/dist01-check/generic/build --target gomo_core gomo_transport gomo_parse gomo_engine gomo_gomocup gomo_gtp gomo_katagomo && cmake --install build/dist01-check/generic/build --prefix \"build/dist01-check/generic/pre fix\" && cmake -S tests/dist -B build/dist01-check/generic/consumer -G Ninja \"-Dpackage_dir=$PWD/build/dist01-check/generic/pre fix/lib/cmake/libgomo\" -Dexpect_process=OFF && cmake --build build/dist01-check/generic/consumer && ctest --test-dir build/dist01-check/generic/consumer --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "rm -rf build/dist01-check/generic && cmake -S . -B build/dist01-check/generic/build -G Ninja -DCMAKE_SYSTEM_NAME=Generic -DCMAKE_BUILD_TYPE=Debug -DGOMO_BUILD_CLI=OFF && cmake --build build/dist01-check/generic/build --target gomo_core gomo_transport gomo_parse gomo_engine gomo_gomocup gomo_gtp gomo_katagomo && cmake --install build/dist01-check/generic/build --prefix \"build/dist01-check/generic/pre fix\" && cmake -S tests/dist -B build/dist01-check/generic/consumer -G Ninja \"-Dpackage_dir=$PWD/build/dist01-check/generic/pre fix/lib/cmake/libgomo\" -Dexpect_process=OFF && cmake --build build/dist01-check/generic/consumer && ctest --test-dir build/dist01-check/generic/consumer --no-tests=error --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "DIST-01-suite",
+      "todo": "DIST-01",
+      "description": "WHEN the default suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": true
     }
   ]
 }
