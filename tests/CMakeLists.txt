@@ -220,7 +220,7 @@ if(TARGET gomo_cli_core)
                                 cli/text_escape_test.cpp cli/restart_status_test.cpp
                                 cli/custom_panel_test.cpp cli/cli18_test.cpp cli/cli19_test.cpp
                                 cli/cli20_test.cpp cli/cli21_test.cpp cli/cli22_test.cpp
-                                cli/cli23_test.cpp)
+                                cli/cli23_test.cpp cli/cli24_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -306,6 +306,10 @@ if(TARGET gomo_cli_core)
   # CLI-23: in-app help overlay, analysis Enter-to-play, and basic FTXUI mouse clicks.
   foreach(group help_overlay analysis_enter mouse)
     add_test(NAME cli23_${group} COMMAND gomo_cli_tests "-tc=cli23_${group}*")
+  endforeach()
+  # CLI-24: short CLI flags, documented usage(), --load, and short command aliases.
+  foreach(group short_flags usage aliases)
+    add_test(NAME cli24_${group} COMMAND gomo_cli_tests "-tc=cli24_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

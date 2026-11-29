@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **CLI-24.** Short CLI flags, documented help, startup load, and command aliases - size M - [detail](docs/todo/CLI-24-cli-flags-help-load-aliases.md)
 - [ ] **CLI-25.** Headless batch mode (--batch / --script, plain text + --json) - size M - [detail](docs/todo/CLI-25-headless-batch-mode.md)
 - [ ] **CLI-26.** Update docs and run tsan + live verification for gomo-cli v2 - size M - [detail](docs/todo/CLI-26-v2-docs-tsan-verification.md)
 - [ ] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
@@ -32,6 +31,7 @@
 - [x] **CLI-21.** Responsive layout, panel toggles, status/footer split, and Tab cycle - size M - [detail](docs/todo/CLI-21-responsive-layout-panel-toggles-tab.md)
 - [x] **CLI-22.** CommandLine cursor editing and multi-word Tab completion - size M - [detail](docs/todo/CLI-22-cmdline-editing-completion.md)
 - [x] **CLI-23.** Help overlay, analysis Enter-to-play, and basic mouse support - size M - [detail](docs/todo/CLI-23-help-overlay-analysis-enter-mouse.md)
+- [x] **CLI-24.** Short CLI flags, documented help, startup load, and command aliases - size M - [detail](docs/todo/CLI-24-cli-flags-help-load-aliases.md)
 - [x] **CORE-01.** CMake skeleton and protocol-neutral core types - size M - [detail](docs/todo/CORE-01-cmake-skeleton-core-types.md)
 - [x] **CORE-02.** Tuần tự hóa callback của DeadlineEngine khi hết hạn - size M - [detail](docs/todo/CORE-02-serialize-deadline-callbacks.md)
 - [x] **CORE-03.** Bổ sung phụ thuộc và vòng đời phiên vào sơ đồ kiến trúc - size M - [detail](docs/todo/CORE-03-document-architecture-lifecycle.md)

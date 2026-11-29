@@ -233,6 +233,14 @@ using Action = std::variant<Play, PlayBest, Undo, Redo, NewGame, Go, Analyze, St
 /// Returns the first words of every built-in command, sorted.
 [[nodiscard]] std::span<const std::string_view> commandNames() noexcept;
 
+/// True when `name` is a built-in command name or short command alias (`p`, `n`, `q`, `a`, `u`,
+/// `r`). Used by the extension loader to prevent name collisions.
+[[nodiscard]] bool isReservedCommandName(std::string_view name) noexcept;
+
+/// Returns a concise one-line usage description for built-in command (or alias) `name`, or empty
+/// when `name` is not a built-in command.
+[[nodiscard]] std::string_view commandHelp(std::string_view name) noexcept;
+
 /// Returns the command names starting with `prefix`, sorted: the built-in ones plus `extra`
 /// (extension-file commands). Duplicates appear once; an empty prefix matches every name.
 [[nodiscard]] std::vector<std::string> completeCommandName(std::string_view             prefix,

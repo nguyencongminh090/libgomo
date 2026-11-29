@@ -68,6 +68,17 @@ std::expected<Protocol, ArgsError> parseProtocol(std::string_view text) {
     return fail("--protocol: expected gomocup, gtp, or katagomo, got '" + std::string(text) + "'");
 }
 
+std::optional<std::string_view> expandShortFlag(std::string_view word) noexcept {
+    if (word == "-h") return "--help";
+    if (word == "-v") return "--version";
+    if (word == "-e") return "--engine";
+    if (word == "-b") return "--board";
+    if (word == "-r") return "--rule";
+    if (word == "-t") return "--time";
+    if (word == "-p") return "--protocol";
+    return std::nullopt;
+}
+
 }  // namespace
 
 std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> args) {
@@ -76,11 +87,20 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
     bool                          cwdGiven = false;
     for (std::size_t i = 0; i < args.size(); ++i) {
         const std::string_view word = args[i];
-        if (!word.starts_with("--")) return fail("unexpected argument '" + std::string(word) + "'");
-        const auto             eq   = word.find('=');
-        const std::string_view flag = word.substr(0, eq);
-        const std::string      name(flag);
-        const auto             value = [&]() -> std::expected<std::string_view, ArgsError> {
+        std::string_view       flag;
+        std::size_t            eq = std::string_view::npos;
+        if (word.starts_with("--")) {
+            eq   = word.find('=');
+            flag = word.substr(0, eq);
+        } else if (word.starts_with('-') && word.size() == 2) {
+            const auto expanded = expandShortFlag(word);
+            if (!expanded) return fail("unknown flag '" + std::string(word) + "'");
+            flag = *expanded;
+        } else {
+            return fail("unexpected argument '" + std::string(word) + "'");
+        }
+        const std::string name(flag);
+        const auto        value = [&]() -> std::expected<std::string_view, ArgsError> {
             if (eq != std::string_view::npos) return word.substr(eq + 1);
             if (i + 1 == args.size()) return fail(name + ": missing value");
             return args[++i];
@@ -100,7 +120,7 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
             continue;
         }
         if (flag != "--engine" && flag != "--protocol" && flag != "--cwd" && flag != "--board" &&
-            flag != "--rule" && flag != "--time" && flag != "--grace") {
+            flag != "--rule" && flag != "--time" && flag != "--grace" && flag != "--load") {
             return fail("unknown flag '" + name + "'");
         }
         if (std::ranges::contains(seen, flag)) return fail(name + ": given twice");
@@ -110,6 +130,9 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
         if (flag == "--engine") {
             if (v->empty()) return fail("--engine: empty path");
             config.program = *v;
+        } else if (flag == "--load") {
+            if (v->empty()) return fail("--load: empty path");
+            config.loadFile = std::string(*v);
         } else if (flag == "--protocol") {
             const auto proto = parseProtocol(*v);
             if (!proto) return std::unexpected(proto.error());
@@ -148,11 +171,24 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
 }
 
 std::string_view usage() noexcept {
-    return "usage: gomo-cli --engine <path> [--protocol gomocup|gtp|katagomo] [--arg <word>]...\n"
-           "                [--cwd <dir>] [--stderr] [--ascii] [--board WxH]\n"
-           "                [--rule \"<freestyle|standard|renju> [opening ...] [maxmoves N]\"]\n"
-           "                [--time <ms>] [--grace <ms>] [--ext <file>]...\n"
-           "       gomo-cli --help | --version\n";
+    return "usage: gomo-cli -e|--engine <path> [options]\n"
+           "       gomo-cli -h|--help | -v|--version\n"
+           "\n"
+           "options:\n"
+           "  -e, --engine <path>     engine executable (required)\n"
+           "  -p, --protocol <name>   gomocup | gtp | katagomo (default: gomocup)\n"
+           "      --arg <word>        extra argument passed to the engine (repeatable)\n"
+           "      --cwd <dir>         engine working directory (default: engine directory)\n"
+           "      --stderr            merge engine stderr into console log\n"
+           "  -b, --board <WxH>       board size (default: 15x15)\n"
+           "  -r, --rule <spec>       freestyle|standard|renju [opening ...] [maxmoves N]\n"
+           "  -t, --time <ms>         turn time in ms, 0 = no limit (default: 5000ms)\n"
+           "      --grace <ms>        deadline grace period in ms\n"
+           "      --ext <file>        load extension file (repeatable)\n"
+           "      --load <file>       replay a saved game script at startup\n"
+           "      --ascii             render board with ASCII glyphs instead of Unicode\n"
+           "  -h, --help              show this help and exit\n"
+           "  -v, --version           show version and exit\n";
 }
 
 }  // namespace gomo::cli

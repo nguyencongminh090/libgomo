@@ -40,8 +40,9 @@ struct Config {
     /// `--grace` in ms for DeadlineEngine::Options; empty keeps the library default.
     std::optional<std::chrono::milliseconds> grace{};
     std::vector<std::string>                 extFiles{};  ///< `--ext`, repeatable, in order.
-    bool showHelp{false};     ///< `--help`: print usage(); `--engine` is then not required.
-    bool showVersion{false};  ///< `--version`: print the version; `--engine` is not required.
+    std::optional<std::string> loadFile{};  ///< `--load`: replay game script at start.
+    bool showHelp{false};     ///< `--help` / `-h`: print usage(); `--engine` is then not required.
+    bool showVersion{false};  ///< `--version` / `-v`: print version; `--engine` is not required.
 };
 
 /// Why the startup flags were rejected.

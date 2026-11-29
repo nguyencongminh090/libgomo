@@ -106,7 +106,7 @@ TEST_CASE("cli02_args: malformed flags are rejected with a message naming the fl
         {{"--engine", "x", "--engine", "y"}, "--engine: given twice"},
         {{"--engine", "x", "--time", "1", "--time", "2"}, "--time: given twice"},
         {{"--foo"}, "unknown flag '--foo'"},
-        {{"-e", "x"}, "unexpected argument '-e'"},
+        {{"-z", "x"}, "unknown flag '-z'"},
         {{"pbrain"}, "unexpected argument 'pbrain'"},
         {{"--engine", "x", "--arg"}, "--arg: missing value"},
         {{"--engine", "x", "--board", "15"}, "--board: expected WxH"},

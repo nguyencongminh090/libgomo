@@ -77,6 +77,19 @@ int main(int argc, char** argv) {
         return 2;
     }
     game->setLimits(gomo::Limits{.turnTime = config->turnTime});
+    if (config->loadFile) {
+        std::ifstream in(*config->loadFile, std::ios::binary);
+        if (!in) {
+            std::cerr << "gomo-cli: --load: cannot read " << *config->loadFile << '\n';
+            return 2;
+        }
+        const std::string script{std::istreambuf_iterator<char>{in}, {}};
+        if (auto loaded = game->load(script); !loaded) {
+            std::cerr << "gomo-cli: --load: line " << loaded.error().line << ": "
+                      << loaded.error().text << '\n';
+            return 2;
+        }
+    }
 
     std::vector<std::string> extErrors;
     Extensions extensions = loadExtensions(config->extFiles, config->protocol, extErrors);

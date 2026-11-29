@@ -350,7 +350,12 @@ Element renderHelpOverlay(std::span<const std::string> extensions, std::string_v
     }
     if (!topic.empty()) {
         rows.push_back(separator());
-        rows.push_back(text("Topic: " + std::string(topic)) | color(Color::Yellow) | bold);
+        const std::string_view detail = commandHelp(topic);
+        if (!detail.empty()) {
+            rows.push_back(text("Topic: " + std::string(detail)) | color(Color::Yellow) | bold);
+        } else {
+            rows.push_back(text("Topic: " + std::string(topic)) | color(Color::Yellow) | bold);
+        }
     }
     rows.push_back(separator());
     rows.push_back(text("Press Esc, ?, or q to close") | dim | center);

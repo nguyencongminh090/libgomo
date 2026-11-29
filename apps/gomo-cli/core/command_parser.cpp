@@ -273,6 +273,16 @@ Result parseExtCall(const Token& head, Args args) {
     return call;
 }
 
+std::string_view resolveAlias(std::string_view word) noexcept {
+    if (word == "p") return "play";
+    if (word == "n") return "new";
+    if (word == "q") return "quit";
+    if (word == "a") return "analyze";
+    if (word == "u") return "undo";
+    if (word == "r") return "redo";
+    return word;
+}
+
 Result parseTokens(Args tokens, int end, std::span<const std::string> extensions) {
     const Token& head = tokens[0];
     const Args   args = tokens.subspan(1);
@@ -281,7 +291,12 @@ Result parseTokens(Args tokens, int end, std::span<const std::string> extensions
         return action;
     };
     if (head.quoted) return fail(head.column, "unknown command '" + head.text + "'");
-    const std::string& name = head.text;
+    // Extension commands take precedence over short aliases (so an `--ext` command named `a` or
+    // `p` still works), while canonical built-in names always win over extensions.
+    const std::string_view rawName   = head.text;
+    const bool             isBuiltin = std::ranges::contains(kNames, rawName);
+    if (!isBuiltin && std::ranges::contains(extensions, head.text)) return parseExtCall(head, args);
+    const std::string_view name = isBuiltin ? rawName : resolveAlias(rawName);
     if (name == "play") return parsePlay(args, end);
     if (name == "undo") return bare(Undo{});
     if (name == "redo") return bare(Redo{});
@@ -313,8 +328,8 @@ Result parseTokens(Args tokens, int end, std::span<const std::string> extensions
     }
     if (name == "ext") return parseExt(args, end);
     // After every built-in name: the extension loader refuses a clash, this keeps it harmless.
-    if (std::ranges::contains(extensions, name)) return parseExtCall(head, args);
-    return fail(head.column, "unknown command '" + name + "'");
+    if (std::ranges::contains(extensions, head.text)) return parseExtCall(head, args);
+    return fail(head.column, "unknown command '" + head.text + "'");
 }
 
 }  // namespace
@@ -359,6 +374,34 @@ Value inferValue(const Token& token) {
 }
 
 std::span<const std::string_view> commandNames() noexcept { return kNames; }
+
+bool isReservedCommandName(std::string_view name) noexcept {
+    return std::ranges::contains(kNames, resolveAlias(name));
+}
+
+std::string_view commandHelp(std::string_view name) noexcept {
+    const std::string_view canonical = resolveAlias(name);
+    if (canonical == "play") return "play <coord|best> (alias: p) -- play a stone or the best move";
+    if (canonical == "undo") return "undo (alias: u) -- take back the last move";
+    if (canonical == "redo") return "redo (alias: r) -- replay the last undone move";
+    if (canonical == "new") return "new [W H] (alias: n) -- start a new game on WxH board";
+    if (canonical == "go") return "go [time=ms] [depth=n] [nodes=n] [match=ms] -- start search";
+    if (canonical == "analyze")
+        return "analyze <coord>... (alias: a) -- analyze specific candidate cells";
+    if (canonical == "stop") return "stop -- stop the running search or command";
+    if (canonical == "rule")
+        return "rule <freestyle|standard|renju> [opening free|swap1|swap2] [maxmoves N]";
+    if (canonical == "layout") return "layout block <c> | portal <a> <b> | torus on|off | clear";
+    if (canonical == "cmd") return "cmd <line> [--force] [--until <tok>] -- send engine command";
+    if (canonical == "raw") return "raw <line> -- send a verbatim line to the engine";
+    if (canonical == "engine") return "engine restart -- restart the engine process";
+    if (canonical == "save") return "save <file> -- save the current game script";
+    if (canonical == "load") return "load <file> -- load a saved game script";
+    if (canonical == "ext") return "ext rule|layout <key> <value> | clear -- set extension key";
+    if (canonical == "help") return "help [command] -- show keybindings and command reference";
+    if (canonical == "quit") return "quit (alias: q) -- exit gomo-cli";
+    return {};
+}
 
 std::vector<std::string> completeCommandName(std::string_view             prefix,
                                              std::span<const std::string> extra) {
