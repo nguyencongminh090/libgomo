@@ -1,6 +1,7 @@
 #include "gomo/gomocup/gomocup_profile.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <memory>
 #include <regex>
@@ -104,7 +105,11 @@ bool fits(profile::ArgType type, const Value& value, const Position& position) {
     using profile::ArgType;
     switch (type) {
     case ArgType::Int: return std::holds_alternative<std::int64_t>(value);
-    case ArgType::Double: return std::holds_alternative<double>(value);
+    case ArgType::Double: {
+        // NaN or an infinity would go on the wire as text no engine reads as a number.
+        const auto* d = std::get_if<double>(&value);
+        return d && std::isfinite(*d);
+    }
     case ArgType::Bool: return std::holds_alternative<bool>(value);
     case ArgType::Coord: {
         const auto* c = std::get_if<Coord>(&value);

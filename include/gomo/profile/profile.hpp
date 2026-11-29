@@ -37,7 +37,8 @@ struct Source {
 
 /// When a profile command is finished; a set of alternatives, any one of which ends it.
 struct Until {
-    bool                     terminal{};    ///< A terminal event (isTerminal).
+    /// A terminal event (isTerminal). profile::completion ends on one whether or not this is set.
+    bool                     terminal{};
     bool                     error{};       ///< An engine error reply; the caller classifies it.
     std::vector<std::string> customTags{};  ///< A CustomEvent with one of these tags.
     /// A reply line starting with one of these texts, or a CustomEvent with it as its tag

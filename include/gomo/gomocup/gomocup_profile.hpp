@@ -51,8 +51,8 @@ namespace gomo::encode {
 /// without its head and DONE); then `def.terminator` if set. All of it is in `lines`.
 /// The completion is None: when `def.until` is set the caller sets
 /// profile::completion(*def.until, ...) before CommandPort::execute.
-/// `args` match `def.args` one to one: Int int64, Double double, Bool bool, Coord a Coord and
-/// Coords a non-empty std::vector<Coord>, every cell on the board; String a std::string with no
+/// `args` match `def.args` one to one: Int int64, Double a finite double, Bool bool, Coord a Coord
+/// and Coords a non-empty std::vector<Coord>, every cell on the board; String a std::string with no
 /// control character (it could start a new line).
 /// Errors: Unsupported, nothing built, when `def` fails profile::checkCommandDef, the arguments
 /// do not match, or the setup lines are Unsupported.

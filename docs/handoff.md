@@ -6,29 +6,32 @@ status: active
 owner: claude
 created: 2026-11-30
 supersedes: []
-links: [EP-04-profile-parse-side, EP-03-profile-loader, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
+links: [EP-05-profile-command-side, EP-04-profile-parse-side, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-EP-04 done (2026-11-30): `profile::userShapes` (Tier::User shapes from a Profile) and, in
-`gomo_gomocup` (now links gomo::profile), `gomocupTerminalSamples`, `dropGomocupTerminalShapes`
-and `gomocupProfileParser(profile, protect)`. Oracle test `ep04_oracle` compares them with
-gomo-cli's `extensionLineParser` / `checkGomocupParseRules`.
+EP-05 done (2026-11-30): `profile::completion` / `profile::matchesToken`
+(`include/gomo/profile/completion.hpp`), `encode::gomocupSetupLines` / `gomocupWallLines`
+(layout-aware setup, moved from gomo-cli) and `encode::profileCommand` in `gomo_gomocup`. Oracle
+test `ep05_oracle` compares them with gomo-cli's `GomocupProtocol::extension` and
+`gomocupSetupLines`.
 
 ## Next step
-- EP-05 (command side: `encode::profileCommand`, `profile::completion`).
-- EP-06 must also: build gomo-cli's extraParser with `gomocupProfileParser(profile,
-  parseAboutLine)` (unwrap its expected), replace `checkGomocupParseRules` with
-  `dropGomocupTerminalShapes`, and move `ep04_oracle` onto the legacy copy like `ep03_oracle`.
-- EP-06 (from EP-03): pass gomo-cli's built-in names and `about` through `LoadChecks`; handle
-  `rule`/`layout` and "unknown definition ..." from `LoadResult::unknown`; drop gomo-cli's
-  `fieldValue(ExtType)`.
-- Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
-  `lex::formatInt`); same bytes, left out of GRAM-10 scope.
+- EP-06 (gomo-cli on the library profile). Its Traps list what EP-03, EP-04 and EP-05 left for it:
+  `gomocupProfileParser` / `dropGomocupTerminalShapes`, `LoadChecks` built-in names and
+  `about`, and from EP-05 `encode::profileCommand`, `encode::gomocupSetupLines`,
+  `profile::completion` / `matchesToken` in `Session` (keep `RequestSink::until`'s
+  cancel/nudge wrapper); move `ep03`/`ep04`/`ep05_oracle` onto frozen legacy copies.
+- Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (goes away when gomo-cli
+  uses `encode::gomocupSetupLines`).
 
 ## Uncertain
+- EP-05 decisions for owner review (in its Evidence): setup lines moved into gomo_gomocup,
+  `profileCommand` returns completion None and refuses (Unsupported) bad args, a String with a
+  control character and a non-finite Double; `matchesToken` public. The five EP-05 features
+  were written by Claude at todo start (as EP-03/EP-04).
 - EP-04 decisions for owner review (in its Evidence): `userShapes` returns expected,
   `dropGomocupTerminalShapes(Profile&)` instead of a const `profileWarnings`, the `protect`
   hook, unmatched optional groups (empty text for Custom, left out for Info/Message). The five

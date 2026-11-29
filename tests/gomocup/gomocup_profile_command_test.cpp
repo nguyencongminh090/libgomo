@@ -3,6 +3,7 @@
 #include <doctest.h>
 
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -149,6 +150,12 @@ TEST_CASE("ep05_gomocup a bad definition or bad arguments are Unsupported") {
     CHECK(refused(one, {}));
     CHECK(refused(one, {std::int64_t{1}, std::int64_t{2}}));
     CHECK(refused(one, {1.0}));
+
+    CommandDef dbl = def("A");
+    dbl.args       = {ArgType::Double};
+    CHECK(refused(dbl, {std::numeric_limits<double>::quiet_NaN()}));
+    CHECK(refused(dbl, {std::numeric_limits<double>::infinity()}));
+    CHECK(refused(dbl, {std::int64_t{1}}));
     CHECK(refused(one, {std::string{"1"}}));
 
     CommandDef str = def("A");

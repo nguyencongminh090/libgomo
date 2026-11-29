@@ -3048,7 +3048,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_completion' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_completion' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-05-gomocup",
@@ -3058,7 +3058,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_gomocup' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_gomocup' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-05-oracle",
@@ -3068,7 +3068,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_oracle' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_oracle' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-05-deps",
@@ -3078,7 +3078,7 @@
         "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn 'profileCommand' include/gomo/gtp include/gomo/katagomo src/gtp src/katagomo && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure"
       ],
       "checked_by": "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn 'profileCommand' include/gomo/gtp include/gomo/katagomo src/gtp src/katagomo && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-05-suite",
@@ -3088,7 +3088,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     }
   ]
 }

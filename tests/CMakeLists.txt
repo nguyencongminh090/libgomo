@@ -57,7 +57,7 @@ endforeach()
 # EP-02: engine profile model and event mapping (include/gomo/profile/profile.hpp).
 # EP-03: text loader and tokenizer (include/gomo/profile/loader.hpp, tokenizer.hpp).
 # EP-04: profile shapes as Tier::User line shapes (include/gomo/profile/shapes.hpp).
-# EP-05: profile command completion (include/gomo/profile/completion.hpp).
+# EP-05: profile command completion (include/gomo/profile/completion.hpp), ep05_completion.
 add_executable(gomo_profile_tests main.cpp profile/profile_test.cpp profile/loader_test.cpp
                                   profile/shapes_test.cpp profile/completion_test.cpp)
 target_link_libraries(gomo_profile_tests PRIVATE gomo::profile Threads::Threads)
