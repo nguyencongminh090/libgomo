@@ -1,6 +1,8 @@
-#include "core/tokenizer.hpp"
+#include "gomo/profile/tokenizer.hpp"
 
-namespace gomo::cli {
+#include <utility>
+
+namespace gomo::profile {
 
 namespace {
 
@@ -8,7 +10,7 @@ bool isSpace(char c) noexcept { return c == ' ' || c == '\t'; }
 
 }  // namespace
 
-std::expected<std::vector<Token>, ParseError> tokenize(std::string_view line) {
+std::expected<std::vector<Token>, ColumnError> tokenize(std::string_view line) {
     std::vector<Token> tokens;
     std::size_t        i = 0;
     while (true) {
@@ -31,7 +33,7 @@ std::expected<std::vector<Token>, ParseError> tokenize(std::string_view line) {
             }
             if (i == line.size()) {
                 return std::unexpected(
-                    ParseError{static_cast<int>(open) + 1, "unterminated quote"});
+                    ColumnError{static_cast<int>(open) + 1, "unterminated quote"});
             }
             ++i;  // closing quote
         }
@@ -40,4 +42,4 @@ std::expected<std::vector<Token>, ParseError> tokenize(std::string_view line) {
     return tokens;
 }
 
-}  // namespace gomo::cli
+}  // namespace gomo::profile

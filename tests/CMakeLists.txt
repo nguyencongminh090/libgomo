@@ -55,12 +55,16 @@ foreach(group lines write close limit misc)
 endforeach()
 
 # EP-02: engine profile model and event mapping (include/gomo/profile/profile.hpp).
-add_executable(gomo_profile_tests main.cpp profile/profile_test.cpp)
+# EP-03: text loader and tokenizer (include/gomo/profile/loader.hpp, tokenizer.hpp).
+add_executable(gomo_profile_tests main.cpp profile/profile_test.cpp profile/loader_test.cpp)
 target_link_libraries(gomo_profile_tests PRIVATE gomo::profile)
 target_include_directories(gomo_profile_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_profile_tests)
 foreach(group model map tags)
   add_test(NAME ep02_${group} COMMAND gomo_profile_tests "-tc=ep02_${group}*")
+endforeach()
+foreach(group load errors)
+  add_test(NAME ep03_${group} COMMAND gomo_profile_tests "-tc=ep03_${group}*")
 endforeach()
 
 add_executable(gomo_smoke smoke/smoke.cpp)
@@ -325,12 +329,13 @@ if(TARGET gomo_cli_core)
                                 cli/cli20_test.cpp cli/cli21_test.cpp cli/cli22_test.cpp
                                 cli/cli23_test.cpp cli/cli24_test.cpp cli/cli25_test.cpp
                                 cli/legacy_ext_rules.cpp cli/gram08_rules_test.cpp
-                                cli/gram10_info_test.cpp)
+                                cli/gram10_info_test.cpp cli/ep03_oracle_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
   gomo_enable_warnings(gomo_cli_tests)
   add_test(NAME cli01_wake COMMAND gomo_cli_tests "-tc=cli01_wake*")
+  add_test(NAME ep03_oracle COMMAND gomo_cli_tests "-tc=ep03_oracle*")
   foreach(group coord token parser complete args)
     add_test(NAME cli02_${group} COMMAND gomo_cli_tests "-tc=cli02_${group}*")
   endforeach()

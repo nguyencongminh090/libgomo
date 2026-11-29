@@ -1,0 +1,76 @@
+// Text loader for engine profiles (profile layer, ADR-05 rule 1, design EP-08): the extension
+// file syntax read from a string into a Profile. No file I/O: the application reads files.
+//
+// One definition per line, words split by tokenize(); `#` starting a word outside quotes starts a
+// comment:
+//   command <name> name=<head> [args=<type>,...] [setup=position] [block=position]
+//           [terminator=<line>] [until=none|<end>|<end>...] [force=yes|no]
+//       <end>: terminal, error, custom:<tag>, token:<text>; <type>: int, double, bool, coord,
+//       coords (last only), string.
+//   parse <name> regex=<ECMAScript> [fields=<name>:<type>,...]   (one field per capture group;
+//       types int, double, bool, coord, string). The match becomes CustomEvent{name, fields}.
+// Any other head (`rule`, `layout`, ...) is returned to the caller as an UnknownLine.
+#pragma once
+
+#include <functional>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "gomo/core/value.hpp"
+#include "gomo/profile/profile.hpp"
+#include "gomo/profile/tokenizer.hpp"
+
+namespace gomo::profile {
+
+/// A rejected line; the rest of the text still loads.
+struct LoadError {
+    Source      source{};  ///< Its file and line.
+    std::string text{};    ///< What is wrong, one line.
+
+    /// Returns `file:line: text`.
+    [[nodiscard]] std::string message() const;
+    /// Compares source and text.
+    bool operator==(const LoadError&) const = default;
+};
+
+/// A line whose head the loader does not know (`rule`, `layout`, or anything else), left to the
+/// caller. `words[0]` is the head; a quoted head is never a known one.
+struct UnknownLine {
+    Source             source{};  ///< Its file and line.
+    std::vector<Token> words{};   ///< The line's words after comment removal; never empty.
+
+    /// Compares source and words.
+    bool operator==(const UnknownLine&) const = default;
+};
+
+/// What one load() call found besides the definitions it added.
+struct LoadResult {
+    std::vector<LoadError>   errors{};   ///< In line order.
+    std::vector<UnknownLine> unknown{};  ///< In line order.
+};
+
+/// Product rules the loader cannot know, such as a product's own command words. Each hook gets a
+/// name that passed the name syntax, before the duplicate check, and returns the error text to
+/// reject the line, or nothing to accept it. An empty hook accepts every name.
+struct LoadChecks {
+    /// Checks a `command` name.
+    std::function<std::optional<std::string>(std::string_view name)> commandName{};
+    /// Checks a `parse` rule name (the CustomEvent tag).
+    std::function<std::optional<std::string>(std::string_view name)> shapeName{};
+};
+
+/// Parses `text`, named `file` in messages, and appends its valid `command` and `parse`
+/// definitions to `into`. A bad line is skipped and reported; so is a command or parse name that
+/// `into` already holds (also from an earlier call) or that `checks` rejects. Lines with any
+/// other head are returned unread. Never throws except std::bad_alloc.
+[[nodiscard]] LoadResult load(std::string_view file, std::string_view text, Profile& into,
+                              const LoadChecks& checks = {});
+
+/// Types one captured field text: Int, Double, Bool (`true`/`1`/`yes`/`on` and their opposites),
+/// String, and Coord as `x,y` within the largest board. Empty when the text does not fit the
+/// type, and always for Coords. Pure; safe on any thread.
+[[nodiscard]] std::optional<Value> fieldValue(ArgType type, std::string_view text);
+
+}  // namespace gomo::profile

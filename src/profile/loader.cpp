@@ -1,0 +1,341 @@
+#include "gomo/profile/loader.hpp"
+
+#include <algorithm>
+#include <expected>
+#include <regex>
+#include <span>
+#include <utility>
+
+#include "gomo/core/position.hpp"
+#include "gomo/core/token.hpp"
+
+namespace gomo::profile {
+
+namespace {
+
+using Fail = std::unexpected<std::string>;
+
+bool isSpace(char c) noexcept { return c == ' ' || c == '\t'; }
+
+// Cuts the line at a `#` that starts a word outside quotes; the quote rules match tokenize(), so
+// a regex like "a #b" or "\"#\"" keeps its `#`.
+std::string_view stripComment(std::string_view line) {
+    bool quoted = false;
+    for (std::size_t i = 0; i < line.size(); ++i) {
+        const char c = line[i];
+        if (quoted) {
+            if (c == '\\' && i + 1 < line.size() && (line[i + 1] == '"' || line[i + 1] == '\\')) {
+                ++i;
+            } else if (c == '"') {
+                quoted = false;
+            }
+        } else if (c == '"') {
+            quoted = true;
+        } else if (c == '#' && (i == 0 || isSpace(line[i - 1]))) {
+            return line.substr(0, i);
+        }
+    }
+    return line;
+}
+
+std::optional<bool> toBool(std::string_view text) noexcept {
+    if (text == "true" || text == "1" || text == "yes" || text == "on") return true;
+    if (text == "false" || text == "0" || text == "no" || text == "off") return false;
+    return std::nullopt;
+}
+
+std::optional<ArgType> typeNamed(std::string_view name) noexcept {
+    if (name == "int") return ArgType::Int;
+    if (name == "double") return ArgType::Double;
+    if (name == "bool") return ArgType::Bool;
+    if (name == "coord") return ArgType::Coord;
+    if (name == "coords") return ArgType::Coords;
+    if (name == "string") return ArgType::String;
+    return std::nullopt;
+}
+
+// Splits `text` at `sep`; an empty text gives no parts.
+std::vector<std::string_view> split(std::string_view text, char sep) {
+    std::vector<std::string_view> parts;
+    if (text.empty()) return parts;
+    std::size_t start = 0;
+    while (true) {
+        const auto at = text.find(sep, start);
+        parts.push_back(text.substr(start, at - start));
+        if (at == std::string_view::npos) break;
+        start = at + 1;
+    }
+    return parts;
+}
+
+// A command or parse rule name: a letter, then letters, digits, `-` or `_`.
+bool isName(std::string_view text) noexcept {
+    const auto word = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+               c == '-' || c == '_';
+    };
+    const auto letter = [](char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+    return !text.empty() && letter(text.front()) && std::ranges::all_of(text, word);
+}
+
+bool hasControl(std::string_view text) noexcept {
+    return std::ranges::any_of(text, [](char c) { return static_cast<unsigned char>(c) < 0x20; });
+}
+
+// `key=value` words after the name; each key once.
+struct Options {
+    std::vector<std::pair<std::string, Token>> items;
+
+    [[nodiscard]] const Token* get(std::string_view key) const {
+        for (const auto& [k, v] : items) {
+            if (k == key) return &v;
+        }
+        return nullptr;
+    }
+};
+
+std::expected<Options, std::string> keyValues(std::span<const Token>            words,
+                                              std::span<const std::string_view> keys) {
+    Options options;
+    for (const Token& word : words) {
+        const auto eq = word.text.find('=');
+        if (eq == std::string::npos || eq == 0) {
+            return Fail("expected key=value, got '" + word.text + "'");
+        }
+        std::string key = word.text.substr(0, eq);
+        if (!std::ranges::contains(keys, std::string_view{key})) {
+            std::string known;
+            for (std::string_view k : keys) known += (known.empty() ? "" : ", ") + std::string(k);
+            return Fail("unknown key '" + key + "' (" + known + ")");
+        }
+        if (options.get(key)) return Fail("'" + key + "' given twice");
+        Token value{word.text.substr(eq + 1), word.column + static_cast<int>(eq) + 1, word.quoted};
+        options.items.emplace_back(std::move(key), std::move(value));
+    }
+    return options;
+}
+
+std::expected<Until, std::string> parseUntil(std::string_view text) {
+    Until until;
+    for (std::string_view part : split(text, '|')) {
+        if (part == "terminal") {
+            until.terminal = true;
+        } else if (part == "error") {
+            until.error = true;
+        } else if (part.starts_with("custom:") && part.size() > 7) {
+            until.customTags.emplace_back(part.substr(7));
+        } else if (part.starts_with("token:") && part.size() > 6) {
+            until.tokens.emplace_back(part.substr(6));
+        } else {
+            return Fail("bad until '" + std::string(part) +
+                        "' (none, terminal, error, custom:<tag>, token:<text>, joined by |)");
+        }
+    }
+    if (!until.terminal && !until.error && until.customTags.empty() && until.tokens.empty()) {
+        return Fail("empty until");
+    }
+    return until;
+}
+
+// Runs a product hook; empty hook or no objection gives nothing.
+std::optional<std::string> objection(
+    const std::function<std::optional<std::string>(std::string_view)>& hook,
+    std::string_view                                                   name) {
+    return hook ? hook(name) : std::nullopt;
+}
+
+constexpr std::string_view kCommandKeys[] = {"name",       "args",  "setup", "block",
+                                             "terminator", "until", "force"};
+
+// The error order (name syntax, product hook, duplicate, keys) is the extension syntax's: which
+// message a line with several faults gets is pinned by existing tests (EP-03 oracle).
+std::expected<CommandDef, std::string> parseCommandLine(std::span<const Token> words,
+                                                        const Profile&         known,
+                                                        const LoadChecks&      checks) {
+    if (words.empty() || words[0].text.find('=') != std::string::npos) {
+        return Fail("missing command name (command <name> name=<engine command> ...)");
+    }
+    CommandDef def;
+    def.name = words[0].text;
+    if (!isName(def.name)) {
+        return Fail("bad command name '" + def.name + "' (a letter, then letters, digits, - or _)");
+    }
+    if (auto why = objection(checks.commandName, def.name)) return Fail(std::move(*why));
+    if (known.find(def.name)) return Fail("command '" + def.name + "' already defined");
+    auto options = keyValues(words.subspan(1), kCommandKeys);
+    if (!options) return std::unexpected(options.error());
+
+    const Token* name = options->get("name");
+    if (!name || name->text.find_first_not_of(' ') == std::string::npos) {
+        return Fail("missing name=<engine command>");
+    }
+    if (hasControl(name->text)) return Fail("name holds a control character");
+    def.head = name->text;
+    if (const Token* args = options->get("args")) {
+        const auto parts = split(args->text, ',');
+        for (std::size_t i = 0; i < parts.size(); ++i) {
+            const auto type = typeNamed(parts[i]);
+            if (!type) {
+                return Fail("unknown argument type '" + std::string(parts[i]) +
+                            "' (int, double, bool, coord, coords, string)");
+            }
+            if (*type == ArgType::Coords && i + 1 != parts.size()) {
+                return Fail("'coords' must be the last argument type");
+            }
+            def.args.push_back(*type);
+        }
+    }
+    for (const auto& [key, flag] :
+         {std::pair{"setup", &def.setupPosition}, std::pair{"block", &def.blockPosition}}) {
+        const Token* value = options->get(key);
+        if (!value) continue;
+        if (value->text != "position") {
+            return Fail(std::string(key) + " must be 'position', got '" + value->text + "'");
+        }
+        *flag = true;
+    }
+    if (const Token* terminator = options->get("terminator")) {
+        if (terminator->text.empty() || hasControl(terminator->text)) {
+            return Fail("bad terminator '" + terminator->text + "'");
+        }
+        def.terminator = terminator->text;
+    }
+    if (const Token* until = options->get("until"); until && until->text != "none") {
+        auto parsed = parseUntil(until->text);
+        if (!parsed) return std::unexpected(parsed.error());
+        def.until = std::move(*parsed);
+    }
+    if (const Token* force = options->get("force")) {
+        const auto value = toBool(force->text);
+        if (!value) return Fail("force must be yes or no, got '" + force->text + "'");
+        def.force = *value;
+    }
+    if (auto valid = checkCommandDef(def); !valid) return Fail(valid.error());
+    return def;
+}
+
+constexpr std::string_view kParseKeys[] = {"regex", "fields"};
+
+std::expected<ShapeDef, std::string> parseRuleLine(std::span<const Token> words,
+                                                   const Profile& known, const LoadChecks& checks) {
+    if (words.empty() || words[0].text.find('=') != std::string::npos) {
+        return Fail("missing rule name (parse <name> regex=\"...\" fields=...)");
+    }
+    ShapeDef shape;
+    shape.name = words[0].text;
+    if (!isName(shape.name)) {
+        return Fail("bad parse rule name '" + shape.name +
+                    "' (a letter, then letters, digits, - or _)");
+    }
+    if (auto why = objection(checks.shapeName, shape.name)) return Fail(std::move(*why));
+    if (known.findShape(shape.name)) return Fail("parse rule '" + shape.name + "' already defined");
+    auto options = keyValues(words.subspan(1), kParseKeys);
+    if (!options) return std::unexpected(options.error());
+    const Token* regex = options->get("regex");
+    if (!regex || regex->text.empty()) return Fail("missing regex=\"...\"");
+    shape.pattern = regex->text;
+    if (const Token* fields = options->get("fields")) {
+        for (std::string_view part : split(fields->text, ',')) {
+            const auto colon = part.find(':');
+            const auto type =
+                colon == std::string_view::npos ? std::nullopt : typeNamed(part.substr(colon + 1));
+            if (colon == 0 || !type || *type == ArgType::Coords) {
+                return Fail("bad field '" + std::string(part) +
+                            "' (name:type, type int, double, bool, coord or string)");
+            }
+            shape.fields.push_back(Field{std::string(part.substr(0, colon)), *type});
+        }
+    }
+    // Compiled only to reject a bad pattern at load, with its line; the adapter compiles its own
+    // copy (EP-04), so the model stays free of <regex>.
+    std::size_t groups = 0;
+    try {
+        groups = std::regex(shape.pattern, std::regex::ECMAScript).mark_count();
+    } catch (const std::regex_error& e) { return Fail("bad regex: " + std::string(e.what())); }
+    if (groups != shape.fields.size()) {
+        return Fail("regex has " + std::to_string(groups) + " capture groups but " +
+                    std::to_string(shape.fields.size()) + " fields");
+    }
+    shape.map = EventMap{Target::Custom, shape.name, {}};
+    if (auto valid = checkShapeDef(shape); !valid) return Fail(valid.error());
+    return shape;
+}
+
+}  // namespace
+
+std::string LoadError::message() const {
+    return source.file + ":" + std::to_string(source.line) + ": " + text;
+}
+
+LoadResult load(std::string_view file, std::string_view text, Profile& into,
+                const LoadChecks& checks) {
+    LoadResult  result;
+    int         number = 0;
+    std::size_t start  = 0;
+    while (start <= text.size()) {
+        const auto end  = text.find('\n', start);
+        auto       line = text.substr(start, end == std::string_view::npos ? end : end - start);
+        start           = end == std::string_view::npos ? text.size() + 1 : end + 1;
+        ++number;
+        if (line.ends_with('\r')) line.remove_suffix(1);
+        Source     source{std::string(file), number};
+        const auto fail = [&](std::string message) {
+            result.errors.push_back(LoadError{source, std::move(message)});
+        };
+        auto words = tokenize(stripComment(line));
+        if (!words) {
+            fail(words.error().text + " (column " + std::to_string(words.error().column) + ")");
+            continue;
+        }
+        if (words->empty()) continue;
+        const Token&                 head = (*words)[0];
+        const std::span<const Token> rest = std::span<const Token>(*words).subspan(1);
+        if (!head.quoted && head.text == "command") {
+            auto def = parseCommandLine(rest, into, checks);
+            if (!def) {
+                fail(def.error());
+                continue;
+            }
+            def->source = std::move(source);
+            into.commands.push_back(std::move(*def));
+        } else if (!head.quoted && head.text == "parse") {
+            auto shape = parseRuleLine(rest, into, checks);
+            if (!shape) {
+                fail(shape.error());
+                continue;
+            }
+            shape->source = std::move(source);
+            into.shapes.push_back(std::move(*shape));
+        } else {
+            result.unknown.push_back(UnknownLine{std::move(source), std::move(*words)});
+        }
+    }
+    return result;
+}
+
+std::optional<Value> fieldValue(ArgType type, std::string_view text) {
+    switch (type) {
+    case ArgType::Int:
+        if (auto v = lex::parseInt(text)) return Value{*v};
+        return std::nullopt;
+    case ArgType::Double:
+        if (auto v = lex::parseDouble(text)) return Value{*v};
+        return std::nullopt;
+    case ArgType::Bool:
+        if (auto v = toBool(text)) return Value{*v};
+        return std::nullopt;
+    case ArgType::Coord: {
+        const auto coord = lex::parseCoord(text);
+        // lex::parseCoord knows no board; keep cells on the largest one.
+        if (!coord || coord->x >= Position::kMaxSide || coord->y >= Position::kMaxSide) {
+            return std::nullopt;
+        }
+        return Value{*coord};
+    }
+    case ArgType::Coords: return std::nullopt;
+    case ArgType::String: return Value{std::string(text)};
+    }
+    return std::nullopt;
+}
+
+}  // namespace gomo::profile

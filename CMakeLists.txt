@@ -59,7 +59,8 @@ gomo_configure_library(parse)
 target_link_libraries(gomo_parse PUBLIC gomo::core)
 
 # Engine profile model (ADR-05): protocol-neutral and I/O-free, on top of core and parse.
-add_library(gomo_profile STATIC src/profile/profile.cpp)
+add_library(gomo_profile STATIC src/profile/profile.cpp src/profile/tokenizer.cpp
+                         src/profile/loader.cpp)
 gomo_configure_library(profile)
 target_link_libraries(gomo_profile PUBLIC gomo::core gomo::parse)
 
