@@ -172,6 +172,14 @@ struct Quit {
     bool operator==(const Quit&) const = default;
 };
 
+/// `help [command]`: show the in-app help overlay (optionally focused on `topic`).
+struct Help {
+    std::optional<std::string> topic{};  ///< Optional command name.
+
+    /// Compares the topic.
+    bool operator==(const Help&) const = default;
+};
+
 /// Which extension map an `ext` command changes.
 enum class ExtTarget {
     Rule,   ///< Rules::extensions.
@@ -208,7 +216,7 @@ struct ExtCall {
 /// One parsed command line.
 using Action = std::variant<Play, PlayBest, Undo, Redo, NewGame, Go, Analyze, Stop, SetRule,
                             LayoutBlock, LayoutTorus, LayoutPortal, Cmd, Raw, EngineRestart, Save,
-                            Load, Quit, ExtSet, ExtClear, ExtCall>;
+                            Load, Quit, Help, ExtSet, ExtClear, ExtCall>;
 
 /// Parses one command line. Nothing is sent and no state changes; coordinates are not checked
 /// against a board. A first word in `extensions` (extension-file command names, never a built-in

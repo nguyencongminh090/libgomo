@@ -54,8 +54,23 @@ bool Shell::onEvent(const Event& event) {
         quit();
         return true;
     }
+    // While the help overlay is open, swallow all keys except Esc/?/q so nothing fires underneath.
+    if (helpOpen_) {
+        if (event == Event::Escape || event == Event::Character('?') ||
+            event == Event::Character('q')) {
+            helpOpen_ = false;
+            helpTopic_.clear();
+        }
+        return true;
+    }
     // Before every single-key binding: typed text belongs to the command line (CLI-06 Evidence).
     if (commandActive_) return onCommandKey(event);
+    if (event.is_mouse()) return onMouse(event);
+    if (event == Event::Character('?')) {
+        helpOpen_ = true;
+        helpTopic_.clear();
+        return true;
+    }
     if (event == Event::Character(':')) {
         commandActive_ = true;
         commandLine_.clear();
@@ -248,8 +263,21 @@ bool Shell::onConsoleKey(const Event& event) {
 }
 
 bool Shell::onAnalysisKey(const Event& event) {
-    const std::size_t rows = session_.analysis().candidates().size();
-    int               step = 0;
+    const auto&       candidates = session_.analysis().candidates();
+    const std::size_t rows       = candidates.size();
+    if (event == Event::Return) {
+        if (!session_.analysisCurrent()) {
+            message_ = "report is not for the current position";
+            return true;
+        }
+        const auto idx = stepRow(analysisRow_, 0, rows);
+        if (idx && candidates[*idx].move) {
+            const Coord c = *candidates[*idx].move;
+            dispatch(Play{CoordSpec{.form = CoordSpec::Form::Xy, .column = c.x, .row = c.y}});
+        }
+        return true;
+    }
+    int step = 0;
     if (event == Event::ArrowUp || event == Event::Character('k')) step = -1;
     if (event == Event::ArrowDown || event == Event::Character('j')) step = 1;
     if (event == Event::Home) {
@@ -263,6 +291,57 @@ bool Shell::onAnalysisKey(const Event& event) {
     if (step == 0) return false;
     analysisRow_ = stepRow(analysisRow_, step, rows);
     return true;
+}
+
+bool Shell::onMouse(const Event& event) {
+    Event        copy  = event;
+    const Mouse& mouse = copy.mouse();
+    if (mouse.button != Mouse::Left || mouse.motion != Mouse::Pressed) return false;
+    const int mx = mouse.x;
+    const int my = mouse.y;
+    if (boardBox_.Contain(mx, my)) {
+        focus_           = Panel::Board;
+        const Game& game = session_.game();
+        const int label  = static_cast<int>(std::to_string(std::max(game.size().height, 1)).size());
+        const int x0     = boardBox_.x_min + 1 + label + 1;
+        const int y0     = boardBox_.y_min + 2;
+        if (mx >= x0 && my >= y0) {
+            const int cx = (mx - x0) / 3;
+            const int cy = my - y0;
+            if (cx >= 0 && cx < game.size().width && cy >= 0 && cy < game.size().height) {
+                const Coord target{cx, cy};
+                if (cursor_.coord() == target) {
+                    dispatch(cursor_.play());
+                } else {
+                    cursor_.move(cx - cursor_.coord().x, cy - cursor_.coord().y);
+                }
+            }
+        }
+        return true;
+    }
+    if (showMoves_ && movesBox_.Contain(mx, my)) {
+        focus_          = Panel::MoveList;
+        const int row   = my - (movesBox_.y_min + 1);
+        const int plies = static_cast<int>(session_.game().record().size());
+        if (row >= 0 && row <= plies) selected_ = row;
+        return true;
+    }
+    if (showConsole_ && consoleBox_.Contain(mx, my)) {
+        focus_ = Panel::Console;
+        return true;
+    }
+    if (analysisBox_.Contain(mx, my)) {
+        focus_                = Panel::Analysis;
+        const auto analysis   = makeAnalysisView(session_, analysisRow_);
+        const int  statusRows = analysis.status.empty() ? 0 : 1;
+        const int  y0         = analysisBox_.y_min + 4 + statusRows;
+        if (my >= y0) {
+            const auto idx = static_cast<std::size_t>(my - y0);
+            if (idx < analysis.rows.size()) analysisRow_ = idx;
+        }
+        return true;
+    }
+    return false;
 }
 
 void Shell::dispatch(const Action& action) {
@@ -312,6 +391,11 @@ void Shell::performRestart() {
 void Shell::runShellAction(const Action& action) {
     if (std::holds_alternative<Quit>(action)) {
         quit();
+        return;
+    }
+    if (const auto* help = std::get_if<Help>(&action)) {
+        helpOpen_  = true;
+        helpTopic_ = help->topic.value_or(std::string{});
         return;
     }
     if (const auto* save = std::get_if<Save>(&action)) {
@@ -397,17 +481,21 @@ Element Shell::render(int terminalWidth) {
                                .bestMove = session_.bestMove(),
                                .pv       = preview ? analysis.preview : session_.shownPv()};
     Element            board =
-        renderBoardPanel(makeBoardView(game, overlay), focus_ == Panel::Board, boardTheme_);
-    Element analysisEl = renderAnalysisPanel(analysis, focus_ == Panel::Analysis, true);
+        renderBoardPanel(makeBoardView(game, overlay), focus_ == Panel::Board, boardTheme_) |
+        reflect(boardBox_);
+    Element analysisEl =
+        renderAnalysisPanel(analysis, focus_ == Panel::Analysis, true) | reflect(analysisBox_);
 
     Element side;
     if (showConsole_) {
         Element console =
-            renderConsolePanel(console_.makeView(kConsoleRows), focus_ == Panel::Console);
+            renderConsolePanel(console_.makeView(kConsoleRows), focus_ == Panel::Console) |
+            reflect(consoleBox_);
         side = vbox({std::move(console) | flex,
                      std::move(analysisEl) | size(HEIGHT, LESS_THAN, kAnalysisHeight)});
     } else {
-        side = std::move(analysisEl) | flex;
+        consoleBox_ = {};
+        side        = std::move(analysisEl) | flex;
     }
 
     const bool narrow = terminalWidth > 0 && terminalWidth < kNarrowTerminalWidth;
@@ -417,9 +505,10 @@ Element Shell::render(int terminalWidth) {
         if (showMoves_) {
             Element moves =
                 renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
-                size(WIDTH, EQUAL, kMoveListWidth);
+                size(WIDTH, EQUAL, kMoveListWidth) | reflect(movesBox_);
             stack.push_back(hbox({std::move(moves) | yflex, std::move(side) | flex}) | flex);
         } else {
+            movesBox_ = {};
             stack.push_back(std::move(side) | flex);
         }
         body = vbox(std::move(stack)) | flex;
@@ -428,8 +517,10 @@ Element Shell::render(int terminalWidth) {
         if (showMoves_) {
             Element moves =
                 renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
-                size(WIDTH, EQUAL, kMoveListWidth);
+                size(WIDTH, EQUAL, kMoveListWidth) | reflect(movesBox_);
             cols.push_back(std::move(moves) | yflex);
+        } else {
+            movesBox_ = {};
         }
         cols.push_back(std::move(side) | flex);
         body = hbox(std::move(cols)) | flex;
@@ -454,7 +545,12 @@ Element Shell::render(int terminalWidth) {
         restartFramed_ = true;
         wake_();
     }
-    return vbox(std::move(rows));
+    Element root = vbox(std::move(rows));
+    if (helpOpen_) {
+        root = dbox(
+            {std::move(root), renderHelpOverlay(session_.extensionNames(), helpTopic_) | center});
+    }
+    return root;
 }
 
 }  // namespace gomo::cli::tui

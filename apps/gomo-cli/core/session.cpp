@@ -214,7 +214,7 @@ std::expected<Handled, SessionError> Session::handle(const Action& action) {
         return Handled::Done;
     }
     if (std::holds_alternative<Save>(action) || std::holds_alternative<Load>(action) ||
-        std::holds_alternative<Quit>(action)) {
+        std::holds_alternative<Quit>(action) || std::holds_alternative<Help>(action)) {
         return Handled::Shell;
     }
     if (std::holds_alternative<PlayBest>(action)) {

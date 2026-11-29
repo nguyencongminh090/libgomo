@@ -15,9 +15,9 @@ namespace {
 using Result = std::expected<Action, ParseError>;
 using Args   = std::span<const Token>;
 
-constexpr std::array<std::string_view, 16> kNames{
-    "analyze", "cmd",  "engine", "ext",  "go",   "layout", "load", "new",
-    "play",    "quit", "raw",    "redo", "rule", "save",   "stop", "undo"};
+constexpr std::array<std::string_view, 17> kNames{
+    "analyze", "cmd",  "engine", "ext",  "go",   "help", "layout", "load", "new",
+    "play",    "quit", "raw",    "redo", "rule", "save", "stop",   "undo"};
 
 std::unexpected<ParseError> fail(int column, std::string text) {
     return std::unexpected(ParseError{column, std::move(text)});
@@ -306,6 +306,11 @@ Result parseTokens(Args tokens, int end, std::span<const std::string> extensions
         return Load{args[0].text};
     }
     if (name == "quit") return bare(Quit{});
+    if (name == "help") {
+        if (args.empty()) return Help{};
+        if (args.size() > 1) return unexpectedWord(args[1]);
+        return Help{args[0].text};
+    }
     if (name == "ext") return parseExt(args, end);
     // After every built-in name: the extension loader refuses a clash, this keeps it harmless.
     if (std::ranges::contains(extensions, name)) return parseExtCall(head, args);

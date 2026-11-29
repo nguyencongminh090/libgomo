@@ -17,6 +17,7 @@
 
 #include <ftxui/component/event.hpp>
 #include <ftxui/dom/elements.hpp>
+#include <ftxui/screen/box.hpp>
 
 #include "core/command_parser.hpp"
 #include "core/console.hpp"
@@ -84,6 +85,8 @@ class Shell {
     [[nodiscard]] bool showMoveList() const noexcept { return showMoves_; }
     /// True when the Console panel is visible.
     [[nodiscard]] bool showConsole() const noexcept { return showConsole_; }
+    /// True when the in-app help overlay is open.
+    [[nodiscard]] bool helpOpen() const noexcept { return helpOpen_; }
     /// Toggles MoveList visibility; moves focus to the next visible panel if it held focus.
     void toggleMoveList();
     /// Toggles Console visibility; moves focus to the next visible panel if it held focus.
@@ -114,7 +117,8 @@ class Shell {
     bool onMoveListKey(const ftxui::Event& event);
     bool onConsoleKey(const ftxui::Event& event);
     bool onAnalysisKey(const ftxui::Event& event);
-    // `save`, `load`, `quit`: the actions the session leaves to the shell.
+    bool onMouse(const ftxui::Event& event);
+    // `save`, `load`, `quit`, `help`: the actions the session leaves to the shell.
     void runShellAction(const Action& action);
     // Moves the selection to the game's cursor after the game changed.
     void followGame();
@@ -133,7 +137,13 @@ class Shell {
     bool                       splitFooter_{false};
     bool                       showMoves_{true};
     bool                       showConsole_{true};
+    bool                       helpOpen_{false};
+    std::string                helpTopic_;
     bool                       restartFramed_{false};  // the "restarting" frame was rendered
+    ftxui::Box                 boardBox_;
+    ftxui::Box                 movesBox_;
+    ftxui::Box                 consoleBox_;
+    ftxui::Box                 analysisBox_;
     Panel                      focus_{Panel::Board};
     bool                       commandActive_{false};
     BoardCursor                cursor_;

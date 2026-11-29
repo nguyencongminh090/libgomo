@@ -3,7 +3,9 @@
 #pragma once
 
 #include <optional>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <ftxui/dom/elements.hpp>
@@ -86,5 +88,10 @@ enum class BoardTheme {
 
 /// Draws the dedicated key-hints footer row (dimmed, clipped at the right edge on narrow screens).
 [[nodiscard]] ftxui::Element renderFooter(const StatusView& view);
+
+/// Draws the centered in-app help overlay listing keybindings, built-in commands, and any loaded
+/// `--ext` commands. When `topic` is non-empty, highlights or filters for that command.
+[[nodiscard]] ftxui::Element renderHelpOverlay(std::span<const std::string> extensions = {},
+                                               std::string_view             topic      = {});
 
 }  // namespace gomo::cli::tui

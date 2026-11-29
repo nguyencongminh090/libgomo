@@ -321,4 +321,40 @@ Element renderStatusBar(const StatusView& view, bool includeHints) {
 
 Element renderFooter(const StatusView& view) { return text(view.hints) | dim | xframe; }
 
+Element renderHelpOverlay(std::span<const std::string> extensions, std::string_view topic) {
+    Elements rows;
+    rows.push_back(text("Keybindings") | bold | color(Color::Cyan));
+    rows.push_back(
+        text("  Global:   : command  Tab/S-Tab focus  a analysis  m/c panels  ? help  q quit"));
+    rows.push_back(text("            u undo  r redo  g go  s stop"));
+    rows.push_back(
+        text("  Board:    arrows/hjkl move  Enter play  p play best  click select/play"));
+    rows.push_back(text("  Moves:    Up/Down/j/k select  Home/End bounds  Enter jump"));
+    rows.push_back(text("  Console:  1-8 filter  Space pause  Up/Down/PgUp/PgDn scroll"));
+    rows.push_back(text("  Analysis: Up/Down/j/k preview  Enter play candidate"));
+    rows.push_back(separator());
+    rows.push_back(text("Commands") | bold | color(Color::Cyan));
+    rows.push_back(
+        text("  play <coord|best>   undo / redo / new [W H]   go [time=ms] [depth=n] [nodes=n]"));
+    rows.push_back(
+        text("  analyze <coord>...  stop   raw <line>   cmd <line> [--force] [--until <tok>]"));
+    rows.push_back(
+        text("  rule <freestyle|standard|renju> [opening free|swap1|swap2] [maxmoves N]"));
+    rows.push_back(
+        text("  layout block|portal|torus|clear   ext rule|layout <k> <v>   engine restart"));
+    rows.push_back(text("  save <file>   load <file>   help [cmd]   quit"));
+    if (!extensions.empty()) {
+        std::string extLine = "  Extensions:";
+        for (const std::string& name : extensions) extLine += " " + name;
+        rows.push_back(text(extLine) | color(Color::Magenta));
+    }
+    if (!topic.empty()) {
+        rows.push_back(separator());
+        rows.push_back(text("Topic: " + std::string(topic)) | color(Color::Yellow) | bold);
+    }
+    rows.push_back(separator());
+    rows.push_back(text("Press Esc, ?, or q to close") | dim | center);
+    return window(text(" Help ") | bold, vbox(std::move(rows)), BorderStyle::DOUBLE) | clear_under;
+}
+
 }  // namespace gomo::cli::tui
