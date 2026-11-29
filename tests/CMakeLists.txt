@@ -7,7 +7,8 @@ add_executable(gomo_core_tests
   core/search_event_test.cpp
   core/engine_port_test.cpp
   core/command_port_test.cpp
-  core/token_test.cpp)
+  core/token_test.cpp
+  core/line_shape_test.cpp)
 target_link_libraries(gomo_core_tests PRIVATE gomo::core)
 # Vendored single header; SYSTEM keeps its own warnings out of our build.
 target_include_directories(gomo_core_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -24,6 +25,10 @@ add_test(NAME ext06_core COMMAND gomo_core_tests "-tc=ext06_*")
 # GRAM-01: typed lexical units of the core (include/gomo/core/token.hpp).
 foreach(group lexer int count range score coord label move rate double duration token value)
   add_test(NAME gram01_${group} COMMAND gomo_core_tests "-tc=gram01_${group}*")
+endforeach()
+# GRAM-02: line shapes, builder and tiered matcher (include/gomo/core/line_shape.hpp).
+foreach(group builder check head slots tiers order custom fallback)
+  add_test(NAME gram02_${group} COMMAND gomo_core_tests "-tc=gram02_${group}*")
 endforeach()
 add_test(NAME core_tests COMMAND gomo_core_tests)
 
@@ -48,7 +53,8 @@ add_executable(gomo_parse_tests
   main.cpp
   parse/gomocup_parser_test.cpp
   parse/rapfi_format_test.cpp
-  parse/gtp_parser_test.cpp)
+  parse/gtp_parser_test.cpp
+  parse/shape_parser_test.cpp)
 target_link_libraries(gomo_parse_tests PRIVATE gomo::parse)
 target_compile_definitions(gomo_parse_tests PRIVATE
   GOMO_FIXTURE_DIR="${PROJECT_SOURCE_DIR}/tests/fixtures/gomocup"
@@ -58,6 +64,10 @@ gomo_enable_warnings(gomo_parse_tests)
 foreach(group messages move info unknown)
   add_test(NAME parse_${group}
            COMMAND gomo_parse_tests "-tc=parse_${group}*")
+endforeach()
+# GRAM-02: a shape set compiled to a parse::LineParser (include/gomo/parse/shape_parser.hpp).
+foreach(group compile chain)
+  add_test(NAME gram02_${group} COMMAND gomo_parse_tests "-tc=gram02_${group}*")
 endforeach()
 
 add_executable(gomo_engine_tests
