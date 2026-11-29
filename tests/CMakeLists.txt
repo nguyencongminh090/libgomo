@@ -9,7 +9,8 @@ add_executable(gomo_core_tests
   core/command_port_test.cpp
   core/token_test.cpp
   core/line_shape_test.cpp
-  core/record_test.cpp)
+  core/record_test.cpp
+  core/generic_line_test.cpp)
 target_link_libraries(gomo_core_tests PRIVATE gomo::core)
 # Vendored single header; SYSTEM keeps its own warnings out of our build.
 target_include_directories(gomo_core_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -34,6 +35,10 @@ endforeach()
 # GRAM-03: Record slots for key-value text (include/gomo/core/record.hpp).
 foreach(group blank bar equals spec slot)
   add_test(NAME gram03_${group} COMMAND gomo_core_tests "-tc=gram03_${group}*")
+endforeach()
+# GRAM-04: guessed typed tokens in UnparsedEvent (token.hpp guessTokens, ShapeSet fallback).
+foreach(group guess tokens equality fallback)
+  add_test(NAME gram04_${group} COMMAND gomo_core_tests "-tc=gram04_${group}*")
 endforeach()
 add_test(NAME core_tests COMMAND gomo_core_tests)
 

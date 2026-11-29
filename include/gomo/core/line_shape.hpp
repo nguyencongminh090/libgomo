@@ -143,7 +143,8 @@ class ShapeSet {
     [[nodiscard]] std::expected<void, std::string> add(Tier tier, LineShape shape);
 
     /// Tries Terminal, then User, then Builtin, each in declaration order; the first shape that
-    /// matches wins. Without a match: UnparsedEvent holding `line` unchanged, tier Fallback.
+    /// matches wins. Without a match: UnparsedEvent holding `line` unchanged and its guessed
+    /// tokens (lex::guessTokens), tier Fallback.
     [[nodiscard]] ShapeResult match(std::string_view line) const;
     /// match(line).event.
     [[nodiscard]] SearchEvent parse(std::string_view line) const;

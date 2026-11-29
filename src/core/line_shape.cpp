@@ -241,7 +241,9 @@ ShapeResult ShapeSet::match(std::string_view line) const {
             }
         }
     }
-    return ShapeResult{UnparsedEvent{std::string{line}}, Tier::Fallback, 0};
+    // Tier 4, the generic typed line: the raw line plus guessed tokens (ADR-04 rules 4 and 6).
+    UnparsedEvent unparsed{std::string{line}, lex::guessTokens(line)};
+    return ShapeResult{std::move(unparsed), Tier::Fallback, 0};
 }
 
 SearchEvent ShapeSet::parse(std::string_view line) const { return match(line).event; }
