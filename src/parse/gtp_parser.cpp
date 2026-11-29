@@ -246,4 +246,25 @@ SearchEvent parseGtpAnalyzeLine(std::string_view line, int width, int height) {
     return info;
 }
 
+FrameKind gtpReplyFrame() {
+    return FrameKind{
+        "gtp-reply",
+        codeLine("gtp-header",
+                 [](std::string_view l) { return parseGtpResponseHeader(l).has_value(); }),
+        {codeLine("gtp-body", [](std::string_view l) { return !l.empty(); })},
+        codeLine("gtp-blank", [](std::string_view l) { return l.empty(); })};
+}
+
+std::optional<GtpReply> readGtpReply(const Frame& frame) {
+    std::optional<GtpResponseHeader> header = parseGtpResponseHeader(frame.open);
+    if (!header) return std::nullopt;
+    GtpReply reply{header->ok, header->id, std::move(header->body)};
+    // Same joining as GtpEngine's reply text: no `\n` while the text is still empty.
+    for (const std::string& line : frame.body) {
+        if (!reply.text.empty()) reply.text += '\n';
+        reply.text += line;
+    }
+    return reply;
+}
+
 }  // namespace gomo::parse

@@ -43,7 +43,7 @@ gomo_enable_warnings(gomo_transport)
 
 # Pure text-to-event parsers. Depend on the core only.
 add_library(gomo_parse STATIC src/parse/gomocup_parser.cpp src/parse/gtp_parser.cpp
-                              src/parse/shape_parser.cpp)
+                              src/parse/shape_parser.cpp src/parse/frame.cpp)
 add_library(gomo::parse ALIAS gomo_parse)
 target_include_directories(gomo_parse PUBLIC include)
 target_compile_features(gomo_parse PUBLIC cxx_std_23)
