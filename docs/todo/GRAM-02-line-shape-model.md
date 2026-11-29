@@ -2,7 +2,7 @@
 id: GRAM-02-line-shape-model
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -33,5 +33,21 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   everything passes, with no existing test edited.
 
 ## Evidence
+2026-11-29 (orchestrator wave 2; brief by opus designer, code by Claude sonnet high):
+- `include/gomo/core/line_shape.hpp` (`gomo::grammar`): `LineShape` data model (head
+  None/Keyword/Prefix, typed `Slot`s over `lex::TokenKind`, separators, mapper or custom
+  matcher), `ShapeBuilder`, `checkShape`, `matchShape`, and `ShapeSet` with fixed tiers
+  Terminal > User > Builtin > Fallback (first match in declaration order inside a tier; no
+  match gives `UnparsedEvent`). Errors are `std::expected`, nothing throws.
+- `include/gomo/parse/shape_parser.hpp`: `compileShapes` -> `LineParser` (shared immutable
+  set), `parserShape` wraps an existing `LineParser` (an `UnparsedEvent` answer = no match).
+- Design notes: a tier-2/3 mapper returning a terminal event is not rejected; the tier
+  guarantee holds inside one `ShapeSet`, not across `chainParsers`. A keyword head splits on
+  any blank, so `ERROR\tfoo` would match (today's Gomocup parser needs a space; GRAM-06).
+- Fix round 1: `cli01_deps` failed on a core doc comment naming the app; reworded.
+- Verification:
+  - `ctest --preset default -R '^gram02_' --no-tests=error --output-on-failure`: 10/10 passed.
+  - GRAM-02-suite (build, `ctest --preset default`, check-core-deps, check-format): 275/275
+    passed, all scripts passed; `node scripts/harness/harness-check.mjs`: 0 findings.
 ## Links
 `include/gomo/parse/line_parser.hpp`, ADR-02 rule 3

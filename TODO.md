@@ -13,9 +13,9 @@
 - [ ] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
 
 ## Active
-- [~] **GRAM-02.** Line shape model, C++ builder and tiered matcher - size M - [detail](docs/todo/GRAM-02-line-shape-model.md)
 
 ## Done
+- [x] **GRAM-02.** Line shape model, C++ builder and tiered matcher - size M - [detail](docs/todo/GRAM-02-line-shape-model.md)
 - [x] **GRAM-01.** Public typed lexical units in the core - size M - [detail](docs/todo/GRAM-01-typed-lexical-units.md)
 - [x] **CLI-01.** CMake skeleton for gomo-cli with vendored FTXUI - size M - [detail](docs/todo/CLI-01-cmake-skeleton-ftxui.md)
 - [x] **CLI-02.** Pure command parser, coordinate notation and argument parser - size M - [detail](docs/todo/CLI-02-command-parser.md)
