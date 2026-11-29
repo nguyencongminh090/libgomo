@@ -25,7 +25,7 @@ The three real sub-languages differ: `depth 10-12 ev 34 n 1.2M pv ...` (pv takes
 lines copied from existing parser tests and fixtures.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-03-tests`: WHEN the gram03_ tests run THEN the three observed sub-languages parse into the expected typed fields and unknown keys are skipped
   (checked_by: `ctest --preset default -R '^gram03_' --no-tests=error --output-on-failure`).
 - `GRAM-03-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

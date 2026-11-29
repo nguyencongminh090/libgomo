@@ -24,7 +24,7 @@ Change any line on the wire; existing encoder tests stay unedited.
 wire text.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-09-tests`: WHEN the gram09_ tests run THEN every encoder emits byte-identical lines and a setter command formats as INFO key value
   (checked_by: `ctest --preset default -R '^gram09_' --no-tests=error --output-on-failure`).
 - `GRAM-09-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

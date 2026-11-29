@@ -27,7 +27,7 @@ Copy behaviour, not names: the current helpers differ in edge cases (`toCount` d
 new converters accept exactly what the parsers accept today.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-01-tests`: WHEN the gram01_ tests run THEN every converter accepts the inputs the current parsers accept and rejects the rest, and format/parse round-trips
   (checked_by: `ctest --preset default -R '^gram01_' --no-tests=error --output-on-failure`).
 - `GRAM-01-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

@@ -25,7 +25,7 @@ A frame left open when the engine dies or a terminal line arrives must not swall
 line: a terminal shape always closes or aborts the open frame first.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-05-tests`: WHEN the gram05_ tests run THEN both frame kinds assemble from line sequences, an interrupted frame never hides a terminal line
   (checked_by: `ctest --preset default -R '^gram05_' --no-tests=error --output-on-failure`).
 - `GRAM-05-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

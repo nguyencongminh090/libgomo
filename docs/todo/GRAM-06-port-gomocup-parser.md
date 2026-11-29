@@ -25,7 +25,7 @@ Change behaviour; edit any existing parser or adapter test.
 existing tests cover these; run them first and keep them green at each step.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-06-tests`: WHEN the gram06_ tests run THEN the shape-based parser returns the same events as the old one for every fixture line
   (checked_by: `ctest --preset default -R '^gram06_' --no-tests=error --output-on-failure`).
 - `GRAM-06-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

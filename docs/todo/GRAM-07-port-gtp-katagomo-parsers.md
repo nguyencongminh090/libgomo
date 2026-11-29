@@ -23,7 +23,7 @@ GTP rules in ADR-02 rule 3: a custom parser sees body lines first, reply headers
 that consumes the final `play X` loses the move. Keep both invariants.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-07-tests`: WHEN the gram07_ tests run THEN GTP and KataGomo adapters behave as before on every existing scenario, now through shapes and the envelope frame
   (checked_by: `ctest --preset default -R '^gram07_' --no-tests=error --output-on-failure`).
 - `GRAM-07-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

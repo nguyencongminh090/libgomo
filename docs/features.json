@@ -2529,6 +2529,186 @@
       ],
       "checked_by": "f=$(ls docs/reports/gomo-cli-v2-live-*.md | tail -1) && test -f \"$f\" && grep -q 'pbrain-rapfi' \"$f\"",
       "passes": true
+    },
+    {
+      "id": "GRAM-01-tests",
+      "todo": "GRAM-01",
+      "description": "WHEN the gram01_ tests run THEN every converter accepts the inputs the current parsers accept and rejects the rest, and format/parse round-trips",
+      "steps": [
+        "ctest --preset default -R '^gram01_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram01_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-01-suite",
+      "todo": "GRAM-01",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-02-tests",
+      "todo": "GRAM-02",
+      "description": "WHEN the gram02_ tests run THEN shapes match by tier then declaration order, a user shape cannot claim a terminal line, and a compiled shape set works as a LineParser",
+      "steps": [
+        "ctest --preset default -R '^gram02_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram02_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-02-suite",
+      "todo": "GRAM-02",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-03-tests",
+      "todo": "GRAM-03",
+      "description": "WHEN the gram03_ tests run THEN the three observed sub-languages parse into the expected typed fields and unknown keys are skipped",
+      "steps": [
+        "ctest --preset default -R '^gram03_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram03_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-03-suite",
+      "todo": "GRAM-03",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-04-tests",
+      "todo": "GRAM-04",
+      "description": "WHEN the gram04_ tests run THEN an unmatched line keeps its text and gains guessed typed tokens in the documented order",
+      "steps": [
+        "ctest --preset default -R '^gram04_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram04_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-04-suite",
+      "todo": "GRAM-04",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-05-tests",
+      "todo": "GRAM-05",
+      "description": "WHEN the gram05_ tests run THEN both frame kinds assemble from line sequences, and an interrupted frame never hides a terminal line",
+      "steps": [
+        "ctest --preset default -R '^gram05_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram05_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-05-suite",
+      "todo": "GRAM-05",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-06-tests",
+      "todo": "GRAM-06",
+      "description": "WHEN the gram06_ tests run THEN the shape-based parser returns the same events as the old one for every fixture line",
+      "steps": [
+        "ctest --preset default -R '^gram06_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram06_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-06-suite",
+      "todo": "GRAM-06",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-07-tests",
+      "todo": "GRAM-07",
+      "description": "WHEN the gram07_ tests run THEN GTP and KataGomo adapters behave as before on every existing scenario, now through shapes and the envelope frame",
+      "steps": [
+        "ctest --preset default -R '^gram07_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram07_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-07-suite",
+      "todo": "GRAM-07",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-08-tests",
+      "todo": "GRAM-08",
+      "description": "WHEN the gram08_ tests run THEN existing extension files load and parse as before, and a rule aimed at a terminal line is reported and never claims it",
+      "steps": [
+        "ctest --preset default -R '^gram08_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram08_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-08-suite",
+      "todo": "GRAM-08",
+      "description": "WHEN the whole suite, the dependency checks and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
+      "id": "GRAM-09-tests",
+      "todo": "GRAM-09",
+      "description": "WHEN the gram09_ tests run THEN every encoder emits byte-identical lines and a setter command formats as INFO key value",
+      "steps": [
+        "ctest --preset default -R '^gram09_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^gram09_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "GRAM-09-suite",
+      "todo": "GRAM-09",
+      "description": "WHEN the whole suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": false
     }
   ]
 }

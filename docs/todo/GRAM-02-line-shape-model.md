@@ -26,7 +26,7 @@ A tier-2 shape must never claim a line a tier-1 shape matches, even if declared 
 allocation-light: it runs on every info line.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-02-tests`: WHEN the gram02_ tests run THEN shapes match by tier then declaration order, a user shape cannot claim a terminal line, and a compiled shape set works as a LineParser
   (checked_by: `ctest --preset default -R '^gram02_' --no-tests=error --output-on-failure`).
 - `GRAM-02-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

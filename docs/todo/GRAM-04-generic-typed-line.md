@@ -26,7 +26,7 @@ pass without being edited, so decide whether hand-built events and parser-built 
 (for example by leaving `tokens` out of equality) and record why in a comment.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-04-tests`: WHEN the gram04_ tests run THEN an unmatched line keeps its text and gains guessed typed tokens in the documented order
   (checked_by: `ctest --preset default -R '^gram04_' --no-tests=error --output-on-failure`).
 - `GRAM-04-suite`: WHEN the whole suite, the core dependency check and the format check run THEN

@@ -25,7 +25,7 @@ A rule that matched a protected line used to be rejected at load with an error m
 it would load and simply never win. Keep a load-time warning so authors still learn about it.
 
 ## Done-when
-Proposed features for `docs/features.json` (the owner adds them):
+Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": false` until checked:
 - `GRAM-08-tests`: WHEN the gram08_ tests run THEN existing extension files load and parse as before, and a rule aimed at a terminal line is reported and never claims it
   (checked_by: `ctest --preset default -R '^gram08_' --no-tests=error --output-on-failure`).
 - `GRAM-08-suite`: WHEN the whole suite, the core dependency check and the format check run THEN
