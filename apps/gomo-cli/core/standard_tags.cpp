@@ -26,10 +26,13 @@ bool StandardReports::add(const CustomEvent& event) {
     if (event.tag == tags::cell) {
         const auto* coord = fieldAs<Coord>(event, "coord");
         if (!coord) return true;
-        CellNote note{.coord = *coord, .label = {}, .value = {}};
-        if (const auto* label = fieldAs<std::string>(event, "label")) note.label = *label;
-        if (const Value* value = field(event, "value")) note.value = *value;
-        auto kept = std::ranges::find(cells, *coord, &CellNote::coord);
+        // Built whole and moved: copy-assigning a Value trips GCC 15 -O3 free-nonheap-object
+        // (as BUILD-01).
+        const auto*  label = fieldAs<std::string>(event, "label");
+        const Value* value = field(event, "value");
+        CellNote     note{*coord, label ? *label : std::string{},
+                      value ? std::optional<Value>{std::in_place, *value} : std::nullopt};
+        auto         kept = std::ranges::find(cells, *coord, &CellNote::coord);
         if (kept != cells.end()) {
             *kept = std::move(note);
         } else {
@@ -41,11 +44,12 @@ bool StandardReports::add(const CustomEvent& event) {
         const auto*  key   = fieldAs<std::string>(event, "key");
         const Value* value = field(event, "value");
         if (!key || !value) return true;
-        auto kept = std::ranges::find(status, *key, &StatusField::key);
+        StatusField next{*key, *value};
+        auto        kept = std::ranges::find(status, *key, &StatusField::key);
         if (kept != status.end()) {
-            kept->value = *value;
+            *kept = std::move(next);
         } else {
-            status.push_back(StatusField{*key, *value});
+            status.push_back(std::move(next));
         }
         return true;
     }

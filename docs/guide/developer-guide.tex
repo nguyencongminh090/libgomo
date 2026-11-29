@@ -933,6 +933,43 @@ other event type.
         them.
 \end{itemize}
 
+\subsection{Describe the engine as data: a profile}\label{sec:profile}
+
+Steps 1 and 4 can also come from text instead of C++. \code{gomo::profile} (ADR-05) holds an
+engine's commands, output shapes and frames as plain structs; \code{profile::load} reads them from
+a string in the gomo-cli extension syntax (\file{gomo/profile/loader.hpp}). File reading stays
+with your application.
+
+\begin{lstlisting}
+command vcn name=YXVCN args=int setup=position until=terminal|error
+doc vcn VCN search, depth 2..4
+parse cell regex="^MESSAGE CELL (\d+,\d+) (\w+)$" fields=at:coord,what:string
+map cell custom:gomo.cell coord=at label=what
+frame board open="^MESSAGE BOARD$" close="^MESSAGE END$"
+map board message text=lines
+\end{lstlisting}
+
+\begin{itemize}
+  \item \code{command} and \code{parse} are the extension heads; \code{doc} adds a help line to an
+        earlier command (\code{CommandDef::doc}, for help, completion or a form).
+  \item \code{map <rule-or-frame> info|message|custom:<tag> [<to>=<from>...]} re-targets an
+        earlier rule or frame once: to an \code{InfoEvent} field (\code{profile::infoFields}), a
+        \code{MessageEvent}, or a custom tag. The standard tags \code{gomo.cell} (coord, label,
+        value), \code{gomo.status} (key, value) and \code{gomo.progress} (done, total, text) are
+        ones a product renders without knowing the engine; gomo-cli marks cells on its board and
+        lists status and progress in its analysis panel.
+  \item \code{frame <name> open= close= [body=]} assembles a block of lines into one event with the
+        String fields \code{open}, \code{lines} (the body joined by a newline) and \code{close}
+        (\file{gomo/profile/frames.hpp}).
+\end{itemize}
+
+\noindent On the Gomocup side, \code{gomocupProfileParser} gives the shapes to the parser seam
+behind a terminal guard, \code{gomocupProfileFrames} gives the frames to \code{GomocupEngine}'s
+fourth constructor argument, and \code{encode::profileCommand} builds a command's lines. A frame
+never claims a move, \code{SWAP} or \code{ERROR}: such a line cuts the frame short, and its lines
+reach the same sink one by one before the move. Frames are Gomocup only; GTP and KataGomo return
+\code{Unsupported} for profile commands.
+
 %======================================================================
 \section{Writing and registering tests}\label{sec:testing}
 %======================================================================

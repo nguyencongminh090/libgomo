@@ -157,10 +157,24 @@ rule caution_factor=1
   custom event (shown in the console). It is tried before the built-in Gomocup parser.
 - `rule <key>=<value>` and `layout <key>=<value>` set extension entries; the Gomocup encoder
   sends each as `INFO <key> <value>` before a search.
+- `doc <command> <text>` gives an earlier command a help line: `help <command>` prints its
+  argument types and the text.
+- `map <rule-or-frame> info|message|custom:<tag> [<to>=<from>...]` re-targets an earlier parse
+  rule or frame once: to the Analysis panel's numbers (`info depth=d nodes=n`), to a console
+  message (`message text=<field>`) or to a tag. Three tags have a fixed meaning and their own
+  view: `gomo.cell` (coord, label, value) marks the label's first character on an empty board
+  cell and lists the note in the Analysis panel; `gomo.status` (key, value) and
+  `gomo.progress` (done, total, text) are lines there too. Their events are not listed as
+  custom rows. A command waiting for `custom:<rule>` needs the new tag once the rule is mapped.
+- `frame <name> open=<regex> close=<regex> [body=<regex>]` reads a block of lines as one custom
+  event with the fields `open`, `lines` (the body, joined by a newline) and `close`; without
+  `body=` every line inside is body. A move, `SWAP` or `ERROR` cuts a frame short and its lines
+  are read one by one. Frames need the Gomocup protocol; with `--protocol gtp|katagomo` each is
+  reported and ignored.
 
 A bad line is skipped and reported as `file:line: text`: the first error on the status line, the
-rest on stderr when the app exits. The `command` and `parse` lines are the library's engine
-profile syntax ([`gomo/profile/loader.hpp`](../../include/gomo/profile/loader.hpp)); a parse rule
+rest on stderr when the app exits. The `command`, `parse`, `doc`, `map` and `frame` lines are the
+library's engine profile syntax ([`gomo/profile/loader.hpp`](../../include/gomo/profile/loader.hpp)); a parse rule
 may not name a field twice. The `rule`/`layout` lines and gomo-cli's name checks are in
 [`core/extension_file.hpp`](core/extension_file.hpp). A commented example for Rapfi V2 is
 [`examples/rapfi.ext`](examples/rapfi.ext):
