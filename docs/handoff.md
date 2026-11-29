@@ -12,6 +12,11 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+The root README quickstart accepts the path to any Gomocup-compatible engine executable. The
+example built as a standalone CMake consumer and returned a legal move. Its usage and missing-engine
+diagnostics passed, and all README links resolved. The default build, smoke test and harness check
+passed. The default suite recorded 245 passes and seven live-test skips.
+
 `gomo-cli` v2 (`features/gomo-cli-v2/planning.md`, todos `CLI-18`..`CLI-26`) is complete; no open
 CLI todo remains.
 - `CLI-18`: protocol-neutral analysis unsupported status, `ProtocolCommands::supports(Rules)` inline

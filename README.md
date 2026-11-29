@@ -1,44 +1,18 @@
 # libgomo
 
-A C++23 layer between an application and Gomoku engines. The application talks to one interface,
-`EnginePort`; adapters turn that into each engine's text protocol and parse the engine's output
-back into typed events.
+libgomo is a C++23 library for connecting applications to Gomoku engines. Applications use
+`EnginePort` to start searches. Protocol adapters translate requests into engine commands and
+parse replies into typed events such as search progress and best moves.
 
-Goals: low coupling, several protocols behind one interface, open extension points (custom
-parsers, encoders and commands), and clean parsing of engine output.
+libgomo provides adapters for Gomocup (Piskvork), GTP with KataGomo's Gomoku extensions, and
+KataGomo's `gom` mode. For an interactive or batch terminal application built on the library,
+see the [gomo-cli guide](apps/gomo-cli/README.md).
 
-## Layers
+## Run your first search
 
-```text
- application
-     |  EnginePort / CommandPort
- DeadlineEngine, blocking search()      <- optional helpers (gomo::engine)
-     |
- GomocupEngine | GtpEngine | KataGomoEngine   <- protocol adapters
-     |            parsers (gomo::parse)
- Transport  (ProcessTransport, StreamTransport)
-     |
- engine process
-```
-
-| Library | Role |
-|---|---|
-| `gomo::core` | Protocol-neutral types: `Position`, `Rules`, `Limits`, `SearchEvent`, `EnginePort`. No I/O, thread, process or protocol header (`scripts/check-core-deps.sh`). |
-| `gomo::parse` | Pure text-to-event parsers for Gomocup and GTP lines. |
-| `gomo::transport` | Line-oriented channel to an engine. |
-| `gomo::process` | `ProcessTransport`: spawns the engine as a child process (POSIX). |
-| `gomo::gomocup` | Adapter for Gomocup / Piskvork engines with the Yixin extensions (e.g. Rapfi). |
-| `gomo::gtp` | Adapter for GTP engines with the KataGomo Gomoku extensions. |
-| `gomo::katagomo` | Adapter for KataGomo's `gom` mode. Written from the source; not yet run against a real engine. |
-| `gomo::engine` | `search()` (blocking) and `DeadlineEngine` (adds a time limit to any engine). |
-
-Details: [`docs/design/architecture.md`](docs/design/architecture.md) and the developer guide
-(`docs/guide/developer-guide.pdf`).
-
-## Example
-
-On POSIX, add the libgomo checkout to your CMake project. Save this as `CMakeLists.txt`
-and replace `/path/to/libgomo` with the checkout path.
+This example requires a POSIX system, CMake 3.25 or later, Ninja, a C++23 compiler, a libgomo
+checkout and a Gomocup-compatible engine executable. Create a directory for the example.
+Save the following as `CMakeLists.txt` and replace `/path/to/libgomo` with the checkout path.
 
 ```cmake
 cmake_minimum_required(VERSION 3.25)
@@ -70,68 +44,108 @@ int main(int argc, char** argv) {
     }
 
     auto position = Position::create(15, 15);
-    if (!position || !position->play({7, 7}) || !position->play({8, 7})) return 1;
+    if (!position || !position->play({7, 7}) || !position->play({8, 7})) {
+        std::cerr << "could not set up the position\n";
+        return 1;
+    }
 
     ProcessTransport transport{ProcessOptions{.program = argv[1]}};
     GomocupEngine engine{transport};
-    if (!engine.open()) return 1;
     DeadlineEngine bounded{engine};
+    if (!engine.open()) {
+        transport.close();
+        std::cerr << "could not open the engine\n";
+        return 1;
+    }
+
     auto outcome = search(bounded, *position, Limits{.turnTime = 2000ms});
     transport.close();  // Joins the reader thread while the adapter and decorator are alive.
-    if (!outcome) return 1;
+    if (!outcome) {
+        std::cerr << "could not start the search\n";
+        return 1;
+    }
     if (const auto* best = std::get_if<BestMoveEvent>(&outcome->terminal)) {
         std::cout << "best move: " << best->coord.x << ',' << best->coord.y << '\n';
         return 0;
     }
     if (const auto* error = std::get_if<ErrorEvent>(&outcome->terminal)) {
         std::cerr << "engine error: " << error->message << '\n';
+    } else {
+        std::cerr << "search ended without a move\n";
     }
     return 1;
 }
 ```
 
-Build the example and pass the path to a Gomocup engine such as Rapfi. The program prints
-the engine's move as a zero-based `x,y` coordinate.
+From the example directory, build the program and replace `/path/to/gomocup-engine` with the path
+to your engine executable.
+The program asks the engine to search a 15×15 board with two stones already played. It prints
+the best move as a zero-based `x,y` coordinate.
 
 ```sh
 cmake -S . -B build -G Ninja
 cmake --build build
-./build/first_search /path/to/pbrain-rapfi
+./build/first_search "/path/to/gomocup-engine"
 ```
 
-For a non-blocking search, pass your own `EventSink` to `EnginePort::startSearch`.
-Progress (`InfoEvent`) arrives on the adapter's reader thread. A terminal event reports
-a best move, swap, pass, resignation, or error.
+## Library components
 
-## Extending
+| CMake target | Role |
+|---|---|
+| `gomo::core` | Protocol-neutral types and interfaces, including `Position`, `Rules`, `Limits`, `SearchEvent` and `EnginePort`. |
+| `gomo::parse` | Parsers that turn Gomocup and GTP output into typed events. |
+| `gomo::transport` | Line-oriented transport interface and `StreamTransport` for existing streams. |
+| `gomo::process` | `ProcessTransport` runs the engine as a child process on POSIX. |
+| `gomo::gomocup` | Gomocup adapter with support for Yixin protocol extensions. |
+| `gomo::gtp` | GTP adapter with KataGomo's Gomoku extensions. |
+| `gomo::katagomo` | Adapter for KataGomo's `gom` mode. |
+| `gomo::engine` | Blocking `search()` helper and `DeadlineEngine`, which enforces search deadlines. |
 
-- **Another output format:** pass a `parse::LineParser` to an adapter, or chain it with the default
-  using `chainParsers(custom, parseGomocupLine)`. Unknown output can be returned as `CustomEvent`.
-- **Another request shape:** pass a `RequestEncoder` to build the protocol lines of each search.
-- **Engine-specific commands:** `CommandPort` (implemented by every adapter) sends a command and,
-  if wanted, waits for a terminal event. See `docs/adr/ADR-02-extensible-engine-commands.md`.
-- **Another protocol:** implement `EnginePort` (and optionally `CommandPort`) over any `Transport`.
+For a non-blocking search, pass an `EventSink` to `EnginePort::startSearch` and keep the sink alive
+until the terminal callback returns. The adapter delivers progress (`InfoEvent`) on its reader
+thread. A terminal event reports a best move, swap, pass, resignation or error. `DeadlineEngine`
+can deliver timeout errors from its watchdog thread.
+
+See the [architecture overview](docs/design/architecture.md) and
+[developer guide](docs/guide/developer-guide.pdf) for component dependencies and lifecycle details.
+
+## Extend libgomo
+
+- Supply a `parse::LineParser` to recognise engine-specific output and emit a typed event,
+  including `CustomEvent`. For Gomocup, use `parse::chainParsers(custom, parse::parseGomocupLine)`
+  to keep the built-in parser as a fallback.
+- Supply a `gomo::RequestEncoder` to control how an adapter encodes a search request.
+- Use `CommandPort` to send engine-specific commands. Completion modes vary by adapter.
+  See the [engine command design](docs/adr/ADR-02-extensible-engine-commands.md).
+- Implement `EnginePort` and optionally `CommandPort` to support another protocol.
 
 ## Build and test
 
-Requires CMake >= 3.25, Ninja and a C++23 compiler (checked with g++ 15). Tests use doctest,
-vendored in `third_party/`.
+From the repository root, use CMake 3.25 or later, Ninja and a C++23 compiler. The project has been
+tested with GCC 15 and includes its own copy of doctest.
 
 ```sh
-cmake --preset default && cmake --build --preset default   # Debug, warnings are errors
-ctest --preset default                                     # all tests
-ctest --preset default -R smoke                            # quick check
-cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan   # ThreadSanitizer
+cmake --preset default
+cmake --build --preset default
+ctest --preset default
 ```
 
-Set `GOMO_RAPFI` to a Rapfi executable for the general live tests. Set `GOMO_RAPFI_V2`
-and `GOMO_RAPFI_V3` to the corresponding executables for the version-specific force tests.
-The rectangular-board test also uses `GOMO_RAPFI_V3`. Each live test skips when its
-required executable setting is unset.
+The `default` preset enables warnings as errors in Debug builds and builds `gomo-cli` on POSIX.
+Run `ctest --preset default -R smoke` for a quick check. For ThreadSanitizer, use `tsan` in place
+of `default` in all three commands.
 
-Checks: `scripts/check-core-deps.sh` (core dependency rule),
-`scripts/check-format.sh` (clang-format 21.1.8),
-`node scripts/harness/harness-check.mjs` (docs lint).
+Live integration tests are optional. Each test skips when the environment variable for its engine
+executable is unset. See the [live test configuration](tests/CMakeLists.txt#L111) for the settings.
+
+For contributor checks and project conventions, see the [project commands](CLAUDE.md) and the
+[documentation map](docs/README.md).
+
+## Project status
+
+libgomo is at version 0.1.0. The Gomocup adapter has been tested with a real engine. Testing for
+the GTP and KataGomo `gom` adapters currently uses simulated engine responses. When an application
+calls `stop()`, those adapters let the search run to completion. See the
+[GTP stop investigation](docs/audit/AUD-02-gtp-stop-spike.md).
 
 ## Migrating from PyGomo
 
@@ -149,14 +163,6 @@ and archive paths.
 | Build option and helper | `PYGOMO_WARNINGS_AS_ERRORS`, `pygomo_enable_warnings` | `GOMO_WARNINGS_AS_ERRORS`, `gomo_enable_warnings` |
 | Test targets | `pygomo_*_tests`, `pygomo_smoke` | `gomo_*_tests`, `gomo_smoke` |
 | Fixture definitions | `PYGOMO_FIXTURE_DIR`, `PYGOMO_GTP_FIXTURE_DIR` | `GOMO_FIXTURE_DIR`, `GOMO_GTP_FIXTURE_DIR` |
-| Live test settings | `PYGOMO_RAPFI`, `PYGOMO_RAPFI_V2`, `PYGOMO_RAPFI_V3` | `GOMO_RAPFI`, `GOMO_RAPFI_V2`, `GOMO_RAPFI_V3` |
+| Live test environment variables | `PYGOMO_` prefix | `GOMO_` prefix with the same suffixes |
 
 [Migration decision](docs/audit/AUD-09-libgomo-migration.md)
-
-## Project status
-
-Version 0.1.0. Known limits are listed in [`docs/handoff.md`](docs/handoff.md): GTP and KataGomo
-engines cannot interrupt a search, and Rapfi V3 may drop a command written right after its move
-(`docs/audit/AUD-08`).
-
-Process and layout of `docs/`: see [`docs/README.md`](docs/README.md) and `CLAUDE.md`.
