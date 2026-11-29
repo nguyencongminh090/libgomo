@@ -3148,7 +3148,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_frame\" --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_frame\" --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-07-map",
@@ -3158,7 +3158,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_map\" --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_map\" --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-07-doc",
@@ -3168,7 +3168,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_doc\" --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_doc\" --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-07-compat",
@@ -3178,7 +3178,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[2-6]|cli09)\" --no-tests=error --output-on-failure && git diff --quiet f5ad003 -- tests/profile/profile_test.cpp tests/profile/loader_test.cpp tests/profile/shapes_test.cpp tests/cli tests/fixtures"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[2-6]|cli09)\" --no-tests=error --output-on-failure && git diff --quiet f5ad003 -- tests/profile/profile_test.cpp tests/profile/loader_test.cpp tests/profile/shapes_test.cpp tests/cli tests/fixtures",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-07-suite",
@@ -3188,7 +3188,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && ! grep -rnE \"#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>\" include/gomo/profile src/profile && ! grep -rnEi \"#include[[:space:]]*[\\\"<][^\\\">]*(gomocup|gtp|katagomo|rapfi|transport|process)\" include/gomo/profile src/profile"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && ! grep -rnE \"#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>\" include/gomo/profile src/profile && ! grep -rnEi \"#include[[:space:]]*[\\\"<][^\\\">]*(gomocup|gtp|katagomo|rapfi|transport|process)\" include/gomo/profile src/profile",
-      "passes": false
+      "passes": true
     }
   ]
 }

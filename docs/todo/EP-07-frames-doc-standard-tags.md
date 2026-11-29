@@ -2,7 +2,7 @@
 id: EP-07-frames-doc-standard-tags
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -43,6 +43,35 @@ product's `shapeName` check too (gomo-cli reserves `about`).
 Features in `docs/features.json` with `"todo": "EP-07"`, written when the todo starts.
 
 ## Evidence
+- 2026-11-30, each feature's checked_by run as written after the review fixes, all exit 0:
+  EP-07-frame, -map, -doc: "100% tests passed, 0 tests failed out of 1"; EP-07-compat: "... out
+  of 24" and `git diff --quiet f5ad003` on the old profile tests, `tests/cli`, `tests/fixtures`;
+  EP-07-suite: "100% tests passed, 0 tests failed out of 346" (live Rapfi tests skipped as
+  before), "check-core-deps: OK", "check-cli-deps: OK", "check-format: OK", harness check 0
+  findings, profile boundary greps clean.
+- Code: `include/gomo/profile/profile.hpp` (`FrameDef`, `Profile::frames`/`findFrame`,
+  `frameFields`, `checkFrameDef`; `checkCommandDef` rejects a doc with a control character),
+  `include/gomo/profile/frames.hpp` + `src/profile/frames.cpp` (`userFrames`, `frameEvent`),
+  `src/profile/loader.cpp` (heads `frame`, `map`, `doc`), syntax comment in `loader.hpp`.
+  Tests: `tests/profile/frames_test.cpp` (ep07_frame, ep07_map, ep07_doc). Mutation check:
+  dropping the newline join fails ep07_frame; dropping the already-mapped check fails ep07_map.
+- Decisions (owner may review):
+  - A frame's open/close/body patterns are found in the line (regex_search, like parse rules);
+    groups are ignored. Without `body=` every line inside the frame is body.
+  - `map` errors: a map to the default (`map r custom:r`, no pairs) is refused ("changes
+    nothing"), so "already mapped" can be read from the map itself; a custom tag that names
+    another parse rule or frame is refused (shared tag namespace, reviewer G1). A later
+    `parse`/`frame` named like an earlier map's tag is not checked.
+  - `doc` takes the rest of the line, words joined by one space; commands only.
+  - `parse x` now fails when a frame `x` exists ("'x' is already a frame name"); it cannot
+    fire for files without frames.
+- Reviewer (2026-11-30): changes needed. Fixed: M1 (a second map after an identity map was
+  accepted; row added), L1 (exact messages pinned), L2 (aborted frameEvent, bad close regex,
+  parse rule mapped across calls, standard-tag type mismatch), L3-L5 (comments, braces).
+  Recorded, not changed: G2 (`until=custom:<rule>` is not checked against a later map of that
+  rule; documented in loader.hpp), G3 (gomo-cli now loads `frame`/`map`/`doc` lines instead of
+  reporting them as unknown: `map` takes effect at once, `frame` waits for EP-10, `doc` is not
+  shown yet, and its "(command, parse, rule, layout)" hint is stale; moved to EP-10).
 
 ## Links
 `docs/design/engine-profile.md`, `docs/adr/ADR-05-engine-profile.md`,

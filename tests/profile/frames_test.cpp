@@ -184,6 +184,8 @@ TEST_CASE("ep07_frame a bad hand-built FrameDef is an error naming it, never an 
           "f: empty body pattern");
     CHECK(error(FrameDef{.name = "f", .open = "(", .close = "^B", .map = custom})
               .starts_with("f: bad open regex: "));
+    CHECK(error(FrameDef{.name = "f", .open = "^A", .close = ")", .map = custom})
+              .starts_with("f: bad close regex: "));
     CHECK(error(FrameDef{.name = "f", .open = "^A", .close = "^B", .body = "[", .map = custom})
               .starts_with("f: bad body regex: "));
     CHECK(error(FrameDef{.name  = "f",
@@ -293,8 +295,19 @@ TEST_CASE("ep07_map a bad map line is reported and leaves the rule as it was") {
     CHECK(failOn(rule, "map r info depth=s") ==
           "u.ext:1: r: string field 's' cannot fill info 'depth'");
     CHECK(failOn(rule, "map r message") == "u.ext:1: r: message maps exactly one field to 'text'");
-    CHECK(failOn(rule, "map r custom:gomo.cell label=s").starts_with("u.ext:1: r: "));
-    CHECK(failOn(rule, "map r custom:gomo.other").starts_with("u.ext:1: r: "));
+    CHECK(failOn(rule, "map r custom:gomo.cell label=s") ==
+          "u.ext:1: r: gomo.cell needs field 'coord'");
+    CHECK(failOn(rule, "map r custom:gomo.other") ==
+          "u.ext:1: r: tag 'gomo.other' is reserved (gomo.*)");
+    CHECK(failOn(rule, "map r custom:gomo.progress done=s") ==
+          "u.ext:1: r: gomo.progress field 'done' must be int");
+    // An identity map would leave the rule looking unmapped, so a second map could follow.
+    CHECK(failOn(rule, "map r custom:r") == "u.ext:1: map 'r' changes nothing");
+    CHECK(failOn(rule + "map r custom:r s=s\n", "map r info") == "u.ext:1: 'r' is already mapped");
+    CHECK(failOn(rule + "parse q regex=^Q\nframe f open=^A close=^B\n", "map r custom:q") ==
+          "u.ext:1: tag 'q' is already a parse rule or frame name");
+    CHECK(failOn(rule + "frame f open=^A close=^B\n", "map r custom:f") ==
+          "u.ext:1: tag 'f' is already a parse rule or frame name");
     CHECK(failOn("frame f open=^A close=^B\n", "map f info depth=lines") ==
           "u.ext:1: f: string field 'lines' cannot fill info 'depth'");
     // A map before its rule names nothing yet.
@@ -338,4 +351,19 @@ TEST_CASE("ep07_doc checkCommandDef rejects a doc with a control character") {
     CHECK(checkCommandDef(def).has_value());
     def.doc = "bad\nline";
     CHECK(checkCommandDef(def).error() == "vcn: doc holds a control character");
+}
+
+TEST_CASE("ep07_frame frameEvent on an aborted frame gives an empty close") {
+    const FrameDef def{
+        .name = "f", .open = "^A", .close = "^B", .map = EventMap{Target::Custom, "f", {}}};
+    const parse::Frame aborted{.kind = 0, .open = "A", .body = {"x", "y"}, .close = std::nullopt};
+    CHECK(frameEvent(def, aborted) == SearchEvent{frameCustom("f", "A", "x\ny", "")});
+}
+
+TEST_CASE("ep07_map re-targets a parse rule loaded by an earlier call") {
+    Profile profile;
+    REQUIRE(
+        load("a.ext", "parse say regex=\"^SAY (.*)$\" fields=t:string\n", profile).errors.empty());
+    REQUIRE(load("b.ext", "map say message text=t\n", profile).errors.empty());
+    CHECK(profile.findShape("say")->map == EventMap{Target::Message, {}, {{"t", "text"}}});
 }

@@ -68,7 +68,7 @@ std::vector<std::string_view> split(std::string_view text, char sep) {
     return parts;
 }
 
-// A command or parse rule name: a letter, then letters, digits, `-` or `_`.
+// A command, parse rule or frame name, or a map tag: a letter, then letters, digits, `-` or `_`.
 bool isName(std::string_view text) noexcept {
     const auto word = [](char c) {
         return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
@@ -78,6 +78,8 @@ bool isName(std::string_view text) noexcept {
     return !text.empty() && letter(text.front()) && std::ranges::all_of(text, word);
 }
 
+// Tests below 0x20 only: the head and terminator messages are pinned (EP-03); `doc` also
+// rejects DEL, as checkCommandDef does.
 bool hasControl(std::string_view text) noexcept {
     return std::ranges::any_of(text, [](char c) { return static_cast<unsigned char>(c) < 0x20; });
 }
@@ -288,8 +290,9 @@ std::expected<FrameDef, std::string> parseFrameLine(std::span<const Token> words
     // A frame's event carries its name as the tag, so the product's tag rule applies.
     if (auto why = objection(checks.shapeName, frame.name)) return Fail(std::move(*why));
     if (known.findFrame(frame.name)) return Fail("frame '" + frame.name + "' already defined");
-    if (known.findShape(frame.name))
+    if (known.findShape(frame.name)) {
         return Fail("'" + frame.name + "' is already a parse rule name");
+    }
     auto options = keyValues(words.subspan(1), kFrameKeys);
     if (!options) return std::unexpected(options.error());
     const Token* open  = options->get("open");
@@ -315,7 +318,8 @@ std::expected<FrameDef, std::string> parseFrameLine(std::span<const Token> words
     return frame;
 }
 
-std::expected<EventMap, std::string> parseTarget(std::string_view text, const LoadChecks& checks) {
+std::expected<EventMap, std::string> parseTarget(std::string_view text, std::string_view name,
+                                                 const Profile& known, const LoadChecks& checks) {
     if (text == "info") return EventMap{Target::Info, {}, {}};
     if (text == "message") return EventMap{Target::Message, {}, {}};
     if (text.starts_with("custom:") && text.size() > 7) {
@@ -326,6 +330,10 @@ std::expected<EventMap, std::string> parseTarget(std::string_view text, const Lo
                 return Fail("bad tag '" + tag + "' (a letter, then letters, digits, - or _)");
             }
             if (auto why = objection(checks.shapeName, tag)) return Fail(std::move(*why));
+            // Rule and frame names are tags: another one's name would give two sources one tag.
+            if (tag != name && (known.findShape(tag) || known.findFrame(tag))) {
+                return Fail("tag '" + tag + "' is already a parse rule or frame name");
+            }
         }
         return EventMap{Target::Custom, tag, {}};
     }
@@ -346,10 +354,11 @@ std::expected<void, std::string> parseMapLine(std::span<const Token> words, Prof
         return Fail("no parse rule or frame '" + name + "' to map");
     }
     const EventMap& current = shape != into.shapes.end() ? shape->map : frame->map;
-    if (current != EventMap{Target::Custom, name, {}})
-        return Fail("'" + name + "' is already mapped");
+    // The default map marks an unmapped definition, so a map to it is refused below.
+    const EventMap unmapped{Target::Custom, name, {}};
+    if (current != unmapped) return Fail("'" + name + "' is already mapped");
     if (words.size() < 2) return Fail("missing target (info, message or custom:<tag>)");
-    auto map = parseTarget(words[1].text, checks);
+    auto map = parseTarget(words[1].text, name, into, checks);
     if (!map) return std::unexpected(map.error());
     for (const Token& word : words.subspan(2)) {
         const auto eq = word.text.find('=');
@@ -358,6 +367,7 @@ std::expected<void, std::string> parseMapLine(std::span<const Token> words, Prof
         }
         map->fields.push_back(FieldMap{word.text.substr(eq + 1), word.text.substr(0, eq)});
     }
+    if (*map == unmapped) return Fail("map '" + name + "' changes nothing");
     if (shape != into.shapes.end()) {
         ShapeDef mapped = *shape;
         mapped.map      = *map;
