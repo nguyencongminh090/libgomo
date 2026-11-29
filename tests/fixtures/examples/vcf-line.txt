@@ -1,0 +1,5 @@
+# Invented for the DIST-02 custom parser example (examples/custom_parser.cpp); not captured from
+# an engine. The fake engine replays the lines after `OK`, then prints its own info line and move.
+OK
+MESSAGE Depth 3-4 | Eval 120 | Time 2ms | H8
+MESSAGE VCF 7,7 depth 9

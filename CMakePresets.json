@@ -10,7 +10,8 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "GOMO_WARNINGS_AS_ERRORS": "ON",
-        "GOMO_BUILD_CLI": "ON"
+        "GOMO_BUILD_CLI": "ON",
+        "GOMO_BUILD_EXAMPLES": "ON"
       }
     },
     {

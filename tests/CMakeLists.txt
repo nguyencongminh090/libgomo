@@ -274,6 +274,34 @@ add_test(NAME style_format
 add_test(NAME build_release COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-release-build.sh)
 set_tests_properties(build_release PROPERTIES LABELS release_build TIMEOUT 1800 RUN_SERIAL TRUE)
 
+# A scripted Gomocup engine (CLI-05) for the gomo-cli tests and the example runs (DIST-02).
+if(UNIX)
+  add_executable(fake_gomocup fake_engine/fake_gomocup.cpp)
+  gomo_enable_warnings(fake_gomocup)
+endif()
+
+# DIST-02: each example runs against the fake engine, never a real one; the output is checked.
+if(TARGET gomo_example_search AND TARGET fake_gomocup)
+  set(fake "$<TARGET_FILE:fake_gomocup>")
+  add_test(NAME example_search COMMAND gomo_example_search ${fake})
+  set_tests_properties(example_search PROPERTIES PASS_REGULAR_EXPRESSION "best move [0-9]+,[0-9]+")
+  add_test(NAME example_stop COMMAND gomo_example_stop ${fake} --think)
+  set_tests_properties(example_stop PROPERTIES
+    PASS_REGULAR_EXPRESSION "progress seen, stopping\nstopped, best move [0-9]+,[0-9]+")
+  add_test(NAME example_custom_parser
+           COMMAND gomo_example_custom_parser ${fake}
+                   --replay ${PROJECT_SOURCE_DIR}/tests/fixtures/examples/vcf-line.txt)
+  set_tests_properties(example_custom_parser PROPERTIES
+    PASS_REGULAR_EXPRESSION "custom event vcf: move=7,7 depth=9\nbest move [0-9]+,[0-9]+")
+  add_test(NAME example_deadline COMMAND gomo_example_deadline ${fake} --silent)
+  set_tests_properties(example_deadline PROPERTIES
+    PASS_REGULAR_EXPRESSION "engine error: engine did not answer")
+  # PASS_REGULAR_EXPRESSION ignores the exit code, so a refusal or a sanitizer report must still
+  # fail the test. A lost stop() or deadline hangs, so the timeout is short.
+  set_tests_properties(example_search example_stop example_custom_parser example_deadline
+    PROPERTIES FAIL_REGULAR_EXPRESSION "usage:|search refused|Sanitizer" TIMEOUT 30)
+endif()
+
 # gomo-cli tests (planning gomo-cli). Only when the app is built.
 if(TARGET gomo_cli_core)
   add_executable(gomo_cli_tests main.cpp cli/wake_test.cpp cli/coord_notation_test.cpp
@@ -303,9 +331,7 @@ if(TARGET gomo_cli_core)
   foreach(group kind queue wake gen order classify close threads)
     add_test(NAME cli04_${group} COMMAND gomo_cli_tests "-tc=cli04_${group}*")
   endforeach()
-  # CLI-05: a scripted Gomocup engine, run by absolute path (ProcessTransport chdirs first).
-  add_executable(fake_gomocup fake_engine/fake_gomocup.cpp)
-  gomo_enable_warnings(fake_gomocup)
+  # CLI-05: the scripted Gomocup engine, run by absolute path (ProcessTransport chdirs first).
   add_dependencies(gomo_cli_tests fake_gomocup)
   target_compile_definitions(gomo_cli_tests PRIVATE
     GOMO_FAKE_GOMOCUP="$<TARGET_FILE:fake_gomocup>"

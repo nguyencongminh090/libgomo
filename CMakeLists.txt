@@ -12,6 +12,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 option(GOMO_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 # The gomo-cli app (apps/gomo-cli) and its vendored FTXUI; off so library consumers skip them.
 option(GOMO_BUILD_CLI "Build the gomo-cli terminal app (POSIX only)" OFF)
+# Example programs in examples/ (POSIX only); the presets turn it on so they cannot rot.
+option(GOMO_BUILD_EXAMPLES "Build the example programs" OFF)
 
 function(gomo_enable_warnings target)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -94,6 +96,10 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/libgomoConfig.cmake"
 
 if(GOMO_BUILD_CLI AND UNIX)
   add_subdirectory(apps/gomo-cli)
+endif()
+
+if(GOMO_BUILD_EXAMPLES)
+  add_subdirectory(examples)
 endif()
 
 enable_testing()
