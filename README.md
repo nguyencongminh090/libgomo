@@ -88,6 +88,21 @@ cmake --build build
 ./build/first_search "/path/to/gomocup-engine"
 ```
 
+## Use an installed library
+
+From the libgomo checkout, build and install the library and public headers to a local prefix.
+
+```sh
+cmake -S . -B build/install -G Ninja
+cmake --build build/install
+cmake --install build/install --prefix "$PWD/build/prefix"
+```
+
+In the first-search example, replace `add_subdirectory(...)` with
+`find_package(libgomo CONFIG REQUIRED)`. Configure the example with
+`-DCMAKE_PREFIX_PATH=/path/to/libgomo/build/prefix` and use the same `gomo::` targets.
+`gomo::process` is available on POSIX.
+
 ## Library components
 
 | CMake target | Role |

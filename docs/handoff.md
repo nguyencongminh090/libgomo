@@ -6,20 +6,24 @@ status: active
 owner: claude
 created: 2026-11-29
 supersedes: []
-links: [gomo-cli, ADR-03-cli-tui-library]
+links: [DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui-library]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-No todo is active. GRAM-10 done this session: gomo-cli INFO setup lines go through
-`formatSetter`; output frozen by `gram10_*` tests (byte-identical), 322/322 ctest. Its three
-features were written by Claude on the owner's "do GRAM-10" and should get a glance.
+DIST-01 is implemented and verified. The install-tree consumer passed after relocating the
+prefix. The test suite reported 316 passing tests and seven optional Rapfi skips. The todo
+remains active pending owner-defined acceptance entries.
+Earlier, GRAM-10 routed gomo-cli INFO setup lines through `formatSetter`; `gram10_*` tests
+verify byte-identical output. Its three features were written by Claude on the owner's
+"do GRAM-10" and should get a glance.
 Earlier (same day): GRAM-01..09 orchestrator run, tsan 318/318; rollback tag
 `backup/pre-orchestrator`.
 
 ## Next step
-- BUILD-01, DIST-01, DIST-02 (owner adds features first), or `engine-profile`.
+- Add the owner-defined DIST-01 acceptance entries, then run their checks.
+- BUILD-01 has local work in progress. Other backlog work includes DIST-02 and `engine-profile`.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 

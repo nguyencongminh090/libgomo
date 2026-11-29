@@ -388,3 +388,12 @@ if(TARGET gomo_cli_core)
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)
+
+# Absolute install destinations cannot be staged safely with --prefix.
+if(NOT CMAKE_CROSSCOMPILING AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}"
+   AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+  configure_file(dist/install_consumer.cmake.in install_consumer.cmake @ONLY)
+  add_test(NAME dist01_install_consumer
+           COMMAND "${CMAKE_COMMAND}" "-Dconfig=$<CONFIG>"
+                   -P "${CMAKE_CURRENT_BINARY_DIR}/install_consumer.cmake")
+endif()

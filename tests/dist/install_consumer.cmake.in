@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.25)
+
+set(work_dir "@CMAKE_CURRENT_BINARY_DIR@/dist01/${config}")
+file(REMOVE_RECURSE "${work_dir}")
+set(staging "${work_dir}/staging")
+set(prefix "${work_dir}/relocated prefix")
+if(config)
+  set(build_config --config "${config}")
+  set(test_config -C "${config}")
+endif()
+
+execute_process(
+  COMMAND "${CMAKE_COMMAND}" -E env --unset=DESTDIR
+          "${CMAKE_COMMAND}" --install "@PROJECT_BINARY_DIR@" --prefix "${staging}"
+          ${build_config}
+  COMMAND_ERROR_IS_FATAL ANY)
+file(RENAME "${staging}" "${prefix}")
+
+execute_process(
+  COMMAND "${CMAKE_COMMAND}" -S "@CMAKE_CURRENT_SOURCE_DIR@/dist"
+          -B "${work_dir}/consumer" -G "@CMAKE_GENERATOR@"
+          "-DCMAKE_GENERATOR_PLATFORM=@CMAKE_GENERATOR_PLATFORM@"
+          "-DCMAKE_GENERATOR_TOOLSET=@CMAKE_GENERATOR_TOOLSET@"
+          "-DCMAKE_GENERATOR_INSTANCE=@CMAKE_GENERATOR_INSTANCE@"
+          "-DCMAKE_CXX_COMPILER=@CMAKE_CXX_COMPILER@"
+          "-DCMAKE_BUILD_TYPE=${config}"
+          [=[-DCMAKE_CXX_FLAGS=@CMAKE_CXX_FLAGS@]=]
+          [=[-DCMAKE_EXE_LINKER_FLAGS=@CMAKE_EXE_LINKER_FLAGS@]=]
+          "-Dpackage_dir=${prefix}/@GOMO_INSTALL_CMAKEDIR@"
+          "-Dexpect_process=@UNIX@"
+  COMMAND_ERROR_IS_FATAL ANY)
+execute_process(
+  COMMAND "${CMAKE_COMMAND}" --build "${work_dir}/consumer" ${build_config}
+  COMMAND_ERROR_IS_FATAL ANY)
+execute_process(
+  COMMAND "@CMAKE_CTEST_COMMAND@" --test-dir "${work_dir}/consumer"
+          ${test_config} --output-on-failure --no-tests=error
+  COMMAND_ERROR_IS_FATAL ANY)
