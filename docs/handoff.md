@@ -12,24 +12,31 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-No todo is active. This session prepared the next run instead of coding:
-- Backlog reviewed: BUILD-01, DIST-01, DIST-02, GRAM-01..09 (all size M). The `protocol-grammar`
-  planning is approved, so GRAM-01..09 can start; dependency order GRAM-01 -> 02 -> (03, 04) -> 05
-  -> (06, 07) -> (08, 09). BUILD-01 and DIST-01/02 are independent.
-- `prompts/orchestrator.md`: a Sonnet orchestrator that runs todos in waves (designer brief by
-  Opus medium / Sonnet high -> write-only executors codex medium|high, agy neon-medium, Claude
-  subagents -> one build + verify script per wave -> one reviewer pass after all todos).
-  Briefs go to `.claude/briefs/` (git-ignored).
-- Rollback point: tag `backup/pre-orchestrator` (commit `b5cbdc8`), pushed to origin.
+No todo is active. This session ran `prompts/orchestrator.md` over GRAM-01..09 (the
+`protocol-grammar` planning): 6 waves, all 9 todos done, 18 features passing, one reviewer pass
+(no correctness bug; doc and Evidence fixes in commit 5532003). Rollback point is still tag
+`backup/pre-orchestrator`.
 
 ## Next step
-Open a new Sonnet session, paste `prompts/orchestrator.md`, set `{{TODOS}}` (e.g. `GRAM-01..GRAM-09`).
-Before including BUILD-01, DIST-01 or DIST-02, the owner adds their features to `docs/features.json`
-(the orchestrator's gate drops todos without features).
+- Owner: reword feature `GRAM-07-tests`; it still says KataGomo goes through the envelope frame,
+  but the owner decided (2026-11-29) to keep KataGomo line-based.
+- Record follow-up todos: gomo-cli `gomocupSetupLines` / `GomocupProtocol::extension` onto
+  `formatSetter`; `gram08_samples` keeps its own copy of `kTerminalSamples`; `gram08_terminal`
+  tests a state the load path never reaches; Gomocup parse is 3.2x slower (Debug, partly
+  `guessTokens` on every fallback line) if a budget is ever set.
+- Fold the run's fixes into `prompts/orchestrator.md`: the orchestrator commits each executor
+  worktree before merging; it creates Claude implementers' worktrees itself (not
+  `isolation: worktree`); prompts go through a file; clang-format after each merge; the TODO.md
+  active marker is `[~]`; `harness-track.mjs` only shows a todo, so `passes` is set in
+  `docs/features.json` after running `checked_by`.
+- Then BUILD-01, DIST-01, DIST-02 (owner adds their features first), or `engine-profile`.
 
 ## Uncertain
-- Orchestrator prompt is untested: first run should be watched (worktree paths for codex/agy, the
-  `harness-track.mjs` step for marking passes, merge conflicts in `tests/CMakeLists.txt`).
+- GRAM run: owner-approved deviations are in each GRAM todo's Evidence (extra lex units, strict
+  `parseRange`, `UnparsedEvent ==` compares `line` only, CR/LF as blanks, exact large counts,
+  KataGomo not framed, `kTerminalSamples` kept, Setter as a factory). GtpEngine feeds its Framer
+  under `mutex_` (library predicates only), against the Framer doc's advice. A Duration
+  formatted in ms above INT_MAX does not parse back. The `INFO PV` frame wire format is unverified.
 - Live V3 checks use `Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi`; the dev
   `build-release` binary fails `ext09_live` (no answer on 15x10), and the failed REQUIRE then
   aborts with "pure virtual method called" (test teardown order; not filed yet).
@@ -61,7 +68,8 @@ Before including BUILD-01, DIST-01 or DIST-02, the owner adds their features to 
 - `rule` with no Gomocup id is refused at `go`, not inline (needs a `supports` on the protocol).
 - CLI-12 done (library): ProcessTransport makes a relative program path with '/' absolute when
   a workingDirectory is set. Rapfi path from the repo is `../../Lab/Rapfi_V2/...`.
-- `dead1_callback` failed once in a full parallel run (passed 26 reruns); timing flake to watch.
+- `dead1_callback` timing flake: failed once in a full run on 2026-11-29 again (passed 30
+  reruns); earlier once in a parallel run (26 reruns passed).
 - gomo-cli: manual runs use Rapfi V2 by path (`../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi`),
   not on PATH. `gomo_cli_engine` is an INTERFACE target until CLI-04 gives it sources.
   Design id `CLI-11` is taken by `docs/design/gomo-cli.md`; the next new CLI todo is CLI-12.
