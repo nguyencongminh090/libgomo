@@ -10,6 +10,7 @@
 
 #include "gomo/core/coord.hpp"
 #include "gomo/core/score.hpp"
+#include "gomo/core/token.hpp"
 #include "gomo/core/value.hpp"
 
 namespace gomo {
@@ -82,8 +83,13 @@ struct MessageEvent {
 /// A line the parser did not understand at all. Kept so nothing an engine says is silently lost.
 struct UnparsedEvent {
     std::string line{};  ///< The whole line, without the line ending.
+    /// Best-effort typed reading of `line`, one guessed token per word (ADR-04 rule 4). Filled by
+    /// the shape matcher's fallback; empty from parsers that do not guess.
+    std::vector<lex::GuessedToken> tokens{};
 
-    bool operator==(const UnparsedEvent&) const = default;
+    /// Compares `line` only: filled `tokens` are a function of `line`, and parsers that do not
+    /// guess leave them empty, so both forms of one line compare equal.
+    bool operator==(const UnparsedEvent& other) const { return line == other.line; }
 };
 
 /// Output only an application's own parser understands, as typed fields. Not terminal.

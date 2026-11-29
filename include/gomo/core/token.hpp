@@ -159,4 +159,23 @@ struct Token {
 /// match the kind, or for a Label outside the label range.
 [[nodiscard]] std::optional<std::string> formatToken(const Token& token);
 
+/// One word of a line no shape matched, read by guessing (ADR-04 rules 4 and 6). The kind comes
+/// from guessToken's fixed order, not from a declared slot type, so it is only a best guess.
+struct GuessedToken {
+    Token       token{};   ///< The guessed kind and its value.
+    std::size_t column{};  ///< 0-based byte offset of the word in the line.
+    std::size_t length{};  ///< Byte length of the word: line.substr(column, length) is its text.
+
+    /// Compares token, column and length.
+    bool operator==(const GuessedToken&) const = default;
+};
+
+/// Reads `text` by the fixed guess order Move (`x,y,c`), Coord (`x,y`), Int, Count (only with a
+/// K, M, G or T suffix), Double, else Text; the first that accepts all of `text` wins. Never
+/// fails.
+[[nodiscard]] Token guessToken(std::string_view text);
+
+/// Splits `line` at blanks (as splitLexemes does) and guesses each word, in line order.
+[[nodiscard]] std::vector<GuessedToken> guessTokens(std::string_view line);
+
 }  // namespace gomo::lex

@@ -267,4 +267,25 @@ std::optional<std::string> formatToken(const Token& token) {
     return std::nullopt;
 }
 
+Token guessToken(std::string_view text) {
+    // Fixed order (ADR-04 rule 6): the first reading that accepts the whole text wins.
+    for (const TokenKind kind : {TokenKind::Move, TokenKind::Coord, TokenKind::Int}) {
+        if (auto token = parseToken(kind, text)) return *token;
+    }
+    // Count only with a suffix: parseCount also rounds plain decimals such as 0.56.
+    if (!text.empty() && std::string_view{"KMGT"}.find(text.back()) != std::string_view::npos) {
+        if (auto token = parseToken(TokenKind::Count, text)) return *token;
+    }
+    if (auto token = parseToken(TokenKind::Double, text)) return *token;
+    return Token{TokenKind::Text, std::string{text}};
+}
+
+std::vector<GuessedToken> guessTokens(std::string_view line) {
+    std::vector<GuessedToken> tokens;
+    for (const Lexeme& lexeme : splitLexemes(line)) {
+        tokens.push_back(GuessedToken{guessToken(lexeme.text), lexeme.column, lexeme.text.size()});
+    }
+    return tokens;
+}
+
 }  // namespace gomo::lex
