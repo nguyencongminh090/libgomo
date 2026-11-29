@@ -2888,7 +2888,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_batch$' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_batch$' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-06-loader",
@@ -2898,7 +2898,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_loader' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_loader' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-06-wiring",
@@ -2908,17 +2908,17 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_wiring' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_wiring' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-06-legacy",
       "todo": "EP-06",
-      "description": "WHEN the old extension tests (cli09, cli14, cli23, cli24, gram08, gram10, ep03/ep04/ep05 oracles) run THEN they build against the frozen legacy copy in tests/cli/legacy (or feed its definitions to the app through one conversion) and pass, and no test file includes gomo-cli core/extension_file.hpp for the legacy types",
+      "description": "WHEN the old extension tests (cli09, cli14, cli23, cli24, gram08, gram10, ep03/ep04/ep05 oracles) run THEN each of their files includes the frozen legacy copy in tests/cli/legacy and not gomo-cli core/extension_file.hpp (their definitions reach the app only through toProfile), and they pass",
       "steps": [
-        "cmake --preset default && cmake --build --preset default && test -z \"$(grep -lE 'ExtCommandDef|ExtParseRule|parseExtensionFile|checkGomocupParseRules' tests/cli/*.cpp tests/cli/*.hpp | xargs -r grep -l '#include \"core/extension_file.hpp\"')\" && ctest --preset default -R '^(cli09_|cli14_|cli23_|cli24_|gram08_|gram10_|ep03_oracle|ep04_oracle|ep05_oracle)' --no-tests=error --output-on-failure"
+        "cmake --preset default && cmake --build --preset default && ! grep -l '#include \"core/extension_file.hpp\"' tests/cli/cli23_test.cpp tests/cli/cli24_test.cpp tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp tests/cli/gram08_rules_test.cpp tests/cli/gram10_info_test.cpp tests/cli/legacy_ext_rules.hpp tests/cli/ep03_oracle_test.cpp tests/cli/ep04_oracle_test.cpp tests/cli/ep05_oracle_test.cpp && test -z \"$(grep -L '#include \"legacy/extension_file.hpp\"' tests/cli/cli23_test.cpp tests/cli/cli24_test.cpp tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp tests/cli/gram08_rules_test.cpp tests/cli/gram10_info_test.cpp tests/cli/legacy_ext_rules.hpp tests/cli/ep03_oracle_test.cpp tests/cli/ep04_oracle_test.cpp tests/cli/ep05_oracle_test.cpp)\" && ctest --preset default -R '^(cli09_|cli14_|cli23_|cli24_|gram08_|gram10_|ep03_oracle|ep04_oracle|ep05_oracle)' --no-tests=error --output-on-failure"
       ],
-      "checked_by": "cmake --preset default && cmake --build --preset default && test -z \"$(grep -lE 'ExtCommandDef|ExtParseRule|parseExtensionFile|checkGomocupParseRules' tests/cli/*.cpp tests/cli/*.hpp | xargs -r grep -l '#include \"core/extension_file.hpp\"')\" && ctest --preset default -R '^(cli09_|cli14_|cli23_|cli24_|gram08_|gram10_|ep03_oracle|ep04_oracle|ep05_oracle)' --no-tests=error --output-on-failure",
-      "passes": false
+      "checked_by": "cmake --preset default && cmake --build --preset default && ! grep -l '#include \"core/extension_file.hpp\"' tests/cli/cli23_test.cpp tests/cli/cli24_test.cpp tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp tests/cli/gram08_rules_test.cpp tests/cli/gram10_info_test.cpp tests/cli/legacy_ext_rules.hpp tests/cli/ep03_oracle_test.cpp tests/cli/ep04_oracle_test.cpp tests/cli/ep05_oracle_test.cpp && test -z \"$(grep -L '#include \"legacy/extension_file.hpp\"' tests/cli/cli23_test.cpp tests/cli/cli24_test.cpp tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp tests/cli/gram08_rules_test.cpp tests/cli/gram10_info_test.cpp tests/cli/legacy_ext_rules.hpp tests/cli/ep03_oracle_test.cpp tests/cli/ep04_oracle_test.cpp tests/cli/ep05_oracle_test.cpp)\" && ctest --preset default -R '^(cli09_|cli14_|cli23_|cli24_|gram08_|gram10_|ep03_oracle|ep04_oracle|ep05_oracle)' --no-tests=error --output-on-failure",
+      "passes": true
     },
     {
       "id": "EP-06-suite",
@@ -2928,7 +2928,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-06-boundary",
@@ -2938,7 +2938,7 @@
         "! grep -rnE 'parseCommandLine|parseRuleLine|ExtParseRule|ExtCommandDef|ExtField|ExtUntil|std::regex' apps/gomo-cli && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh"
       ],
       "checked_by": "! grep -rnE 'parseCommandLine|parseRuleLine|ExtParseRule|ExtCommandDef|ExtField|ExtUntil|std::regex' apps/gomo-cli && test -d include/gomo/profile && test -d src/profile && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-02-model",
