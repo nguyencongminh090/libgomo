@@ -12,6 +12,7 @@
 #include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/gomocup_parser.hpp"
 #include "gomo/parse/shape_parser.hpp"
+#include "gomo/profile/frames.hpp"
 #include "gomo/profile/shapes.hpp"
 
 namespace gomo {
@@ -83,6 +84,27 @@ std::expected<parse::LineParser, std::string> gomocupProfileParser(const profile
         if (result.tier == Tier::Terminal) return SearchEvent{UnparsedEvent{std::string{line}}};
         return std::move(result.event);
     }};
+}
+
+std::expected<GomocupFrames, std::string> gomocupProfileFrames(const profile::Profile& profile,
+                                                               parse::LineParser       protect) {
+    auto kinds = profile::userFrames(profile);
+    if (!kinds) return std::unexpected(std::move(kinds.error()));
+    GomocupFrames frames;
+    if (kinds->empty()) return frames;
+    // Framer::add fails only on an empty or repeated name or test; userFrames gives neither.
+    for (parse::FrameKind& kind : *kinds) static_cast<void>(frames.framer.add(std::move(kind)));
+    if (protect) {
+        static_cast<void>(frames.framer.addTerminal(
+            parse::codeLine("protected", [protect = std::move(protect)](std::string_view line) {
+                return !std::holds_alternative<UnparsedEvent>(protect(line));
+            })));
+    }
+    // Frame::kind indexes the profile's frames: the Framer holds only these kinds, in this order.
+    frames.toEvent = [defs = profile.frames](const parse::Frame& frame) {
+        return profile::frameEvent(defs.at(frame.kind), frame);
+    };
+    return frames;
 }
 
 }  // namespace gomo

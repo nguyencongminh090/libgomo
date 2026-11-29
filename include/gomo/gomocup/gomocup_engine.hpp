@@ -10,10 +10,22 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/parse/frame.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/transport/transport.hpp"
 
 namespace gomo {
+
+/// Blocks of lines a GomocupEngine assembles before its parser reads single lines (ADR-05 rule 4).
+/// Build them from a profile with gomocupProfileFrames (gomocup_profile.hpp).
+struct GomocupFrames {
+    /// The kinds to assemble. The engine adds parseGomocupLine's terminal lines (moves, SWAP,
+    /// ERROR, ...) as terminal tests, so a frame never holds one; no kinds: no framing.
+    parse::Framer framer{};
+    /// The event of a complete frame, on the reader thread; it must be pure. Empty: the frame's
+    /// lines are parsed one by one, as an aborted frame's are.
+    std::function<SearchEvent(const parse::Frame&)> toEvent{};
+};
 
 /// EnginePort for engines that speak Gomocup / Piskvork with the Yixin extensions.
 /// The transport is not owned and must outlive the engine. Call open() once before use.
@@ -32,8 +44,12 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     /// The ERROR rule and the illegal-move check run on the parser's result, so they still hold.
     /// `encoder` builds the lines of each search; empty means encode::defaultGomocupRequest.
     /// It runs under the engine's lock, so it must be pure and must not call back into it.
+    /// `frames` are fed every line first: a line that opens or continues a frame yields no event
+    /// then; a complete frame yields toEvent's event at its close line. A frame cut short by a
+    /// terminal line or a close yields its lines one by one through `parser`, before the
+    /// terminal event or the close's ErrorEvent, to the same sink.
     explicit GomocupEngine(Transport& transport, parse::LineParser parser = {},
-                           RequestEncoder encoder = {});
+                           RequestEncoder encoder = {}, GomocupFrames frames = {});
 
     /// Starts reading from the transport. Returns NotReady if the transport cannot start.
     [[nodiscard]] std::expected<void, EngineError> open();
@@ -89,6 +105,11 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
   private:
     void onLine(std::string_view line) override;
     void onClosed(CloseReason reason) override;
+    // Delivers one event read from `line` to the running sink (the ERROR, illegal-move and
+    // completion rules).
+    void deliver(std::string_view line, SearchEvent event);
+    // Delivers an aborted frame's lines one by one, as if they had not been framed.
+    void replay(const parse::Frame& frame);
 
     // Swallows events while a None command is written; its address marks the engine Busy.
     struct DiscardSink final : EventSink {
@@ -113,8 +134,11 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     std::expected<void, EngineError> writeCommand(const std::vector<std::string>& lines,
                                                   std::uint64_t id, bool none, EventSink*& dropped);
 
-    Transport&              transport_;
-    parse::LineParser       parser_;
+    Transport&        transport_;
+    parse::LineParser parser_;
+    // Reader thread only (onLine, onClosed), never under a lock: the transport serialises them.
+    GomocupFrames           frames_;
+    bool                    framed_;
     RequestEncoder          encoder_;
     bool                    customEncoder_;
     std::mutex              mutex_;

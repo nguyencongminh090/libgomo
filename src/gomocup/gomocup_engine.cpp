@@ -7,11 +7,20 @@
 
 namespace gomo {
 
-GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, RequestEncoder encoder)
+GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, RequestEncoder encoder,
+                             GomocupFrames frames)
     : transport_(transport),
       parser_(parser ? std::move(parser) : parse::LineParser{parse::parseGomocupLine}),
+      frames_(std::move(frames)), framed_(frames_.framer.kindCount() > 0),
       customEncoder_(static_cast<bool>(encoder)) {
     encoder_ = customEncoder_ ? std::move(encoder) : RequestEncoder{encode::defaultGomocupRequest};
+    if (framed_) {
+        // A frame never claims a line that ends a search (ADR-05 rule 5); a valid line cannot fail.
+        static_cast<void>(frames_.framer.addTerminal(
+            parse::codeLine("gomocup-terminal", [](std::string_view line) {
+                return isTerminal(parse::parseGomocupLine(line));
+            })));
+    }
 }
 
 std::expected<void, EngineError> GomocupEngine::open() {
@@ -86,8 +95,34 @@ std::expected<void, EngineError> GomocupEngine::sendRaw(std::string_view line) {
 }
 
 void GomocupEngine::onLine(std::string_view line) {
-    SearchEvent event = parser_(line);  // reader thread, outside the lock
-    EventSink*  sink  = nullptr;
+    if (framed_) {
+        parse::FrameStep step = frames_.framer.feed(line);
+        // An aborted frame's lines come first: they arrived before the line that cut it short.
+        if (step.ended && !step.ended->complete()) replay(*step.ended);
+        switch (step.role) {
+        case parse::FrameRole::Open:
+        case parse::FrameRole::Body: return;
+        case parse::FrameRole::Close:
+            if (frames_.toEvent) {
+                deliver(line, frames_.toEvent(*step.ended));
+            } else {
+                replay(*step.ended);
+                deliver(line, parser_(line));
+            }
+            return;
+        case parse::FrameRole::Outside: break;
+        }
+    }
+    deliver(line, parser_(line));  // reader thread, outside the lock
+}
+
+void GomocupEngine::replay(const parse::Frame& frame) {
+    deliver(frame.open, parser_(frame.open));
+    for (const std::string& body : frame.body) deliver(body, parser_(body));
+}
+
+void GomocupEngine::deliver(std::string_view line, SearchEvent event) {
+    EventSink*                              sink = nullptr;
     std::function<bool(const SearchEvent&)> until;
     std::uint64_t                           id      = 0;
     bool                                    claimed = false;
@@ -134,6 +169,10 @@ void GomocupEngine::onLine(std::string_view line) {
 }
 
 void GomocupEngine::onClosed(CloseReason) {
+    // Lines of a frame the close cut short reach the sink before its ErrorEvent.
+    if (framed_) {
+        if (auto open = frames_.framer.reset()) replay(*open);
+    }
     EventSink* sink    = nullptr;
     EventSink* dropped = nullptr;  // a queued command that was never claimed
     {

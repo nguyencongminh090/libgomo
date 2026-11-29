@@ -63,6 +63,11 @@ Names are a sketch; each todo fixes them with doc comments in `include/gomo/prof
   const parse::Frame&) -> SearchEvent`. The loader's `map <rule-or-frame> <target> [to=from...]`
   head reaches the Info/Message targets and the standard tags (owner, 2026-11-30); `doc
   <command> <text>` sets `CommandDef::doc`.
+- `gomo_gomocup` (EP-09): `GomocupFrames { parse::Framer framer; std::function<SearchEvent(const
+  parse::Frame&)> toEvent; }` as GomocupEngine's fourth constructor argument (fed before the
+  parser; the engine adds the Gomocup terminals; an aborted frame's lines are parsed one by one
+  before the terminal event or the close's ErrorEvent), built by `gomocupProfileFrames(profile,
+  protect)`.
 - `LoadResult { std::vector<LoadError> errors; std::vector<UnknownLine> unknown; }` from
   `load(std::string_view file, std::string_view text, Profile& into)`. Never throws; a bad line is
   skipped and reported, the rest loads (today's behaviour).

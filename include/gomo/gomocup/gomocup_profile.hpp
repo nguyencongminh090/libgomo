@@ -1,6 +1,7 @@
 // A profile on the Gomocup side (adapter layer, ADR-05 rule 5, design EP-08): the load-time check
 // that drops shapes claiming a terminal line, the guarded parser for the adapter's parser seam
-// (GomocupEngine, chained before parseGomocupLine), and the lines of a profile command (EP-05).
+// (GomocupEngine, chained before parseGomocupLine), its frames (EP-09), and the lines of a
+// profile command (EP-05).
 #pragma once
 
 #include <expected>
@@ -12,6 +13,7 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/search_request.hpp"
 #include "gomo/core/value.hpp"
+#include "gomo/gomocup/gomocup_engine.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/profile/loader.hpp"
 #include "gomo/profile/profile.hpp"
@@ -38,6 +40,15 @@ namespace gomo {
 /// `protect` (kept inside) must be safe to call concurrently. Errors: those of
 /// profile::userShapes.
 [[nodiscard]] std::expected<parse::LineParser, std::string> gomocupProfileParser(
+    const profile::Profile& profile, parse::LineParser protect = {});
+
+/// Frames for GomocupEngine's constructor: the profile's frames (profile::userFrames) in profile
+/// order, each complete frame mapped by profile::frameEvent, plus a terminal test for every line
+/// `protect` parses to anything but UnparsedEvent (GomocupEngine adds the Gomocup terminals), so
+/// a frame never claims, for example, an application's ABOUT reply. No kinds when the profile has
+/// no frames. The tests and the mapper are immutable and safe to run on several reader threads;
+/// `protect` must be too. Errors: those of profile::userFrames.
+[[nodiscard]] std::expected<GomocupFrames, std::string> gomocupProfileFrames(
     const profile::Profile& profile, parse::LineParser protect = {});
 
 }  // namespace gomo

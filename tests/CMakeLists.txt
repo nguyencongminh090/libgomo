@@ -136,7 +136,8 @@ add_executable(gomo_gomocup_tests
   gomocup/gomocup_encode_test.cpp
   gomocup/gomocup_command_test.cpp
   gomocup/gomocup_profile_test.cpp
-  gomocup/gomocup_profile_command_test.cpp)
+  gomocup/gomocup_profile_command_test.cpp
+  gomocup/gomocup_frames_test.cpp)
 target_link_libraries(gomo_gomocup_tests PRIVATE gomo::gomocup gomo::engine)
 target_include_directories(gomo_gomocup_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_gomocup_tests)
@@ -147,6 +148,10 @@ add_test(NAME ext02_gomocup COMMAND gomo_gomocup_tests "-tc=ext02_*")
 add_test(NAME ext03_gomocup COMMAND gomo_gomocup_tests "-tc=ext03_*")
 add_test(NAME ep04_gomocup COMMAND gomo_gomocup_tests "-tc=ep04_gomocup*")
 add_test(NAME ep05_gomocup COMMAND gomo_gomocup_tests "-tc=ep05_gomocup*")
+# EP-09: GomocupEngine assembles profile frames (GomocupFrames, gomocupProfileFrames).
+foreach(group frames abort profile)
+  add_test(NAME ep09_${group} COMMAND gomo_gomocup_tests "-tc=ep09_${group}*")
+endforeach()
 add_test(NAME ext05_gomocup COMMAND gomo_gomocup_tests "-tc=ext05_*")
 add_test(NAME ext09_gomocup COMMAND gomo_gomocup_tests "-tc=ext09_gomocup*")
 foreach(group default custom refuse board_block)
