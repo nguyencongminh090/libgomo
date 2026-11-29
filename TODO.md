@@ -1,9 +1,9 @@
 # TODO
 
 ## Backlog
-- [ ] **EP-10.** gomo-cli: profile frames, doc text, standard tags, docs - size M - [detail](docs/todo/EP-10-cli-frames-tags-docs.md)
 
 ## Active
+- [~] **EP-10.** gomo-cli: profile frames, doc text, standard tags, docs - size M - [detail](docs/todo/EP-10-cli-frames-tags-docs.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)

@@ -3239,6 +3239,66 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && git diff --quiet 2e2b9b3 -- src/gtp src/katagomo include/gomo/gtp include/gomo/katagomo",
       "passes": true
+    },
+    {
+      "id": "EP-10-frames",
+      "todo": "EP-10",
+      "description": "WHEN the ep10_frames tests run gomo-cli's session over fake_gomocup with an extension file loaded through loadExtensionFile, gomocupExtensionParser and setExtensionFrames THEN a frame the engine prints during a search reaches the session as one CustomEvent (custom area, lines joined) and a frame cut short by the move reaches it line by line; setExtensionFrames gives Gomocup the frames with no message and, for GTP and KataGomo, reports each frame as file:line: frame '<name>' needs the Gomocup protocol; ignored",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_frames$\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_frames$\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-10-tags",
+      "todo": "EP-10",
+      "description": "WHEN the ep10_tags tests run THEN gomo.cell, gomo.status and gomo.progress events from mapped parse rules (fake_gomocup replay through the session) are kept latest per cell and per key in first-seen order with the latest progress, are not listed as raw custom rows, are cleared when a request starts, and show escaped in the analysis view (cell rows in letter notation, a status line, a progress line with its percent) and as a one-character mark on the board (only on empty cells not taken by the best move or PV); render snapshots show them",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_tags$\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_tags$\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-10-help",
+      "todo": "EP-10",
+      "description": "WHEN gomo-cli runs headless (--script) over fake_gomocup with an extension file holding a doc line and `help <command>` THEN it prints the command line with its argument types and doc text, and the TUI help overlay topic shows the same line (ep10_help); a frame, map and doc line now load in gomo-cli instead of being reported as unknown definitions (declared intended difference)",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_help$\" --no-tests=error --output-on-failure && ctest --preset default -R \"^ep10_batch$\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep10_help$\" --no-tests=error --output-on-failure && ctest --preset default -R \"^ep10_batch$\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-10-compat",
+      "todo": "EP-10",
+      "description": "WHEN the EP-06 goldens and the earlier extension tests run THEN ep06_batch passes against its unchanged goldens and the ep03..ep06 oracles, cli09, cli14 and the earlier ep07/ep09 entries pass, with no file under tests/fixtures/ep06 or an existing tests/cli test edited",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[3-7]|ep09|cli09|cli14)\" --no-tests=error --output-on-failure && git diff --quiet e9c1e25 -- tests/fixtures tests/cli/legacy tests/cli/ep06_test.cpp tests/cli/ep06_batch.sh tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[3-7]|ep09|cli09|cli14)\" --no-tests=error --output-on-failure && git diff --quiet e9c1e25 -- tests/fixtures tests/cli/legacy tests/cli/ep06_test.cpp tests/cli/ep06_batch.sh tests/cli/custom_panel_test.cpp tests/cli/extension_file_test.cpp tests/cli/extension_session_test.cpp",
+      "passes": false
+    },
+    {
+      "id": "EP-10-docs",
+      "todo": "EP-10",
+      "description": "WHEN a reader opens the gomo-cli README and the developer guide source THEN the README extension-file section documents the frame, map and doc heads and how gomo-cli shows gomo.cell, gomo.status and gomo.progress, and the guide has a section on engine profiles naming the same heads, the standard tags and frames (Gomocup only)",
+      "steps": [
+        "grep -q \"^frame \\|\\`frame \" apps/gomo-cli/README.md && grep -q \"map \" apps/gomo-cli/README.md && grep -q \"doc \" apps/gomo-cli/README.md && grep -q \"gomo.cell\" apps/gomo-cli/README.md && grep -q \"gomo.progress\" apps/gomo-cli/README.md && grep -q \"gomo.cell\" docs/guide/developer-guide.tex && grep -qi \"frame\" docs/guide/developer-guide.tex && grep -q \"gomocupProfileFrames\" docs/guide/developer-guide.tex"
+      ],
+      "checked_by": "grep -q \"^frame \\|\\`frame \" apps/gomo-cli/README.md && grep -q \"map \" apps/gomo-cli/README.md && grep -q \"doc \" apps/gomo-cli/README.md && grep -q \"gomo.cell\" apps/gomo-cli/README.md && grep -q \"gomo.progress\" apps/gomo-cli/README.md && grep -q \"gomo.cell\" docs/guide/developer-guide.tex && grep -qi \"frame\" docs/guide/developer-guide.tex && grep -q \"gomocupProfileFrames\" docs/guide/developer-guide.tex",
+      "passes": false
+    },
+    {
+      "id": "EP-10-suite",
+      "todo": "EP-10",
+      "description": "WHEN the full default suite and the repo checks run THEN all ctest entries pass and the core and cli dependency checks, the format check and the harness check pass",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
     }
   ]
 }

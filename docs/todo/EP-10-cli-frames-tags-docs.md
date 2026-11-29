@@ -2,7 +2,7 @@
 id: EP-10-cli-frames-tags-docs
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-11-30
 supersedes: []
