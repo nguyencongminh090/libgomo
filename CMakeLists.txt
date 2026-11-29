@@ -26,7 +26,7 @@ endfunction()
 
 # Protocol-neutral core. It links nothing else (see scripts/check-core-deps.sh).
 add_library(gomo_core STATIC src/core/position.cpp src/core/value.cpp src/core/command_port.cpp
-                             src/core/token.cpp)
+                             src/core/token.cpp src/core/line_shape.cpp)
 add_library(gomo::core ALIAS gomo_core)
 target_include_directories(gomo_core PUBLIC include)
 target_compile_features(gomo_core PUBLIC cxx_std_23)
@@ -42,7 +42,8 @@ target_link_libraries(gomo_transport PUBLIC Threads::Threads)
 gomo_enable_warnings(gomo_transport)
 
 # Pure text-to-event parsers. Depend on the core only.
-add_library(gomo_parse STATIC src/parse/gomocup_parser.cpp src/parse/gtp_parser.cpp)
+add_library(gomo_parse STATIC src/parse/gomocup_parser.cpp src/parse/gtp_parser.cpp
+                              src/parse/shape_parser.cpp)
 add_library(gomo::parse ALIAS gomo_parse)
 target_include_directories(gomo_parse PUBLIC include)
 target_compile_features(gomo_parse PUBLIC cxx_std_23)
