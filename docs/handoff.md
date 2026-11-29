@@ -6,28 +6,30 @@ status: active
 owner: claude
 created: 2026-11-30
 supersedes: []
-links: [EP-05-profile-command-side, EP-04-profile-parse-side, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
+links: [EP-06-cli-on-library-profile, EP-05-profile-command-side, EP-07-frames-doc-standard-tags, ADR-05-engine-profile, EP-08-engine-profile-design]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-EP-05 done (2026-11-30): `profile::completion` / `profile::matchesToken`
-(`include/gomo/profile/completion.hpp`), `encode::gomocupSetupLines` / `gomocupWallLines`
-(layout-aware setup, moved from gomo-cli) and `encode::profileCommand` in `gomo_gomocup`. Oracle
-test `ep05_oracle` compares them with gomo-cli's `GomocupProtocol::extension` and
-`gomocupSetupLines`.
+EP-06 code complete (2026-11-30), todo still **active**: gomo-cli loads `--ext` through
+`profile::load` (`core/extension_file` keeps rule/layout, name checks, `commandArgs`), Session uses
+`profile::completion`/`matchesToken`, Gomocup wiring uses `encode::profileCommand`,
+`encode::gomocupSetupLines` and `gomocupProfileParser`. Old tests run on a frozen copy in
+`tests/cli/legacy` (namespace `legacy_ext`). All six EP-06 features pass (suite 343/343).
 
 ## Next step
-- EP-06 (gomo-cli on the library profile). Its Traps list what EP-03, EP-04 and EP-05 left for it:
-  `gomocupProfileParser` / `dropGomocupTerminalShapes`, `LoadChecks` built-in names and
-  `about`, and from EP-05 `encode::profileCommand`, `encode::gomocupSetupLines`,
-  `profile::completion` / `matchesToken` in `Session` (keep `RequestSink::until`'s
-  cancel/nudge wrapper); move `ep03`/`ep04`/`ep05_oracle` onto frozen legacy copies.
-- Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (goes away when gomo-cli
-  uses `encode::gomocupSetupLines`).
+- Owner answers the two open questions in the EP-06 Evidence ("Open for the owner"): the
+  `gram10_extension` retarget, and the Claude-written / rescoped EP-06 features. Then close
+  EP-06 (status done, TODO.md `[x]`, `harness-check`).
+- Then EP-07 (frame and doc heads, standard-tag rendering, docs).
 
 ## Uncertain
+- EP-06 intended differences (rows in `tests/cli/ep06_test.cpp`): a parse rule naming a field
+  twice is rejected; `GomocupProtocol::extension` refuses args that do not fit the def, and a
+  String argument with a control byte or DEL (Session then answers Unsupported). `ep06_batch`
+  goldens (`tests/fixtures/ep06`) were recorded from the pre-EP-06 binary; re-record only on an
+  intended change (`tests/cli/ep06_batch.sh ... --record`).
 - EP-05 decisions for owner review (in its Evidence): setup lines moved into gomo_gomocup,
   `profileCommand` returns completion None and refuses (Unsupported) bad args, a String with a
   control character and a non-finite Double; `matchesToken` public. The five EP-05 features
@@ -42,9 +44,8 @@ test `ep05_oracle` compares them with gomo-cli's `GomocupProtocol::extension` an
 - EP-02 decisions not in the planning are listed in its Evidence (`mate` target, one Candidate
   per match, Message one field to `text`, reserved `gomo.*`, Coords fields allowed in the
   model, `findShape`); the owner may review.
-- EP-06 option (c) narrows ADR-05's "extension tests are the safety net": the old tests then run
-  against the legacy copy and serve as an oracle. Whether that needs a superseding ADR is the
-  owner's call (ADRs are immutable, so it is recorded in the EP-06 todo and design doc).
+- EP-06 option (c) narrows ADR-05's "extension tests are the safety net" (now in effect: old tests run
+  on the frozen copy). Whether that needs a superseding ADR is the owner's call.
 - DIST-02: `fake_gomocup` now builds in any POSIX tree (not only with gomo-cli). The examples
   were not added to the developer guide (the PDF would need a rebuild); each file and
   `examples/README.md` point to the guide sections instead. No CI config exists in the repo.

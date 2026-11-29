@@ -73,11 +73,28 @@ Features in `docs/features.json` with `"todo": "EP-06"`, written when the todo s
   - a parse rule naming a field twice is now rejected (`r: field 'x' declared twice`; EP-03);
   - `GomocupProtocol::extension` refuses arguments that do not fit the definition (Unsupported,
     via `encode::profileCommand`); the old builder formatted anything. Session types arguments
-    with `commandArgs` first, so gomo-cli never makes such a call; `gram10_extension` built a def
-    without `args` but passed one, so it now runs on the frozen builder (assertion unchanged).
+    with `commandArgs` first, so only the next case reaches it from gomo-cli; `gram10_extension`
+    built a def without `args` but passed one, so it now runs on the frozen builder (assertion
+    unchanged; see the owner questions below).
+  - a String argument holding a control byte or DEL (the tokenizer keeps a quoted tab and any
+    other such byte): the old builder sent it, now Session answers Unsupported and sends nothing
+    (reviewer finding; row `ep06_wiring intended difference, a String argument ...`).
 - Decisions: the extension parser is built for every protocol, as before (the old code did not
   narrow it to Gomocup); `gomocupExtensionParser` errors (a shape that does not compile) are
   reported like load errors. The README points at `gomo/profile/loader.hpp` for the syntax.
+- Reviewer (2026-11-30): changes needed. Fixed: the control-character difference was undeclared
+  and untested (row added, claim above corrected); stale header of `ep05_oracle_test.cpp`.
+  Checked: the Gomocup-only drop in `main.cpp` matches the pre-EP-06 code. Noted, not changed:
+  the cli09/cli14 session rigs keep the frozen parser (the app parser runs live in ep06_batch and
+  line by line in ep06_wiring).
+- **Open for the owner (the todo stays active until answered):**
+  1. `gram10_extension` retargeted to the frozen builder. The reviewer reads this as against the
+     Don't (option c covers frozen types, not a swapped unit under test). Alternatives: accept
+     it; or let the test declare `args=int` (an edit of its setup, same expected lines) so it
+     checks gomo-cli's `GomocupProtocol::extension` again.
+  2. Feature edits without the owner (tracking-files rule): the six EP-06 features were written
+     by Claude at todo start (as in EP-03..EP-05), and EP-06-legacy's checked_by was rescoped
+     mid-todo (see above). Approve or change them.
 - No superseding ADR written (option c and ADR-05's "extension tests are the safety net" stay
   the owner's call, as recorded in the Traps).
 

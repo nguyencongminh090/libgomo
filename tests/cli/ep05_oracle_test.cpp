@@ -1,5 +1,6 @@
-// EP-05: the library's encode::profileCommand and encode::gomocupSetupLines against gomo-cli's
-// GomocupProtocol::extension and gomocupSetupLines, on the same command files and requests.
+// EP-05: the library's encode::profileCommand and encode::gomocupSetupLines against the frozen
+// pre-EP-06 GomocupProtocol::extension and gomocupSetupLines (tests/cli/legacy), on the same
+// command files and requests.
 #include <doctest.h>
 
 #include <chrono>

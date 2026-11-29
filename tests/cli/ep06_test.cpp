@@ -314,7 +314,7 @@ TEST_CASE("ep06_wiring extension commands put the same lines on the wire as befo
 
 TEST_CASE("ep06_wiring intended difference, arguments that do not fit the definition") {
     // The old builder formatted any values; encode::profileCommand checks them against def.args.
-    // Session always types them with commandArgs first, so gomo-cli never sends such a call.
+    // Session types them with commandArgs first, so only a String row below reaches it.
     const cli::GomocupProtocol protocol;
     const auto                 req = requests().front();
     old::Extensions            legacy;
@@ -323,6 +323,34 @@ TEST_CASE("ep06_wiring intended difference, arguments that do not fit the defini
     CHECK(old::gomocupExtension(legacy.commands.front(), args, req).has_value());
     CHECK(protocol.extension(old::toProfile(legacy.commands.front()), args, req).error() ==
           gomo::EngineError::Unsupported);
+}
+
+TEST_CASE("ep06_wiring intended difference, a String argument with a control character") {
+    // The command-line tokenizer keeps a tab inside quotes and any other control byte or DEL, and
+    // commandArgs passes the String on; the old builder put it on the wire, encode::profileCommand
+    // refuses it (it could start a new line), so Session reports Unsupported and sends nothing.
+    const cli::GomocupProtocol protocol;
+    const auto                 req  = requests().front();
+    const std::string          line = "command echo name=ECHO args=string";
+    old::Extensions            legacy;
+    REQUIRE(old::parseExtensionFile("t.ext", line, legacy).empty());
+    cli::Extensions app;
+    REQUIRE(cli::loadExtensionFile("t.ext", line, app).empty());
+    for (const std::string& word : std::vector<std::string>{"a\tb",
+                                                            "a\x01"
+                                                            "b",
+                                                            "a\x7f"}) {
+        CAPTURE(word);
+        const std::vector<std::string> words{word};
+        const auto                     a = old::commandArgs(legacy.commands.front(), words, 15, 15);
+        const auto b = cli::commandArgs(app.profile.commands.front(), words, 15, 15);
+        REQUIRE(a);
+        REQUIRE(b);
+        CHECK(*b == *a);
+        CHECK(old::gomocupExtension(legacy.commands.front(), *a, req).has_value());
+        const auto built = protocol.extension(app.profile.commands.front(), *b, req);
+        CHECK(built.error() == gomo::EngineError::Unsupported);
+    }
 }
 
 TEST_CASE("ep06_wiring the parse rules are dropped and matched the same as before") {
