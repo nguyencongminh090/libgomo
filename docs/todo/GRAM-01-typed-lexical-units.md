@@ -2,7 +2,7 @@
 id: GRAM-01-typed-lexical-units
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -34,5 +34,18 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   everything passes, with no existing test edited.
 
 ## Evidence
+2026-11-29 (orchestrator wave 1; brief by opus designer, code by codex high):
+- New `gomo::lex` in `include/gomo/core/token.hpp` / `src/core/token.cpp`: lexeme/field
+  splitters with byte columns, parse/format pairs (Int, Natural, Count, Range, Score, Coord,
+  Label, Move, PercentRate, UnitRate, Double, Duration, Text), owning `Token` with `==`.
+  `Score` moved verbatim to `include/gomo/core/score.hpp` (avoids a cycle for GRAM-04).
+- Owner-approved deviations: four extra units (Natural, Label, Double, Duration); strict
+  `parseRange` (GRAM-06 keeps `5-x` via Natural); `parseDouble` rejects inf/nan (GRAM-07
+  decides for GTP); `parseCount` rejects NaN and integers above ~9e18.
+- Open: a Duration formatted in ms above INT_MAX does not parse back (executor QUESTION).
+- Verification:
+  - `ctest --preset default -R '^gram01_' --no-tests=error --output-on-failure`: 13/13 passed.
+  - GRAM-01-suite (build, `ctest --preset default`, check-core-deps, check-format): 265/265
+    passed, all scripts passed; `node scripts/harness/harness-check.mjs`: 0 findings.
 ## Links
 `src/parse/gomocup_parser.cpp` helpers, `src/parse/gtp_parser.cpp` helpers, `include/gomo/core/value.hpp`

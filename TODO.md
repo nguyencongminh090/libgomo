@@ -14,9 +14,9 @@
 - [ ] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
 
 ## Active
-- [~] **GRAM-01.** Public typed lexical units in the core - size M - [detail](docs/todo/GRAM-01-typed-lexical-units.md)
 
 ## Done
+- [x] **GRAM-01.** Public typed lexical units in the core - size M - [detail](docs/todo/GRAM-01-typed-lexical-units.md)
 - [x] **CLI-01.** CMake skeleton for gomo-cli with vendored FTXUI - size M - [detail](docs/todo/CLI-01-cmake-skeleton-ftxui.md)
 - [x] **CLI-02.** Pure command parser, coordinate notation and argument parser - size M - [detail](docs/todo/CLI-02-command-parser.md)
 - [x] **CLI-03.** Game model: undo/redo by replay, move list, rules, layout, save/load - size M - [detail](docs/todo/CLI-03-game-model.md)
