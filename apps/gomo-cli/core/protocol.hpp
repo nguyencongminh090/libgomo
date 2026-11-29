@@ -63,6 +63,10 @@ class ProtocolCommands {
     /// Gomocup an `ERROR` line, which the adapter turns into a MessageEvent).
     [[nodiscard]] virtual bool isErrorReply(const SearchEvent& event) const = 0;
 
+    /// True when this protocol can express `rules`. Used by `:rule` to validate inline when a
+    /// custom RequestEncoder is installed (where EnginePort::supports() accepts any Rules).
+    [[nodiscard]] virtual bool supports(const Rules& rules) const;
+
     /// Builds the lines of extension command `def` with its typed `args` (commandArgs), using
     /// `request` for `setup=position` and `block=position`. The completion is left None: the
     /// session sets it from `def.until`. Errors: Unsupported (the default, for a protocol without

@@ -73,6 +73,8 @@ class GomocupProtocol final : public ProtocolCommands {
     [[nodiscard]] bool isNudgeReply(const SearchEvent& event) const override;
     /// True for a MessageEvent starting with `ERROR` (GomocupEngine turns ERROR lines into it).
     [[nodiscard]] bool isErrorReply(const SearchEvent& event) const override;
+    /// True when `rules` has a Gomocup rule id (encode::gomocupRuleId).
+    [[nodiscard]] bool supports(const Rules& rules) const override;
     /// `setup=position`: gomocupSetupLines and a YXBOARD block first (Rapfi answers position
     /// commands with `No game has been started` otherwise). Then the head with its args
     /// (format(Value)), with `block=position` one `x,y,c` line per move and `x,y,3` per wall, and

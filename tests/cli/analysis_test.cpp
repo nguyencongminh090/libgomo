@@ -421,8 +421,8 @@ TEST_CASE("cli08_unsupported: V3's unknown-command reply ends it as unsupported,
     REQUIRE(r.act("analyze h8 i9"));
     REQUIRE(r.waitState<SessionState::Idle>());
     CHECK(r.session->analysisEnd() == AnalysisEnd::Unsupported);
-    CHECK(r.session->lastError() == "YXANALZ unsupported by the engine");
-    CHECK(gomo::cli::makeAnalysisView(*r.session, std::nullopt).status == "YXANALZ unsupported");
+    CHECK(r.session->lastError() == "analysis unsupported by the engine");
+    CHECK(gomo::cli::makeAnalysisView(*r.session, std::nullopt).status == "analysis unsupported");
     // The list lines and DONE come back as unknown commands after the request ended: they stay
     // in the console and change nothing.
     REQUIRE(r.waitFor([&] {

@@ -12,6 +12,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 #include <ftxui/component/event.hpp>
@@ -24,14 +25,25 @@
 
 namespace gomo::cli::tui {
 
+/// File I/O hooks for Shell's `save` and `load` actions. Empty callbacks default to
+/// std::ifstream/std::ofstream; tests inject in-memory callbacks to avoid filesystem I/O.
+struct FileIo {
+    /// Reads the whole file at `path`; returns std::nullopt when unreadable.
+    std::function<std::optional<std::string>(const std::string& path)> read;
+    /// Writes `content` to `path` (truncating); returns false on write error.
+    std::function<bool(const std::string& path, std::string_view content)> write;
+};
+
 /// Keyboard focus, board cursor, move list selection, console and command line over one Session.
 class Shell {
   public:
     /// `session` must outlive the shell; `quit` ends the app loop (q, Ctrl-C, a Quit action).
     /// `wake` posts an event to the app loop (UI thread). With it `engine restart` is deferred:
     /// the next render() shows "restarting" and calls `wake` once, and the next onEvent() then
-    /// runs the blocking restart (CLI-16). Without it the restart runs inside dispatch().
-    Shell(Session& session, std::function<void()> quit, std::function<void()> wake = {});
+    /// runs the blocking restart (CLI-16). Without it the restart runs inside dispatch(). `fileIo`
+    /// overrides filesystem access for `save` and `load` when non-empty.
+    Shell(Session& session, std::function<void()> quit, std::function<void()> wake = {},
+          FileIo fileIo = {});
 
     /// Drains the session's event queue (Session::processEvents) into the console. Call on every
     /// event and frame.
@@ -92,6 +104,7 @@ class Shell {
     Session&                   session_;
     std::function<void()>      quit_;
     std::function<void()>      wake_;
+    FileIo                     fileIo_;
     bool                       restartFramed_{false};  // the "restarting" frame was rendered
     Panel                      focus_{Panel::Board};
     bool                       commandActive_{false};

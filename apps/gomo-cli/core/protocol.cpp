@@ -4,6 +4,8 @@
 
 namespace gomo::cli {
 
+bool ProtocolCommands::supports(const Rules&) const { return true; }
+
 std::expected<Command, EngineError> ProtocolCommands::extension(const ExtCommandDef&,
                                                                 std::span<const Value>,
                                                                 const SearchRequest&) const {

@@ -1,6 +1,14 @@
 # TODO
 
 ## Backlog
+- [ ] **CLI-19.** Multi-protocol wiring (gomocup, gtp, katagomo) - size M - [detail](docs/todo/CLI-19-multi-protocol-wiring.md)
+- [ ] **CLI-20.** Board aesthetics and analysis table readability - size M - [detail](docs/todo/CLI-20-board-aesthetics-analysis-columns.md)
+- [ ] **CLI-21.** Responsive layout, panel toggles, status/footer split, and Tab cycle - size M - [detail](docs/todo/CLI-21-responsive-layout-panel-toggles-tab.md)
+- [ ] **CLI-22.** CommandLine cursor editing and multi-word Tab completion - size M - [detail](docs/todo/CLI-22-cmdline-editing-completion.md)
+- [ ] **CLI-23.** Help overlay, analysis Enter-to-play, and basic mouse support - size M - [detail](docs/todo/CLI-23-help-overlay-analysis-enter-mouse.md)
+- [ ] **CLI-24.** Short CLI flags, documented help, startup load, and command aliases - size M - [detail](docs/todo/CLI-24-cli-flags-help-load-aliases.md)
+- [ ] **CLI-25.** Headless batch mode (--batch / --script, plain text + --json) - size M - [detail](docs/todo/CLI-25-headless-batch-mode.md)
+- [ ] **CLI-26.** Update docs and run tsan + live verification for gomo-cli v2 - size M - [detail](docs/todo/CLI-26-v2-docs-tsan-verification.md)
 
 ## Active
 
@@ -21,6 +29,7 @@
 - [x] **CLI-15.** A refused force leaves the running Until cancelled - size S - [detail](docs/todo/CLI-15-refused-force-keeps-cancel.md)
 - [x] **CLI-16.** Show "restarting" while the engine restarts - size S - [detail](docs/todo/CLI-16-restarting-status.md)
 - [x] **CLI-17.** A forced plain command wipes the search's analysis - size S - [detail](docs/todo/CLI-17-forced-cmd-keeps-analysis.md)
+- [x] **CLI-18.** Protocol-neutral core, tui dep check, and injected Shell file I/O - size M - [detail](docs/todo/CLI-18-protocol-neutral-core-deps-io.md)
 - [x] **CORE-01.** CMake skeleton and protocol-neutral core types - size M - [detail](docs/todo/CORE-01-cmake-skeleton-core-types.md)
 - [x] **CORE-02.** Tuần tự hóa callback của DeadlineEngine khi hết hạn - size M - [detail](docs/todo/CORE-02-serialize-deadline-callbacks.md)
 - [x] **CORE-03.** Bổ sung phụ thuộc và vòng đời phiên vào sơ đồ kiến trúc - size M - [detail](docs/todo/CORE-03-document-architecture-lifecycle.md)

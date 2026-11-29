@@ -6,6 +6,8 @@
 #     on the ports (EnginePort, CommandPort) only.
 #  3. Nothing in the library (include/, src/, the top-level CMakeLists.txt outside its one
 #     GOMO_BUILD_CLI switch) refers to apps/: the library never depends on the app.
+#  4. apps/gomo-cli/tui (except main.cpp) includes no wiring/ header: only main.cpp wires the
+#     engine stack to the TUI.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -20,6 +22,11 @@ if grep -rnE '#include[[:space:]]*[<"](gomo/(gomocup|gtp|katagomo|process)/|wiri
      apps/gomo-cli/core; then
   status=1
 fi
+for f in apps/gomo-cli/tui/*.hpp apps/gomo-cli/tui/*.cpp; do
+  [ -e "$f" ] || continue
+  [ "$(basename "$f")" = "main.cpp" ] && continue
+  if grep -nE '#include[[:space:]]*[<"]wiring/' "$f"; then status=1; fi
+done
 if grep -rnE 'apps/|gomo_cli|gomo-cli' include src; then status=1; fi
 # The top-level CMakeLists may mention apps/ only in its add_subdirectory(apps/gomo-cli) line.
 if grep -nE 'apps/|gomo_cli' CMakeLists.txt | grep -vE 'add_subdirectory\(apps/gomo-cli\)|^[0-9]+:#'; then

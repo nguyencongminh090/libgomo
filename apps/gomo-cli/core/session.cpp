@@ -242,7 +242,7 @@ std::expected<Handled, SessionError> Session::boardAction(const Action& action) 
     }
     const bool rulesChanged = next.rules() != game_.rules();
     if (rulesChanged && link_ && !std::holds_alternative<SessionState::Closed>(state_) &&
-        !link_->engine().supports(next.rules())) {
+        (!link_->engine().supports(next.rules()) || !link_->protocol().supports(next.rules()))) {
         auto refused = refuse(EngineError::Unsupported);
         return std::unexpected(refused.error());
     }
@@ -531,7 +531,7 @@ void Session::onEngineEvent(const EngineEvent& item) {
     if (item.last && !isTerminal(event) && link_ &&
         std::holds_alternative<SessionState::Analyzing>(state_)) {
         analysisEnd_ = link_->protocol().analysisEnd(event);
-        if (analysisEnd_ == AnalysisEnd::Unsupported) error_ = "YXANALZ unsupported by the engine";
+        if (analysisEnd_ == AnalysisEnd::Unsupported) error_ = "analysis unsupported by the engine";
     }
     if (item.last || isTerminal(event)) endRequest(event, item.requestId == searchId_);
 }

@@ -151,6 +151,10 @@ bool GomocupProtocol::isErrorReply(const SearchEvent& event) const {
     return message && message->text.starts_with("ERROR");
 }
 
+bool GomocupProtocol::supports(const Rules& rules) const {
+    return encode::gomocupRuleId(rules).has_value();
+}
+
 }  // namespace gomo::cli
 
 namespace gomo::cli {

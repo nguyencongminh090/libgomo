@@ -255,7 +255,7 @@ AnalysisView makeAnalysisView(const Session& session, std::optional<std::size_t>
     }
     switch (session.analysisEnd()) {
     case AnalysisEnd::NoValidMove: view.status = "no valid analyze move"; break;
-    case AnalysisEnd::Unsupported: view.status = "YXANALZ unsupported"; break;
+    case AnalysisEnd::Unsupported: view.status = "analysis unsupported"; break;
     case AnalysisEnd::None:
         if (!current && !report.empty()) view.status = "report of another position";
         break;

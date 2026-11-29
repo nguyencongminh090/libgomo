@@ -367,10 +367,9 @@ TEST_CASE("cli05_error: an analysis answered only by ERROR ends at the ERROR") {
     CHECK(r.session->bestMove().has_value());
 }
 
-TEST_CASE("cli05_refuse: rules the encoder cannot send are refused at go, nothing is sent") {
-    Rig r({});
-    REQUIRE(r.act("rule renju opening swap1"));
-    const auto refused = r.act("go");
+TEST_CASE("cli05_refuse: rules the encoder cannot send are refused inline, nothing is sent") {
+    Rig        r({});
+    const auto refused = r.act("rule renju opening swap1");
     REQUIRE_FALSE(refused);
     CHECK(refused.error().text == "the engine cannot express this request");
     CHECK(r.in<SessionState::Idle>());

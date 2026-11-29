@@ -2388,7 +2388,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli18_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli18_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-18-deps",
@@ -2398,7 +2398,7 @@
         "scripts/check-cli-deps.sh && scripts/check-core-deps.sh"
       ],
       "checked_by": "scripts/check-cli-deps.sh && scripts/check-core-deps.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-18-tsan",
@@ -2408,7 +2408,7 @@
         "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli18_'"
       ],
       "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli18_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-19-tests",

@@ -28,8 +28,9 @@ constexpr std::size_t kConsoleRows = 500;
 
 }  // namespace
 
-Shell::Shell(Session& session, std::function<void()> quit, std::function<void()> wake)
-    : session_(session), quit_(std::move(quit)), wake_(std::move(wake)),
+Shell::Shell(Session& session, std::function<void()> quit, std::function<void()> wake,
+             FileIo fileIo)
+    : session_(session), quit_(std::move(quit)), wake_(std::move(wake)), fileIo_(std::move(fileIo)),
       cursor_(session.game().size().width, session.game().size().height),
       selected_(session.game().ply()) {}
 
@@ -275,10 +276,16 @@ void Shell::runShellAction(const Action& action) {
             message_ = "save: " + script.error().text;
             return;
         }
-        std::ofstream out(save->path, std::ios::binary | std::ios::trunc);
-        out << *script;
-        out.close();
-        if (!out) {
+        bool ok = false;
+        if (fileIo_.write) {
+            ok = fileIo_.write(save->path, *script);
+        } else {
+            std::ofstream out(save->path, std::ios::binary | std::ios::trunc);
+            out << *script;
+            out.close();
+            ok = static_cast<bool>(out);
+        }
+        if (!ok) {
             message_ = "save: cannot write " + save->path;
             return;
         }
@@ -286,13 +293,18 @@ void Shell::runShellAction(const Action& action) {
         return;
     }
     if (const auto* load = std::get_if<Load>(&action)) {
-        std::ifstream in(load->path, std::ios::binary);
-        if (!in) {
+        std::optional<std::string> script;
+        if (fileIo_.read) {
+            script = fileIo_.read(load->path);
+        } else {
+            std::ifstream in(load->path, std::ios::binary);
+            if (in) script = std::string{std::istreambuf_iterator<char>{in}, {}};
+        }
+        if (!script) {
             message_ = "load: cannot read " + load->path;
             return;
         }
-        const std::string script{std::istreambuf_iterator<char>{in}, {}};
-        if (auto loaded = session_.loadScript(script); !loaded) {
+        if (auto loaded = session_.loadScript(*script); !loaded) {
             message_ = std::format("load: line {}: {}", loaded.error().line, loaded.error().text);
             return;
         }
