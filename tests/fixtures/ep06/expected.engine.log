@@ -1,0 +1,37 @@
+ECHO hi
+ECHO said ok 3
+YXMARK 7,7 1,2 2,12
+INFO OPT 3 1.5 1
+START 15
+INFO rule 0
+INFO timeout_turn 5000
+INFO caro 8
+INFO caution_factor 1
+INFO late_key yes
+INFO cross_portal 1
+INFO size 2
+YXBOARD
+7,7,2
+DONE
+YXBLK 4
+7,7,2
+DONE
+ECHO forced
+YXQ "x"
+YXLATE
+START 15
+INFO rule 0
+INFO timeout_turn 5000
+INFO caro 8
+INFO caution_factor 1
+INFO extra 2
+INFO late_key yes
+INFO cross_portal 1
+INFO size 2
+YXBOARD
+7,7,2
+DONE
+YXBLK 5
+7,7,2
+DONE
+ECHO hi there

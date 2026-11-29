@@ -348,6 +348,10 @@ if(TARGET gomo_cli_core)
   add_test(NAME ep03_oracle COMMAND gomo_cli_tests "-tc=ep03_oracle*")
   add_test(NAME ep04_oracle COMMAND gomo_cli_tests "-tc=ep04_oracle*")
   add_test(NAME ep05_oracle COMMAND gomo_cli_tests "-tc=ep05_oracle*")
+  # EP-06: gomo-cli headless over fake_gomocup with --ext files, against goldens from before EP-06.
+  add_test(NAME ep06_batch
+           COMMAND ${PROJECT_SOURCE_DIR}/tests/cli/ep06_batch.sh $<TARGET_FILE:gomo-cli>
+                   $<TARGET_FILE:fake_gomocup> ${PROJECT_SOURCE_DIR})
   foreach(group coord token parser complete args)
     add_test(NAME cli02_${group} COMMAND gomo_cli_tests "-tc=cli02_${group}*")
   endforeach()

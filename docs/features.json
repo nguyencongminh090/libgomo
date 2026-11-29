@@ -2881,6 +2881,56 @@
       "passes": true
     },
     {
+      "id": "EP-06-batch",
+      "todo": "EP-06",
+      "description": "WHEN the ep06_batch test runs gomo-cli headless (--script) over fake_gomocup with rapfi.ext, a fixture using every command option, parse rules and rule/layout entries, a fixture with bad lines of every kind and a missing file THEN its stdout, its stderr (each load message, in the same order) and every line it wrote to the engine equal the goldens recorded from gomo-cli before EP-06 (tests/fixtures/ep06)",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_batch$' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_batch$' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-06-loader",
+      "todo": "EP-06",
+      "description": "WHEN the ep06_loader tests run THEN gomo-cli loading through profile::load gives, for rapfi.ext, the ep06 fixtures and the CLI-09 rows, the same commands and parse rules (as profile definitions), the same rule/layout entries and the same error messages in the same line order as the frozen legacy parseExtensionFile in tests/cli/legacy, across several files; and gomo-cli commandArgs on profile::CommandDef types the same arguments and gives the same errors as the legacy one",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_loader' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_loader' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-06-wiring",
+      "todo": "EP-06",
+      "description": "WHEN the ep06_wiring tests run THEN gomo-cli GomocupProtocol::extension (now encode::profileCommand) gives the same lines as the frozen legacy GomocupProtocol::extension for every rapfi.ext and fixture command over square and rectangular boards, played positions, walls, torus, portals and extension keys; gomo-cli extension parser (gomocupProfileParser behind the ABOUT guard) gives the same events as the frozen extensionLineParser on the GRAM-08 and EP-04 lines; and its Gomocup drop gives the same messages as the frozen checkGomocupParseRules",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_wiring' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep06_wiring' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-06-legacy",
+      "todo": "EP-06",
+      "description": "WHEN the old extension tests (cli09, cli14, cli23, cli24, gram08, gram10, ep03/ep04/ep05 oracles) run THEN they build against the frozen legacy copy in tests/cli/legacy (or feed its definitions to the app through one conversion) and pass, and no test file includes gomo-cli core/extension_file.hpp for the legacy types",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && test -z \"$(grep -lE 'ExtCommandDef|ExtParseRule|parseExtensionFile|checkGomocupParseRules' tests/cli/*.cpp tests/cli/*.hpp | xargs -r grep -l '#include \"core/extension_file.hpp\"')\" && ctest --preset default -R '^(cli09_|cli14_|cli23_|cli24_|gram08_|gram10_|ep03_oracle|ep04_oracle|ep05_oracle)' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && test -z \"$(grep -lE 'ExtCommandDef|ExtParseRule|parseExtensionFile|checkGomocupParseRules' tests/cli/*.cpp tests/cli/*.hpp | xargs -r grep -l '#include \"core/extension_file.hpp\"')\" && ctest --preset default -R '^(cli09_|cli14_|cli23_|cli24_|gram08_|gram10_|ep03_oracle|ep04_oracle|ep05_oracle)' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-06-suite",
+      "todo": "EP-06",
+      "description": "WHEN the default suite (build_release, dist01_install_consumer, style_doc_comments and ctest coverage included), the dependency checks and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
+      "passes": false
+    },
+    {
       "id": "EP-06-boundary",
       "todo": "EP-06",
       "description": "WHEN gomo-cli runs on the library profile THEN apps/gomo-cli defines no command or parse-rule syntax and no regex wiring, and include/gomo/profile and src/profile include no I/O, thread or protocol header",

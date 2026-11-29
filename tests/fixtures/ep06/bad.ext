@@ -1,0 +1,24 @@
+# EP-06 batch fixture: bad lines of every kind, interleaved with good ones; each is reported.
+command echo name=ECHO2
+command play name=X
+command 9x name=X
+command nohead
+command q2 name=X args=coords,int
+command q3 name=X until=never
+command q4 name=X force=maybe
+command q5 name=X setup=board
+command q6 name=X colour=red
+parse about regex=x
+parse mv regex="^\d+,\d+$"
+parse said regex=x
+parse two regex="(a)(b)" fields=a:int
+parse badre regex="(" fields=a:int
+parse nore fields=a:int
+rule
+rule =3
+rule k=
+layout unterminated="abc
+"quoted" head=1
+bogus x
+command late name=YXLATE until=error
+rule late_key=yes

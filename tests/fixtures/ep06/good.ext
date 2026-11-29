@@ -1,0 +1,11 @@
+# EP-06 batch fixture: every command option, parse rules and rule/layout entries.
+command echo name=ECHO args=string until=token:hi
+command say name=ECHO args=string until=custom:said|error
+parse said regex="^said (\w+) (\d+)$" fields=word:string,n:int
+command mark name=YXMARK args=coord,coords until=error
+command opt name="INFO OPT" args=int,double,bool
+command blk name=YXBLK args=int setup=position block=position terminator=DONE until=terminal|error
+command frc name=ECHO args=string force=yes until=token:forced
+command quoted name="YXQ \"x\"" until=error   # a quote inside the head
+rule caro=8 # trailing comment
+layout cross_portal=1 size="2"

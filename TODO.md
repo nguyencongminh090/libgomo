@@ -1,10 +1,10 @@
 # TODO
 
 ## Backlog
-- [ ] **EP-06.** gomo-cli runs on the library profile - size M - [detail](docs/todo/EP-06-cli-on-library-profile.md)
 - [ ] **EP-07.** frame and doc heads, standard-tag rendering, docs - size M - [detail](docs/todo/EP-07-frames-doc-standard-tags.md)
 
 ## Active
+- [~] **EP-06.** gomo-cli runs on the library profile - size M - [detail](docs/todo/EP-06-cli-on-library-profile.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)

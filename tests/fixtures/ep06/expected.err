@@ -1,0 +1,22 @@
+gomo-cli: bad.ext:2: command 'echo' already defined
+gomo-cli: bad.ext:3: 'play' is a built-in command
+gomo-cli: bad.ext:4: bad command name '9x' (a letter, then letters, digits, - or _)
+gomo-cli: bad.ext:5: missing name=<engine command>
+gomo-cli: bad.ext:6: 'coords' must be the last argument type
+gomo-cli: bad.ext:7: bad until 'never' (none, terminal, error, custom:<tag>, token:<text>, joined by |)
+gomo-cli: bad.ext:8: force must be yes or no, got 'maybe'
+gomo-cli: bad.ext:9: setup must be 'position', got 'board'
+gomo-cli: bad.ext:10: unknown key 'colour' (name, args, setup, block, terminator, until, force)
+gomo-cli: bad.ext:11: 'about' is reserved for the engine identification
+gomo-cli: bad.ext:13: parse rule 'said' already defined
+gomo-cli: bad.ext:14: regex has 2 capture groups but 1 fields
+gomo-cli: bad.ext:15: bad regex: Mismatched '(' and ')' in regular expression
+gomo-cli: bad.ext:16: missing regex="..."
+gomo-cli: bad.ext:17: missing key=value
+gomo-cli: bad.ext:18: expected key=value, got '=3'
+gomo-cli: bad.ext:19: missing value for k
+gomo-cli: bad.ext:20: unterminated quote (column 21)
+gomo-cli: bad.ext:21: unknown definition 'quoted' (command, parse, rule, layout)
+gomo-cli: bad.ext:22: unknown definition 'bogus' (command, parse, rule, layout)
+gomo-cli: missing.ext: cannot read the extension file
+gomo-cli: bad.ext:12: parse rule 'mv' matches the Gomocup line '7,7' (a rule may not claim moves, SWAP, ERROR or the ABOUT reply)
