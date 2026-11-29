@@ -100,6 +100,12 @@ TEST_CASE("ep03_load: other heads come back unread as unknown lines, never as er
     CHECK(result.unknown[1].words.size() == 2);
     CHECK(result.unknown[2].words == std::vector<Token>{{"frobnicate", 1, false}});
     CHECK(result.unknown[3].words.front() == Token{"command", 1, true});
+    // A line that does not tokenize is an error whatever its head.
+    Profile    other;
+    LoadResult broken = loadInto(other, "rule name=\"a b\n");
+    CHECK(broken.unknown.empty());
+    REQUIRE(broken.errors.size() == 1);
+    CHECK(broken.errors.front().text == "unterminated quote (column 11)");
 }
 
 TEST_CASE("ep03_load: a later call appends to the same profile") {
@@ -195,6 +201,13 @@ TEST_CASE("ep03_errors: the library rejects no product word; a caller hook does"
     CHECK(onlyError("command 9go name=X", checks)
               .ends_with("bad command name '9go' (a letter, "
                          "then letters, digits, - or _)"));
+    // ... and before the duplicate check: a built-in word already in the profile gets the hook
+    // text.
+    Profile known;
+    CHECK(loadInto(known, "command go name=X\n").errors.empty());
+    auto again = loadInto(known, "command go name=Y\n", checks);
+    REQUIRE(again.errors.size() == 1);
+    CHECK(again.errors.front().text == "'go' is a built-in command");
 }
 
 TEST_CASE("ep03_errors: a name already in the profile is rejected, the rest still loads") {

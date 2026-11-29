@@ -6,26 +6,30 @@ status: active
 owner: claude
 created: 2026-11-30
 supersedes: []
-links: [EP-02-profile-model, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
+links: [EP-03-profile-loader, EP-02-profile-model, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-EP-02 done (2026-11-30): `gomo_profile` target with the profile model, `EventMap` mapping
-(`toEvent`, `checkShapeDef`) and the standard tags. The owner approved the EP-01/EP-06
-features and chose option (c) for EP-06 (legacy copy of the old types in `tests/`, written into
-the EP-06 todo and the design doc).
+EP-03 done (2026-11-30): `profile::load` (command/parse lines, file:line errors, other heads
+returned as `UnknownLine`), `LoadChecks` hooks for product words, `profile::fieldValue`, and the
+one quoting tokenizer in `gomo_profile` (gomo-cli's `tokenizer.hpp` is now aliases). Oracle test
+`ep03_oracle` compares it with gomo-cli's `parseExtensionFile` on the CLI-09 rows.
 
 ## Next step
-- EP-03 (text loader in `gomo_profile`, moves the quoting tokenizer): write its features first.
-  The old loader's product rules (`about` reserved as a tag, command-name syntax, no built-in
-  name, no duplicate command or tag across files) must land in `profile::load` or gomo-cli;
-  under option (c) the legacy-copy tests would not notice one silently dropped.
+- EP-04 (profile shapes on an adapter's parse side: `userShapes`, Gomocup terminal warnings).
+- EP-06 must: pass gomo-cli's built-in names and `about` through `LoadChecks`; handle
+  `rule`/`layout` and "unknown definition ..." from `LoadResult::unknown`; drop gomo-cli's
+  `fieldValue(ExtType)`. `ep03_oracle` names `parseExtensionFile`, so under option (c) it moves
+  onto the legacy copy with the other extension tests.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
 ## Uncertain
+- EP-03 decisions for owner review (in its Evidence): `LoadChecks` hook, quoted/unknown heads as
+  unknown lines, a parse rule naming a field twice is now rejected (gomo-cli accepted it), the
+  name `ColumnError`. The five EP-03 features were written by Claude at todo start.
 - EP-02 decisions not in the planning are listed in its Evidence (`mate` target, one Candidate
   per match, Message one field to `text`, reserved `gomo.*`, Coords fields allowed in the
   model, `findShape`); the owner may review.

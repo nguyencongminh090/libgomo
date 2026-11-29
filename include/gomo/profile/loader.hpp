@@ -64,7 +64,8 @@ struct LoadChecks {
 /// Parses `text`, named `file` in messages, and appends its valid `command` and `parse`
 /// definitions to `into`. A bad line is skipped and reported; so is a command or parse name that
 /// `into` already holds (also from an earlier call) or that `checks` rejects. Lines with any
-/// other head are returned unread. Never throws except std::bad_alloc.
+/// other head are returned unread, except one that does not tokenize (an unterminated quote),
+/// which is an error whatever its head. Never throws except std::bad_alloc.
 [[nodiscard]] LoadResult load(std::string_view file, std::string_view text, Profile& into,
                               const LoadChecks& checks = {});
 

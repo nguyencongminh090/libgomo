@@ -2948,7 +2948,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_load' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_load' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-03-errors",
@@ -2958,7 +2958,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_errors' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_errors' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-03-oracle",
@@ -2968,7 +2968,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_oracle' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_oracle' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-03-tokenizer",
@@ -2978,7 +2978,7 @@
         "test ! -e apps/gomo-cli/core/tokenizer.cpp && ! grep -rnE '^[^/]*tokenize\\(std::string_view' apps/gomo-cli && grep -rqE 'tokenize\\(std::string_view' include/gomo/profile && grep -qE 'target_link_libraries\\(gomo_cli_core PUBLIC [^)]*gomo::profile' apps/gomo-cli/CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^cli02_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "test ! -e apps/gomo-cli/core/tokenizer.cpp && ! grep -rnE '^[^/]*tokenize\\(std::string_view' apps/gomo-cli && grep -rqE 'tokenize\\(std::string_view' include/gomo/profile && grep -qE 'target_link_libraries\\(gomo_cli_core PUBLIC [^)]*gomo::profile' apps/gomo-cli/CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^cli02_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-03-suite",
@@ -2988,7 +2988,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     }
   ]
 }
