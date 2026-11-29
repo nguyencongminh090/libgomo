@@ -3039,6 +3039,56 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "EP-05-completion",
+      "todo": "EP-05",
+      "description": "WHEN the ep05_completion tests run THEN profile::completion(until, isErrorReply) gives a Command::Until whose done ends on any terminal event whatever until.terminal says, on an error reply only when until.error is set and the callback says so (an empty callback matches nothing), on a CustomEvent with one of until.customTags, and on a token: a MessageEvent or UnparsedEvent line starting with it or a CustomEvent whose tag equals it (profile::matchesToken, gomo-cli's --until rule), and on nothing else",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_completion' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_completion' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-05-gomocup",
+      "todo": "EP-05",
+      "description": "WHEN the ep05_gomocup tests run THEN encode::gomocupSetupLines builds START/RECTSTART, INFO rule, limits, rule and layout extension keys, WALL, TORUS and YXPORTAL lines (Unsupported without a Gomocup rule id), and encode::profileCommand builds a Command with completion None whose lines are the setup and a YXBOARD block when setupPosition, the head with each argument via format(Value), the moves and walls when blockPosition, then the terminator; a def failing checkCommandDef, a wrong argument count or type, an empty Coords, an off-board cell or a String with a control character is Unsupported; and through GomocupEngine::execute with profile::completion the command ends on its token reply, on a move, and on an ERROR reply via the callback",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_gomocup' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_gomocup' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-05-oracle",
+      "todo": "EP-05",
+      "description": "WHEN the ep05_oracle tests run THEN for the rapfi.ext commands and requests over square and rectangular boards, empty and played positions, walls, torus, portals, rule and layout extension keys and a rule with no Gomocup id, gomo-cli's GomocupProtocol::extension and encode::profileCommand put the same lines on the wire (commandLines) or both refuse with Unsupported, gomo-cli's gomocupSetupLines equals encode::gomocupSetupLines, and gomo-cli's GTP and KataGomo protocols answer a profile command with Unsupported",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_oracle' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep05_oracle' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-05-deps",
+      "todo": "EP-05",
+      "description": "WHEN the targets are inspected THEN gomo_profile still links gomo::core and gomo::parse only, include/gomo/profile and src/profile include no I/O, thread or protocol header, gomo_gtp and gomo_katagomo define no profile command builder, the core and gomo-cli dependency checks pass, and the installed-package consumer builds",
+      "steps": [
+        "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn 'profileCommand' include/gomo/gtp include/gomo/katagomo src/gtp src/katagomo && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && ! grep -rn 'profileCommand' include/gomo/gtp include/gomo/katagomo src/gtp src/katagomo && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-05-suite",
+      "todo": "EP-05",
+      "description": "WHEN the default suite (build_release, dist01_install_consumer, style_doc_comments and ctest coverage included), the dependency checks and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
+      "passes": false
     }
   ]
 }
