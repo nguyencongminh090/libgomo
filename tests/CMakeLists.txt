@@ -6,7 +6,8 @@ add_executable(gomo_core_tests
   core/limits_test.cpp
   core/search_event_test.cpp
   core/engine_port_test.cpp
-  core/command_port_test.cpp)
+  core/command_port_test.cpp
+  core/token_test.cpp)
 target_link_libraries(gomo_core_tests PRIVATE gomo::core)
 # Vendored single header; SYSTEM keeps its own warnings out of our build.
 target_include_directories(gomo_core_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -20,6 +21,10 @@ add_test(NAME ext01_is_terminal COMMAND gomo_core_tests "-tc=ext01_is_terminal*"
 add_test(NAME ext02_core COMMAND gomo_core_tests "-tc=ext02_*")
 add_test(NAME ext05_core COMMAND gomo_core_tests "-tc=ext05_*")
 add_test(NAME ext06_core COMMAND gomo_core_tests "-tc=ext06_*")
+# GRAM-01: typed lexical units of the core (include/gomo/core/token.hpp).
+foreach(group lexer int count range score coord label move rate double duration token value)
+  add_test(NAME gram01_${group} COMMAND gomo_core_tests "-tc=gram01_${group}*")
+endforeach()
 add_test(NAME core_tests COMMAND gomo_core_tests)
 
 add_executable(gomo_transport_tests

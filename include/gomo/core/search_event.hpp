@@ -9,24 +9,10 @@
 #include <vector>
 
 #include "gomo/core/coord.hpp"
+#include "gomo/core/score.hpp"
 #include "gomo/core/value.hpp"
 
 namespace gomo {
-
-/// An engine's evaluation of the position, from the side to move's point of view.
-struct Score {
-    /// What `value` measures.
-    enum class Kind {
-        Eval,    ///< A heuristic evaluation; higher is better for the side to move.
-        MateIn,  ///< The side to move wins in `value` moves.
-        MatedIn  ///< The side to move loses in `value` moves.
-    };
-
-    Kind kind{Kind::Eval};  ///< How to read `value`.
-    int  value{};           ///< Engine units for Eval; number of moves for MateIn / MatedIn.
-
-    constexpr bool operator==(const Score&) const = default;
-};
 
 /// One candidate move reported during a search (e.g. a ranked line or an analysis entry).
 struct Candidate {

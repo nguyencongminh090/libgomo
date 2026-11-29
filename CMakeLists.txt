@@ -25,7 +25,8 @@ function(gomo_enable_warnings target)
 endfunction()
 
 # Protocol-neutral core. It links nothing else (see scripts/check-core-deps.sh).
-add_library(gomo_core STATIC src/core/position.cpp src/core/value.cpp src/core/command_port.cpp)
+add_library(gomo_core STATIC src/core/position.cpp src/core/value.cpp src/core/command_port.cpp
+                             src/core/token.cpp)
 add_library(gomo::core ALIAS gomo_core)
 target_include_directories(gomo_core PUBLIC include)
 target_compile_features(gomo_core PUBLIC cxx_std_23)
