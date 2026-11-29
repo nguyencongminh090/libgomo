@@ -2828,7 +2828,7 @@
         "cmake --preset default && cmake --build --preset default --target gomo_example_search gomo_example_stop gomo_example_custom_parser gomo_example_deadline && test -z \"$(grep -rhE '^#include \"' examples | grep -v '^#include \"gomo/')\""
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default --target gomo_example_search gomo_example_stop gomo_example_custom_parser gomo_example_deadline && test -z \"$(grep -rhE '^#include \"' examples | grep -v '^#include \"gomo/')\"",
-      "passes": false
+      "passes": true
     },
     {
       "id": "DIST-02-run",
@@ -2838,7 +2838,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^example_' --no-tests=error --output-on-failure && test \"$(ctest --preset default -N -R '^example_' | grep -c 'Test *#')\" -eq 4"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^example_' --no-tests=error --output-on-failure && test \"$(ctest --preset default -N -R '^example_' | grep -c 'Test *#')\" -eq 4",
-      "passes": false
+      "passes": true
     },
     {
       "id": "DIST-02-off",
@@ -2848,7 +2848,7 @@
         "rm -rf build/dist02-off && cmake -S . -B build/dist02-off -G Ninja -DCMAKE_BUILD_TYPE=Debug && ! cmake --build build/dist02-off --target help | grep -q gomo_example_ && test \"$(ctest --test-dir build/dist02-off -N -R '^example_' | grep -c 'Test *#')\" -eq 0"
       ],
       "checked_by": "rm -rf build/dist02-off && cmake -S . -B build/dist02-off -G Ninja -DCMAKE_BUILD_TYPE=Debug && ! cmake --build build/dist02-off --target help | grep -q gomo_example_ && test \"$(ctest --test-dir build/dist02-off -N -R '^example_' | grep -c 'Test *#')\" -eq 0",
-      "passes": false
+      "passes": true
     },
     {
       "id": "DIST-02-suite",
@@ -2858,7 +2858,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     }
   ]
 }

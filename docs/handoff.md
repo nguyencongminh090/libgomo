@@ -6,24 +6,26 @@ status: active
 owner: claude
 created: 2026-11-29
 supersedes: []
-links: [DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui-library]
+links: [DIST-02-examples, DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui-library]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-No todo is active. DIST-01 done: install/export with `find_package(libgomo)`; its four features
-(`DIST-01-consumer`, `-only-library`, `-no-process`, `-suite`) were written by Claude on the
-owner's "do DIST-01" and should get a glance. `-no-process` builds a `CMAKE_SYSTEM_NAME=Generic`
-tree under `build/dist01-check/`. Earlier (same day): BUILD-01 (its features also need a glance),
-TSAN-01 recheck, GRAM-10, GRAM-01..09.
+No todo is active. DIST-02 done: `examples/` (search, stop, custom parser, deadline), built when
+`GOMO_BUILD_EXAMPLES` is on (on in the presets) and run by ctest `example_*` against
+`fake_gomocup`. Its four features (`DIST-02-build`, `-run`, `-off`, `-suite`) were written by
+Claude on the owner's "do DIST-02" and should get a glance, as should DIST-01's and BUILD-01's.
 
 ## Next step
-- DIST-02 (owner adds features first), or `engine-profile`.
+- `engine-profile`, or a new todo from the owner (backlog is empty).
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
 ## Uncertain
+- DIST-02: `fake_gomocup` now builds in any POSIX tree (not only with gomo-cli). The examples
+  were not added to the developer guide (the PDF would need a rebuild); each file and
+  `examples/README.md` point to the guide sections instead. No CI config exists in the repo.
 - BUILD-01: the fixes dodge GCC heuristics; a new copy of `Command`, `SearchEvent` or
   `SearchRequest` inside a brace init may trip it again (`build_release` will say). The
   default ctest is slower on a cold tree (about 70 s after a core header change; RUN_SERIAL, so
