@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <deque>
 #include <expected>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,6 +28,7 @@
 #include "gomo/gomocup/gomocup_engine.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/process/process_transport.hpp"
+#include "gomo/transport/transport.hpp"
 #include "wiring/gomocup_protocol.hpp"
 #include "wiring/raw_log_transport.hpp"
 
@@ -34,8 +36,9 @@ namespace gomo::cli {
 
 /// What one engine stack is built from.
 struct EngineStackOptions {
-    ProcessOptions          process{};      ///< How to launch the engine.
-    DeadlineEngine::Options deadline{};     ///< Grace of the search deadline.
+    Protocol                protocol{Protocol::Gomocup};  ///< Protocol adapter to instantiate.
+    ProcessOptions          process{};                    ///< How to launch the engine.
+    DeadlineEngine::Options deadline{};                   ///< Grace of the search deadline.
     parse::LineParser       extraParser{};  ///< Tried before the built-in parsers (CLI-09).
 };
 
@@ -81,11 +84,21 @@ class EngineStack final : public EngineLink {
     DeadlineEngine                           deadline_;
 };
 
-/// Copies the startup flags into stack options: program, args, working directory, stderr and
-/// the deadline grace (empty keeps the DeadlineEngine default).
+/// Copies the startup flags into stack options: protocol, program, args, working directory,
+/// stderr and the deadline grace (empty keeps the DeadlineEngine default).
 [[nodiscard]] EngineStackOptions engineStackOptions(const Config& config);
 
-/// Returns a factory that opens an EngineStack with `options` for each generation.
+/// Returns a factory that opens a Gomocup EngineStack with `options` for each generation.
 [[nodiscard]] EngineFactory gomocupFactory(EngineStackOptions options);
+
+/// Opens an EngineLink over `transport` (owned by the returned link) using `options.protocol`
+/// (Gomocup, GTP, or KataGomo). Intended for both ProcessTransport wiring and fake-transport tests.
+[[nodiscard]] std::expected<std::unique_ptr<EngineLink>, std::string> openEngineLink(
+    std::unique_ptr<Transport> transport, EventQueue& queue, Generation generation,
+    EngineStackOptions options, std::function<std::optional<int>()> exitStatus = {});
+
+/// Returns a factory that spawns ProcessTransport and opens the adapter selected by
+/// `options.protocol` (gomocup, gtp, or katagomo) for each generation.
+[[nodiscard]] EngineFactory engineFactory(EngineStackOptions options);
 
 }  // namespace gomo::cli

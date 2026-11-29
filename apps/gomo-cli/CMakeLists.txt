@@ -24,11 +24,12 @@ target_compile_definitions(gomo_cli_core PRIVATE GOMO_CLI_VERSION="${PROJECT_VER
 target_link_libraries(gomo_cli_core PUBLIC gomo::core Threads::Threads)
 gomo_enable_warnings(gomo_cli_core)
 
-# Protocol wiring: raw-log decorator (CLI-04), engine stack, Gomocup encoder and commands.
+# Protocol wiring: raw-log decorator (CLI-04), engine stack, protocol adapters and commands.
 add_library(gomo_cli_engine STATIC wiring/raw_log_transport.cpp wiring/gomocup_protocol.cpp
+                                   wiring/gtp_protocol.cpp wiring/katagomo_protocol.cpp
                                    wiring/engine_stack.cpp)
-target_link_libraries(gomo_cli_engine PUBLIC gomo_cli_core gomo::gomocup gomo::engine gomo::process
-                                             gomo::parse)
+target_link_libraries(gomo_cli_engine PUBLIC gomo_cli_core gomo::gomocup gomo::gtp gomo::katagomo
+                                             gomo::engine gomo::process gomo::parse)
 gomo_enable_warnings(gomo_cli_engine)
 
 # The TUI: renders view-models and turns keys into actions. Only these targets see FTXUI. The

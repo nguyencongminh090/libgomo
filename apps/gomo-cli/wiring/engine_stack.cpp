@@ -3,12 +3,62 @@
 #include <utility>
 #include <variant>
 
+#include "gomo/gtp/gtp_engine.hpp"
+#include "gomo/katagomo/katagomo_engine.hpp"
+#include "wiring/gtp_protocol.hpp"
+#include "wiring/katagomo_protocol.hpp"
+
 namespace gomo::cli {
 
 namespace {
 
 // DeadlineEngine's timeout text (gomo/engine/deadline_engine.hpp class comment).
 constexpr std::string_view kNoAnswer = "engine did not answer";
+
+// Generic EngineLink over an injected Transport for GTP, KataGomo, or Gomocup. Destruction order
+// mirrors EngineStack: ~ProtocolStack closes rawLog_ first (joining the reader thread), then
+// destroys deadline_, adapter_, rawLog_, transport_, protocol_, and finally sinks_.
+template <typename Adapter, typename Proto> class ProtocolStack final : public EngineLink {
+  public:
+    ProtocolStack(std::unique_ptr<Transport> transport, EventQueue& queue, Generation generation,
+                  parse::LineParser logParser, parse::LineParser adapterParser,
+                  RequestEncoder encoder, DeadlineEngine::Options deadline,
+                  std::function<std::optional<int>()> exitStatus)
+        : queue_(queue), generation_(generation), transport_(std::move(transport)),
+          rawLog_(*transport_, queue_, generation_, std::move(logParser), std::move(exitStatus)),
+          adapter_(rawLog_, std::move(adapterParser), std::move(encoder)),
+          deadline_(adapter_, deadline) {}
+
+    ~ProtocolStack() override { rawLog_.close(); }
+    ProtocolStack(const ProtocolStack&)            = delete;
+    ProtocolStack& operator=(const ProtocolStack&) = delete;
+
+    [[nodiscard]] std::expected<void, EngineError> open() { return adapter_.open(); }
+
+    [[nodiscard]] EnginePort&             engine() override { return deadline_; }
+    [[nodiscard]] CommandPort&            commands() override { return deadline_; }
+    [[nodiscard]] const ProtocolCommands& protocol() const override { return protocol_; }
+
+    [[nodiscard]] RequestSink& newSink(std::uint64_t requestId) override {
+        sinks_.push_back(std::make_unique<RequestSink>(queue_, generation_, requestId));
+        return *sinks_.back();
+    }
+
+    [[nodiscard]] bool isNoAnswer(const SearchEvent& event) const override {
+        const auto* error = std::get_if<ErrorEvent>(&event);
+        return error && error->message == kNoAnswer;
+    }
+
+  private:
+    EventQueue&                              queue_;
+    Generation                               generation_;
+    std::deque<std::unique_ptr<RequestSink>> sinks_;
+    Proto                                    protocol_;
+    std::unique_ptr<Transport>               transport_;
+    RawLogTransport                          rawLog_;
+    Adapter                                  adapter_;
+    DeadlineEngine                           deadline_;
+};
 
 }  // namespace
 
@@ -45,6 +95,7 @@ bool EngineStack::isNoAnswer(const SearchEvent& event) const {
 
 EngineStackOptions engineStackOptions(const Config& config) {
     EngineStackOptions options;
+    options.protocol                 = config.protocol;
     options.process.program          = config.program;
     options.process.args             = config.args;
     options.process.workingDirectory = config.workingDirectory;
@@ -60,6 +111,52 @@ EngineFactory gomocupFactory(EngineStackOptions options) {
         auto stack = EngineStack::open(queue, generation, options);
         if (!stack) return std::unexpected(std::move(stack.error()));
         return std::unique_ptr<EngineLink>(std::move(*stack));
+    };
+}
+
+std::expected<std::unique_ptr<EngineLink>, std::string> openEngineLink(
+    std::unique_ptr<Transport> transport, EventQueue& queue, Generation generation,
+    EngineStackOptions options, std::function<std::optional<int>()> exitStatus) {
+    if (!transport) return std::unexpected("could not start engine: null transport");
+    const std::string program = options.process.program;
+    switch (options.protocol) {
+    case Protocol::Gomocup: {
+        auto stack = std::make_unique<ProtocolStack<GomocupEngine, GomocupProtocol>>(
+            std::move(transport), queue, generation, gomocupLineParser(options.extraParser),
+            gomocupLineParser(std::move(options.extraParser)), encodeGomocupRequest,
+            options.deadline, std::move(exitStatus));
+        if (!stack->open()) return std::unexpected("could not start engine: " + program);
+        return std::unique_ptr<EngineLink>(std::move(stack));
+    }
+    case Protocol::Gtp: {
+        auto stack = std::make_unique<ProtocolStack<GtpEngine, GtpProtocol>>(
+            std::move(transport), queue, generation, gtpLogParser(options.extraParser),
+            std::move(options.extraParser), RequestEncoder{}, options.deadline,
+            std::move(exitStatus));
+        if (!stack->open()) return std::unexpected("could not start engine: " + program);
+        return std::unique_ptr<EngineLink>(std::move(stack));
+    }
+    case Protocol::KataGomo: {
+        auto stack = std::make_unique<ProtocolStack<KataGomoEngine, KataGomoProtocol>>(
+            std::move(transport), queue, generation, katagomoLineParser(options.extraParser),
+            katagomoLineParser(std::move(options.extraParser)), RequestEncoder{}, options.deadline,
+            std::move(exitStatus));
+        if (!stack->open()) return std::unexpected("could not start engine: " + program);
+        return std::unique_ptr<EngineLink>(std::move(stack));
+    }
+    }
+    return std::unexpected("unsupported protocol");
+}
+
+EngineFactory engineFactory(EngineStackOptions options) {
+    if (options.protocol == Protocol::Gomocup) return gomocupFactory(std::move(options));
+    return [options = std::move(options)](
+               EventQueue& queue,
+               Generation  generation) -> std::expected<std::unique_ptr<EngineLink>, std::string> {
+        auto  process = std::make_unique<ProcessTransport>(options.process);
+        auto* raw     = process.get();
+        return openEngineLink(std::move(process), queue, generation, options,
+                              [raw] { return raw->exitStatus(); });
     };
 }
 

@@ -16,10 +16,18 @@
 
 namespace gomo::cli {
 
+/// Engine protocol selected at startup (`--protocol`).
+enum class Protocol {
+    Gomocup,   ///< Standard Gomocup / Rapfi protocol (default).
+    Gtp,       ///< Go Text Protocol with KataGomo Gomoku extensions.
+    KataGomo,  ///< KataGomo `gom` mode protocol.
+};
+
 /// Everything the startup flags decide.
 struct Config {
     std::string              program{};  ///< `--engine`: the engine binary (ProcessOptions).
-    std::vector<std::string> args{};     ///< `--arg`, repeatable, in order (ProcessOptions).
+    Protocol                 protocol{Protocol::Gomocup};  ///< `--protocol`: engine protocol.
+    std::vector<std::string> args{};  ///< `--arg`, repeatable, in order (ProcessOptions).
     /// `--cwd`; when not given, the directory part of `program`, or empty (inherit) when
     /// `program` has no `/` and is looked up in PATH (ProcessOptions::workingDirectory).
     std::string workingDirectory{};

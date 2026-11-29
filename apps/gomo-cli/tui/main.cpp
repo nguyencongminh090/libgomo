@@ -29,6 +29,7 @@ namespace {
 // Reads the `--ext` files in order (planning F8). A bad line or file is skipped and reported as
 // `file:line: text`; the app starts without it.
 gomo::cli::Extensions loadExtensions(const std::vector<std::string>& paths,
+                                     gomo::cli::Protocol             protocol,
                                      std::vector<std::string>&       errors) {
     gomo::cli::Extensions extensions;
     for (const std::string& path : paths) {
@@ -42,8 +43,10 @@ gomo::cli::Extensions loadExtensions(const std::vector<std::string>& paths,
             errors.push_back(error.message());
         }
     }
-    for (const auto& error : gomo::cli::checkGomocupParseRules(extensions.parseRules)) {
-        errors.push_back(error.message());
+    if (protocol == gomo::cli::Protocol::Gomocup) {
+        for (const auto& error : gomo::cli::checkGomocupParseRules(extensions.parseRules)) {
+            errors.push_back(error.message());
+        }
     }
     return extensions;
 }
@@ -76,7 +79,7 @@ int main(int argc, char** argv) {
     game->setLimits(gomo::Limits{.turnTime = config->turnTime});
 
     std::vector<std::string> extErrors;
-    Extensions               extensions = loadExtensions(config->extFiles, extErrors);
+    Extensions extensions = loadExtensions(config->extFiles, config->protocol, extErrors);
     for (const ExtEntry& entry : extensions.entries) {
         if (auto applied = game->apply(ExtSet{entry.target, entry.key, entry.value}); !applied) {
             extErrors.push_back(ExtError{entry.source, applied.error().text}.message());
@@ -91,7 +94,7 @@ int main(int argc, char** argv) {
     auto       screen = ftxui::ScreenInteractive::Fullscreen();
     EventQueue queue{[&screen] { screen.PostEvent(ftxui::Event::Custom); }};
     auto       session =
-        std::make_unique<Session>(std::move(*game), queue, gomocupFactory(std::move(options)));
+        std::make_unique<Session>(std::move(*game), queue, engineFactory(std::move(options)));
     session->setExtensions(std::move(extensions.commands));
     // A failed start leaves the session Closed; its lastError() is on the status line. The ABOUT
     // request goes out before the loop; a `go` typed before its reply is refused as busy.

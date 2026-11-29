@@ -2418,7 +2418,7 @@
         "ctest --preset default --no-tests=error --output-on-failure -R '^cli19_'"
       ],
       "checked_by": "ctest --preset default --no-tests=error --output-on-failure -R '^cli19_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-19-tsan",
@@ -2428,7 +2428,7 @@
         "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli19_'"
       ],
       "checked_by": "cmake --build --preset tsan && ctest --preset tsan --no-tests=error --output-on-failure -R '^cli19_'",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-20-tests",

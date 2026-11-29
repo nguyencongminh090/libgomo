@@ -61,6 +61,13 @@ std::expected<Rules, ArgsError> parseRules(std::string_view text) {
     return rules;
 }
 
+std::expected<Protocol, ArgsError> parseProtocol(std::string_view text) {
+    if (text == "gomocup") return Protocol::Gomocup;
+    if (text == "gtp") return Protocol::Gtp;
+    if (text == "katagomo") return Protocol::KataGomo;
+    return fail("--protocol: expected gomocup, gtp, or katagomo, got '" + std::string(text) + "'");
+}
+
 }  // namespace
 
 std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> args) {
@@ -91,8 +98,8 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
             (flag == "--arg" ? config.args : config.extFiles).emplace_back(*v);
             continue;
         }
-        if (flag != "--engine" && flag != "--cwd" && flag != "--board" && flag != "--rule" &&
-            flag != "--time" && flag != "--grace") {
+        if (flag != "--engine" && flag != "--protocol" && flag != "--cwd" && flag != "--board" &&
+            flag != "--rule" && flag != "--time" && flag != "--grace") {
             return fail("unknown flag '" + name + "'");
         }
         if (std::ranges::contains(seen, flag)) return fail(name + ": given twice");
@@ -102,6 +109,10 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
         if (flag == "--engine") {
             if (v->empty()) return fail("--engine: empty path");
             config.program = *v;
+        } else if (flag == "--protocol") {
+            const auto proto = parseProtocol(*v);
+            if (!proto) return std::unexpected(proto.error());
+            config.protocol = *proto;
         } else if (flag == "--cwd") {
             config.workingDirectory = *v;
             cwdGiven                = true;
@@ -136,9 +147,9 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
 }
 
 std::string_view usage() noexcept {
-    return "usage: gomo-cli --engine <path> [--arg <word>]... [--cwd <dir>] [--stderr]\n"
-           "                [--board WxH] [--rule \"<freestyle|standard|renju> [opening ...]"
-           " [maxmoves N]\"]\n"
+    return "usage: gomo-cli --engine <path> [--protocol gomocup|gtp|katagomo] [--arg <word>]...\n"
+           "                [--cwd <dir>] [--stderr] [--board WxH]\n"
+           "                [--rule \"<freestyle|standard|renju> [opening ...] [maxmoves N]\"]\n"
            "                [--time <ms>] [--grace <ms>] [--ext <file>]...\n"
            "       gomo-cli --help | --version\n";
 }
