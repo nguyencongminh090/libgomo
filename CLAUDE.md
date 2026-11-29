@@ -22,3 +22,4 @@ Toolchain: CMake >= 3.25, Ninja, a C++23 compiler (checked with g++ 15). Tests u
 - Format check (clang-format 21.1.8 pinned, see `docs/audit/AUD-06-clang-format-measure.md`): `scripts/check-format.sh`; apply with `clang-format -i` on the files (not `third_party/`, `tests/fixtures`)
 - Harness check: `node scripts/harness/harness-check.mjs`
 - ThreadSanitizer: `cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan`
+- Release (-O3, warnings as errors): `cmake --preset release && cmake --build --preset release && ctest --preset release`; the default ctest builds it too (`build_release`, skip with `-LE release_build`)

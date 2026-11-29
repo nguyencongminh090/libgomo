@@ -144,7 +144,11 @@ std::expected<void, EngineError> KataGomoEngine::execute(const Command& command,
                 return std::unexpected(EngineError::Busy);
             }
             // stop() is a no-op here: the command waits for the search's natural end.
-            queued_ = Queued{std::move(lines), command.completion, &sink, false, 0};
+            // Copy-assigned into a local: copying the completion inside the braces trips a g++ 15
+            // -O3 maybe-uninitialized false positive (BUILD-01).
+            Queued next{std::move(lines), {}, &sink, false, 0};
+            next.completion = command.completion;
+            queued_         = std::move(next);
             return {};
         }
         id = beginCommand(command.completion, sink);

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/search_requests.hpp"
 #include "core/extension_file.hpp"
 #include "gomo/core/command_port.hpp"
 #include "wiring/gomocup_protocol.hpp"
@@ -85,7 +86,7 @@ TEST_CASE("gram10_setup: every setting, extension and layout line is byte-identi
 TEST_CASE("gram10_setup: a square board with no limits sends START and the rule only") {
     auto position = Position::create(15, 15);
     REQUIRE(position);
-    const auto lines = gomo::cli::gomocupSetupLines(SearchRequest{{}, *position, {}});
+    const auto lines = gomo::cli::gomocupSetupLines(gomo::test::makeRequest({}, *position));
     REQUIRE(lines);
     CHECK(*lines == Lines{"START 15", "INFO rule 0"});
 }

@@ -12,22 +12,24 @@ links: [DIST-01-cmake-install-export, gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-DIST-01 is implemented and verified. The install-tree consumer passed after relocating the
-prefix. The test suite reported 316 passing tests and seven optional Rapfi skips. The todo
-remains active pending owner-defined acceptance entries.
-Earlier, GRAM-10 routed gomo-cli INFO setup lines through `formatSetter`; `gram10_*` tests
-verify byte-identical output. Its three features were written by Claude on the owner's
-"do GRAM-10" and should get a glance.
-Earlier (same day): GRAM-01..09 orchestrator run, tsan 318/318; rollback tag
-`backup/pre-orchestrator`.
+No todo is active. BUILD-01 done this session: Release -O3 with -Werror now builds on g++ 15
+(11 objects, all GCC false positives, reshaped per site with BUILD-01 comments; std-only repro in
+the todo Evidence). New `release` preset; the default ctest runs `build_release` (label
+`release_build`). Its four features were written by Claude on the owner's "do BUILD-01" and
+should get a glance. Earlier (same day): GRAM-10, GRAM-01..09.
 
 ## Next step
-- Add the owner-defined DIST-01 acceptance entries, then run their checks.
-- BUILD-01 has local work in progress. Other backlog work includes DIST-02 and `engine-profile`.
+- DIST-01, DIST-02 (owner adds features first), or `engine-profile`.
+- Optional: check whether the tsan preset still needs `-Wno-error=maybe-uninitialized` and
+  `-Wno-error=free-nonheap-object` after BUILD-01 (TSAN-01); not checked.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
 ## Uncertain
+- BUILD-01: the fixes dodge GCC heuristics; a new copy of `Command`, `SearchEvent` or
+  `SearchRequest` inside a brace init may trip it again (`build_release` will say). The
+  default ctest is slower on a cold tree (full -O3 build); skip with `-LE release_build`.
+  DeadlineEngine copies Command field by field: a new Command field must be added there.
 - GRAM run: owner-approved deviations are in each GRAM todo's Evidence (extra lex units, strict
   `parseRange`, `UnparsedEvent ==` compares `line` only, CR/LF as blanks, exact large counts,
   KataGomo not framed, `kTerminalSamples` kept, Setter as a factory). GtpEngine feeds its Framer

@@ -168,8 +168,11 @@ std::expected<void, EngineError> GomocupEngine::execute(const Command& command, 
                 return std::unexpected(EngineError::Busy);
             }
             queuedId = ++queueId_;
-            queued_  = Queued{
-                std::move(lines), command.completion, &sink, queuedId, true, false, 0, false};
+            // Copy-assigned into a local: copying the completion inside the braces trips a g++ 15
+            // -O3 maybe-uninitialized false positive (BUILD-01).
+            Queued next{std::move(lines), {}, &sink, queuedId, true, false, 0, false};
+            next.completion = command.completion;
+            queued_         = std::move(next);
         } else {
             id = beginCommand(command.completion, sink);
         }

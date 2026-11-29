@@ -320,3 +320,30 @@ inline buffer, then uses `slots[0].name`, `find`, `get` and `record` after the s
 Against the old header it gives 4 tsan heap-use-after-free reports; with the fix it is clean.
 It only bites under a sanitizer, so the check is `ctest --preset tsan -R gram0` (66 tests), which
 belongs in the per-wave verify next to the Debug preset for any todo returning views or matches.
+
+## BUILD-01-01-release-o3-false-positives (2026-11-29, owner claude)
+
+### Symptom
+`cmake -DCMAKE_BUILD_TYPE=Release -DGOMO_WARNINGS_AS_ERRORS=ON` failed on g++ 15.2 in 11 objects:
+maybe-uninitialized (std::function `_M_manager` in a `Command::Completion` copy, std::map root in a
+`SearchRequest` temporary) and free-nonheap-object (`Value` variant copy-assign). Debug never saw it.
+
+### First fix
+TSAN-01 (2026-11) turned both warnings into non-errors in the tsan preset only; no Release build
+was ever run, so the same failures stayed hidden.
+
+### Real source
+GCC false positives after -O2/-O3 inlining, on exception-cleanup paths of copies that throw
+(std::function, std::map, std::vector). Proved with a std-only repro in the BUILD-01 todo
+Evidence; no object lifetime in libgomo was wrong.
+
+### Corrected fix
+Reshaped each site so the copy that may throw is not inlined into an aggregate brace init: build a
+local, copy-assign the completion, move it in (gomocup, katagomo, deadline engines); copy then
+move (blocking_search); tests build SearchRequest through `tests/support/search_requests.hpp`
+(moves only) and iterate Commands by pointer. Each site has a `BUILD-01` comment.
+
+### Check that would have caught it
+`release` preset and the `build_release` ctest entry (`scripts/check-release-build.sh`): the
+default `ctest` run now builds Release -O3 with warnings as errors. Verified that reverting the
+katagomo site makes `build_release` fail.

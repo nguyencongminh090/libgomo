@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/search_requests.hpp"
 #include "gomo/katagomo/katagomo_encode.hpp"
 #include "gomo/katagomo/katagomo_engine.hpp"
 #include "gomo/parse/gomocup_parser.hpp"
@@ -280,7 +281,7 @@ TEST_CASE(
     "ext08_kata_builder: the default builder emits gom lines and refuses unsupported requests") {
     const auto position = Position::create(15, 15);
     REQUIRE(position);
-    const auto encoded = encode::defaultKataGomoRequest(SearchRequest{{}, *position, {}});
+    const auto encoded = encode::defaultKataGomoRequest(gomo::test::makeRequest({}, *position));
     REQUIRE(encoded);
     CHECK(*encoded == Lines{"START 15", "FREESTYLE", "BOARD", "DONE"});
 
@@ -290,16 +291,17 @@ TEST_CASE(
     };
     CHECK(refused(SearchRequest{Rules{.opening = OpeningRule::Swap2}, *position, {}}));
     CHECK(refused(SearchRequest{Rules{.extensions = {{"custom-rule", true}}}, *position, {}}));
-    CHECK(refused(SearchRequest{{}, *position, Limits{.matchTime = std::chrono::milliseconds{0}}}));
-    CHECK(refused(SearchRequest{{}, *position, Limits{.maxDepth = 8}}));
+    CHECK(refused(
+        gomo::test::makeRequest({}, *position, Limits{.matchTime = std::chrono::milliseconds{0}})));
+    CHECK(refused(gomo::test::makeRequest({}, *position, Limits{.maxDepth = 8})));
 
     const auto rectangle = Position::create(20, 10);
     REQUIRE(rectangle);
-    CHECK(refused(SearchRequest{{}, *rectangle, {}}));
+    CHECK(refused(gomo::test::makeRequest({}, *rectangle)));
 
     const auto torus = Position::create(15, 15, BoardLayout{.torus = true});
     REQUIRE(torus);
-    CHECK(refused(SearchRequest{{}, *torus, {}}));
+    CHECK(refused(gomo::test::makeRequest({}, *torus)));
     Rig        r;
     Collect    sink;
     const auto rejected = r.e.startSearch(*torus, {}, sink);

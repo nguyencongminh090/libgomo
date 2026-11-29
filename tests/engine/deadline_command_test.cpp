@@ -26,9 +26,12 @@ TEST_CASE("ext10_deadline_check: force during a search refuses an unsendable com
     LogSink cmd{log, "cmd"};
     Command analyze{.name = "kata-genmove_analyze", .completion = Command::Search{}};
     Command noDone{.name = "x", .completion = Command::Until{}};
-    for (const Command& c : {Command{}, noDone, analyze}) {
-        CHECK_FALSE(e.canExecute(c));
-        CHECK(e.execute(c, cmd, {.force = true}).error() == EngineError::Unsupported);
+    Command empty{};
+    // By pointer: copying Commands into an initializer_list trips a g++ 15 -O3 false positive
+    // (BUILD-01).
+    for (const Command* c : {&empty, &noDone, &analyze}) {
+        CHECK_FALSE(e.canExecute(*c));
+        CHECK(e.execute(*c, cmd, {.force = true}).error() == EngineError::Unsupported);
     }
     CHECK(t.lines() == before);
     CHECK(cmd.get().empty());

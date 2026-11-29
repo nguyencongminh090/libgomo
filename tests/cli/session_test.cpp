@@ -17,6 +17,7 @@
 #include <variant>
 #include <vector>
 
+#include "../support/search_requests.hpp"
 #include "core/command_parser.hpp"
 #include "core/event_queue.hpp"
 #include "core/game.hpp"
@@ -500,7 +501,8 @@ TEST_CASE("cli05_encode: a default layout without extensions uses the default en
     auto position = Position::create(15, 15);
     REQUIRE(position);
     REQUIRE(position->play(Coord{7, 7}));
-    const SearchRequest request{{}, *position, Limits{.turnTime = 1000ms}};
+    const SearchRequest request =
+        gomo::test::makeRequest({}, *position, Limits{.turnTime = 1000ms});
     CHECK(gomo::cli::encodeGomocupRequest(request) == gomo::encode::defaultGomocupRequest(request));
 }
 
@@ -530,8 +532,8 @@ TEST_CASE("cli05_encode: YXANALZ sets the position with YXBOARD and lists the ca
     REQUIRE(position->play(Coord{7, 7}));
     const gomo::cli::GomocupProtocol protocol;
     const std::vector<Coord>         candidates{{6, 6}, {8, 8}};
-    auto                             command =
-        protocol.analyze(SearchRequest{{}, *position, Limits{.turnTime = 500ms}}, candidates);
+    auto                             command = protocol.analyze(
+        gomo::test::makeRequest({}, *position, Limits{.turnTime = 500ms}), candidates);
     REQUIRE(command);
     CHECK(gomo::commandLines(*command) == Lines{"START 15", "INFO rule 0", "INFO timeout_turn 500",
                                                 "YXBOARD", "7,7,2", "DONE", "YXANALZ", "6,6", "8,8",

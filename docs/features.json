@@ -2739,6 +2739,46 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "BUILD-01-release-clean",
+      "todo": "BUILD-01",
+      "description": "WHEN the release preset (Release -O3, warnings as errors, no -Wno-error flags) is built and tested THEN it builds with no warning and every test passes",
+      "steps": [
+        "cmake --preset release && cmake --build --preset release && ctest --preset release -LE release_build --output-on-failure"
+      ],
+      "checked_by": "cmake --preset release && cmake --build --preset release && ctest --preset release -LE release_build --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "BUILD-01-guard",
+      "todo": "BUILD-01",
+      "description": "WHEN ctest --preset default runs THEN the build_release entry builds the release preset, so a returning -O3 warning fails the default test run",
+      "steps": [
+        "ctest --preset default -R '^build_release$' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^build_release$' --no-tests=error --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "BUILD-01-no-global-silence",
+      "todo": "BUILD-01",
+      "description": "WHEN the CMake files and presets are searched THEN only the tsan preset (TSAN-01) turns off maybe-uninitialized or free-nonheap-object; no project-wide -Wno flag was added",
+      "steps": [
+        "test \"$(grep -rlE 'Wno-(error=)?(maybe-uninitialized|free-nonheap-object)' CMakeLists.txt CMakePresets.json cmake tests/CMakeLists.txt apps 2>/dev/null)\" = CMakePresets.json && test \"$(grep -c 'Wno-error=maybe-uninitialized' CMakePresets.json)\" = 1"
+      ],
+      "checked_by": "test \"$(grep -rlE 'Wno-(error=)?(maybe-uninitialized|free-nonheap-object)' CMakeLists.txt CMakePresets.json cmake tests/CMakeLists.txt apps 2>/dev/null)\" = CMakePresets.json && test \"$(grep -c 'Wno-error=maybe-uninitialized' CMakePresets.json)\" = 1",
+      "passes": true
+    },
+    {
+      "id": "BUILD-01-suite",
+      "todo": "BUILD-01",
+      "description": "WHEN the default suite, the dependency check and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
+      "passes": true
     }
   ]
 }

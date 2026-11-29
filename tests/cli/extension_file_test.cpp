@@ -10,6 +10,7 @@
 #include <variant>
 #include <vector>
 
+#include "../support/search_requests.hpp"
 #include "core/command_parser.hpp"
 #include "core/extension_file.hpp"
 #include "core/ui_state.hpp"
@@ -261,7 +262,7 @@ TEST_CASE("cli09_encode: definitions become Gomocup command lines") {
     REQUIRE(position);
     REQUIRE(position->play(Coord{7, 7}));
     REQUIRE(position->play(Coord{8, 6}));
-    SearchRequest         request{.position = *position};
+    SearchRequest         request = gomo::test::makeRequest({}, *position);
     const GomocupProtocol protocol;
 
     const ExtCommandDef vcthread = only(R"(command vcthread name="INFO VCTHREAD" args=int)");

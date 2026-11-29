@@ -269,6 +269,11 @@ add_test(NAME style_doc_comments
 add_test(NAME style_format
          COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-format.sh)
 
+# BUILD-01: the Release preset (-O3, warnings as errors) must build; g++ reports some warnings
+# only after inlining. Incremental after the first run; skip with `ctest -LE release_build`.
+add_test(NAME build_release COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-release-build.sh)
+set_tests_properties(build_release PROPERTIES LABELS release_build TIMEOUT 1800)
+
 # gomo-cli tests (planning gomo-cli). Only when the app is built.
 if(TARGET gomo_cli_core)
   add_executable(gomo_cli_tests main.cpp cli/wake_test.cpp cli/coord_notation_test.cpp

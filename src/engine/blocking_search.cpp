@@ -12,7 +12,9 @@ class CollectingSink final : public EventSink {
         std::lock_guard lock(mutex_);
         if (done_) return;
         if (isTerminal(event)) {
-            outcome_.terminal = event;
+            // Copy, then move: a direct copy-assign trips a g++ 15 -O3 false positive (BUILD-01).
+            SearchEvent copy  = event;
+            outcome_.terminal = std::move(copy);
             done_             = true;
         } else if (const auto* info = std::get_if<InfoEvent>(&event)) {
             outcome_.info.push_back(*info);

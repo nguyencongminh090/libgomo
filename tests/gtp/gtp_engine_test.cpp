@@ -6,6 +6,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/search_requests.hpp"
 #include "gomo/gtp/gtp_encode.hpp"
 #include "gomo/gtp/gtp_engine.hpp"
 
@@ -697,7 +698,8 @@ TEST_CASE("ext08_gtp_builder: the default builder emits id-free commands and ref
           "requests") {
     const auto position = Position::create(20, 10);
     REQUIRE(position);
-    const auto plain = encode::defaultGtpRequest(SearchRequest{{}, *position, {}}, std::nullopt);
+    const auto plain =
+        encode::defaultGtpRequest(gomo::test::makeRequest({}, *position), std::nullopt);
     REQUIRE(plain);
     CHECK(*plain == Lines{"boardsize 20 10", "clear_board", "FREESTYLE", "genmove B"});
 
@@ -707,17 +709,18 @@ TEST_CASE("ext08_gtp_builder: the default builder emits id-free commands and ref
     };
     CHECK(refused(SearchRequest{Rules{.opening = OpeningRule::Swap1}, *position, {}}));
     CHECK(refused(SearchRequest{Rules{.extensions = {{"custom-rule", true}}}, *position, {}}));
-    CHECK(refused(SearchRequest{{}, *position, Limits{.matchTime = std::chrono::milliseconds{0}}}));
-    CHECK(refused(SearchRequest{{}, *position, Limits{.maxDepth = 8}}));
+    CHECK(refused(
+        gomo::test::makeRequest({}, *position, Limits{.matchTime = std::chrono::milliseconds{0}})));
+    CHECK(refused(gomo::test::makeRequest({}, *position, Limits{.maxDepth = 8})));
 
     auto wide = Position::create(Position::kMaxSide, 10);
     REQUIRE(wide);
     REQUIRE(wide->play({Position::kMaxSide - 1, 0}));
-    CHECK(refused(SearchRequest{{}, *wide, {}}));
+    CHECK(refused(gomo::test::makeRequest({}, *wide)));
 
     const auto torus = Position::create(15, 15, BoardLayout{.torus = true});
     REQUIRE(torus);
-    CHECK(refused(SearchRequest{{}, *torus, {}}));
+    CHECK(refused(gomo::test::makeRequest({}, *torus)));
     Rig        r;
     const auto rejected = r.e.startSearch(*torus, {}, r.sink);
     REQUIRE_FALSE(rejected);

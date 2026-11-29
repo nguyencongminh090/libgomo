@@ -2,7 +2,7 @@
 id: BUILD-01-release-maybe-uninitialized
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -27,9 +27,49 @@ Silence it globally (no project-wide `-Wno-maybe-uninitialized`).
 Only shows at -O2/-O3 after inlining; the Debug preset never sees it.
 
 ## Done-when
-Features in `docs/features.json` with `"todo": "BUILD-01"` are the owner's to add.
+Features in `docs/features.json` with `"todo": "BUILD-01"` (written by Claude on the owner's "do BUILD-01", GRAM-10 precedent) all pass.
 
 ## Evidence
+2026-11-29 reproduction (g++ 15.2.0, `-O3 -DNDEBUG -Werror`, `cmake --build build/release -- -k 0`):
+11 objects fail, not 2. Library: `gomocup_engine.cpp:171`, `katagomo_engine.cpp:147`,
+`deadline_engine.cpp:155` (maybe-uninitialized, std::function `_M_manager` in the EH cleanup of
+the `Command::Completion` variant copy-ctor), `blocking_search.cpp` (free-nonheap-object via
+`Command` copy, `command_port.hpp:19`). Tests: `extension_file_test.cpp:264`,
+`gram10_info_test.cpp:88`, `session_test.cpp:503,534`, `gtp_engine_test.cpp:700-720`,
+`katagomo_engine_test.cpp:283-302` (maybe-uninitialized in `stl_tree.h:1383` while building a
+`SearchRequest`/`Rules` temporary), `deadline_command_test.cpp`, `gtp_command_test.cpp`
+(`Command` copy).
+
+GCC false positive, not a lifetime bug: this std-only file warns at -O2 and -O3
+(`g++ -std=c++23 -O2 -Wall -Wextra -c min.cpp`):
+```cpp
+#include <functional>
+#include <optional>
+#include <string>
+#include <variant>
+#include <vector>
+struct A {}; struct B {}; struct U { std::function<bool(const std::string&)> done{}; };
+using V = std::variant<A, B, U>;
+struct Q { std::vector<std::string> lines; V completion; void* sink; bool a; };
+std::optional<Q> q;
+void f(const V& c, std::vector<std::string> lines, void* s) { q = Q{std::move(lines), c, s, true}; }
+```
+Building `Q` with a default completion and copy-assigning `c` into the local before moving it
+into `q` gives no warning (same file). Scope grew from 2 files to 11; owner chose "reshape the
+code" over pragmas or -Wno-error for tests. Correction: `blocking_search.cpp` is the SearchEvent
+copy-assign (`outcome_.terminal = event`, a `Value` variant inside), not a Command copy.
+
+Fix (each site commented `BUILD-01`): local + copy-assign completion + move (gomocup, katagomo);
+DeadlineEngine copies Command field by field and assigns completion last (whole-Command copy and
+copy-assign both still warned; the comment says to keep the field list in step); blocking_search
+copies then moves; tests use `tests/support/search_requests.hpp` (`gomo::test::makeRequest`,
+moves only) and iterate Commands by pointer instead of copying into an initializer_list (same
+assertions). Guard: `release` preset + `build_release` ctest entry (label `release_build`).
+
+Results 2026-11-29: release build clean, `ctest --preset release -LE release_build` 323/323;
+`ctest --preset default` 324/324 (7 live skipped); check-core-deps and check-format OK. Reverting
+the katagomo site makes `build_release` fail with the original maybe-uninitialized error.
+Not done: tsan keeps its two `-Wno-error` flags (TSAN-01); whether it still needs them is unchecked.
 
 ## Links
 `include/gomo/core/command_port.hpp`, `src/katagomo/katagomo_engine.cpp`,

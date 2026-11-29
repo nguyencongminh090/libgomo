@@ -152,7 +152,16 @@ std::expected<void, EngineError> DeadlineEngine::execute(const Command& command,
         if (sink_) {
             if (!options.force || queued_) return std::unexpected(EngineError::Busy);
             queuedId = ++queueId_;
-            queued_  = Queued{command, &sink, queuedId, true, false};
+            // Field by field, completion assigned last: a whole-Command copy or copy-assign trips
+            // g++ 15 -O3 false positives (BUILD-01). Lists every Command field; keep it in step.
+            Queued next{
+                {command.name, command.lines, command.args, command.block, command.terminator, {}},
+                &sink,
+                queuedId,
+                true,
+                false};
+            next.command.completion = command.completion;
+            queued_                 = std::move(next);
         }
     }
     if (queuedId == 0) return commands_->execute(command, sink, options);

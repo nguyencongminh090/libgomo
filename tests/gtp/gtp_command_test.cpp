@@ -51,8 +51,10 @@ TEST_CASE("ext10_gtp: a None command is written as is; other forms are Unsupport
                   .completion = Command::Until{[](const SearchEvent&) { return true; }}};
     Command block{.name = "x", .block = {Coord{1, 1}}};
     Command terminated{.name = "x", .terminator = "DONE"};
-    for (const Command& c : {search, until, block, terminated}) {
-        CHECK(r.e.execute(c, cmd).error() == EngineError::Unsupported);
+    // By pointer: copying Commands into an initializer_list trips a g++ 15 -O3 false positive
+    // (BUILD-01).
+    for (const Command* c : {&search, &until, &block, &terminated}) {
+        CHECK(r.e.execute(*c, cmd).error() == EngineError::Unsupported);
     }
     CHECK(r.t.lines().size() == 1);
 }
