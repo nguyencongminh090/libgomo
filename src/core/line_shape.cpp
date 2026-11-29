@@ -76,11 +76,15 @@ std::optional<ShapeMatch> matchPattern(const LineShape& shape, std::string_view 
     std::size_t next = 0;
     for (const Slot& slot : shape.slots) {
         if (slot.kind == lex::TokenKind::Text) {
-            // Text takes the rest of the line, inner spacing kept; never fails.
-            std::string text{};
-            if (next < lexemes.size()) text = lex::restOfLine(*remainder, lexemes[next].column);
-            match.slots.push_back(
-                SlotValue{slot.name, lex::Token{lex::TokenKind::Text, std::move(text)}});
+            std::string_view rest{};
+            if (next < lexemes.size()) rest = lex::restOfLine(*remainder, lexemes[next].column);
+            std::optional<Record> record{};
+            if (slot.record) {
+                record = readRecord(*slot.record, rest);  // Views into the caller's line.
+                if (!record) return std::nullopt;
+            }
+            match.slots.push_back(SlotValue{
+                slot.name, lex::Token{lex::TokenKind::Text, std::string{rest}}, std::move(record)});
             next = lexemes.size();
             continue;
         }
@@ -116,6 +120,13 @@ const lex::Token* ShapeMatch::find(std::string_view name) const {
     return nullptr;
 }
 
+const Record* ShapeMatch::record(std::string_view name) const {
+    for (const SlotValue& slot : slots) {
+        if (slot.name == name) return slot.record ? &*slot.record : nullptr;
+    }
+    return nullptr;
+}
+
 ShapeBuilder::ShapeBuilder(std::string name) { shape_.name = std::move(name); }
 
 ShapeBuilder& ShapeBuilder::keyword(std::string word) {
@@ -132,6 +143,11 @@ ShapeBuilder& ShapeBuilder::prefix(std::string text) {
 
 ShapeBuilder& ShapeBuilder::slot(std::string name, lex::TokenKind kind) {
     shape_.slots.push_back(Slot{std::move(name), kind});
+    return *this;
+}
+
+ShapeBuilder& ShapeBuilder::record(std::string name, RecordSpec spec) {
+    shape_.slots.push_back(Slot{std::move(name), lex::TokenKind::Text, std::move(spec)});
     return *this;
 }
 
@@ -184,6 +200,14 @@ std::expected<void, std::string> checkShape(const LineShape& shape) {
         for (std::size_t j = 0; j < i; ++j) {
             if (shape.slots[j].name == slot.name) {
                 return fail(shape, "two slots are called '" + slot.name + "'");
+            }
+        }
+        if (slot.record) {
+            if (slot.kind != lex::TokenKind::Text) {
+                return fail(shape, "Record slot '" + slot.name + "' must have kind Text");
+            }
+            if (const auto checked = checkRecordSpec(*slot.record); !checked) {
+                return fail(shape, "Record slot '" + slot.name + "': " + checked.error());
             }
         }
         if (slot.kind == lex::TokenKind::Text && i + 1 != shape.slots.size()) {
