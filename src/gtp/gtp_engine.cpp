@@ -25,7 +25,11 @@ GtpEngine::GtpEngine(Transport& transport, parse::LineParser parser, RequestEnco
     : transport_(transport), parser_(std::move(parser)), customEncoder_(static_cast<bool>(encoder)),
       encoder_(customEncoder_ ? std::move(encoder) : RequestEncoder{[this](const SearchRequest& r) {
           return encode::defaultGtpRequest(r, analyzeInterval_);
-      }}) {}
+      }}) {
+    // Cannot fail: one kind with a unique name and non-empty tests. No terminal test: in GTP
+    // only a reply ends a search.
+    (void)framer_.add(parse::gtpReplyFrame());
+}
 
 std::expected<void, EngineError> GtpEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
@@ -67,7 +71,7 @@ std::expected<void, EngineError> GtpEngine::startSearch(const Position& position
         lastId_   = nextId_ - 1;
         sink_     = &sink;
         position_ = position;
-        // inReply_ is kept: a raw reply being read now must still be framed to its blank line.
+        // framer_ is kept: a raw reply being read now must still be framed to its blank line.
     }
     for (std::size_t i = 0; i < lines.size(); ++i) {
         if (!transport_.writeLine(lines[i])) {
@@ -163,9 +167,9 @@ void GtpEngine::onLine(std::string_view line) {
             // Check candidacy under the lock, then release it before invoking the user's parser
             // so the callback never runs while mutex_ is held.
             // A stale reply of an earlier search is not shown to this search's parser (AUD-04).
-            const bool stale =
-                inReply_ && replyId_ && (*replyId_ < firstId_ || *replyId_ > lastId_);
-            if (sink_ && !stale && (inReply_ || !parse::parseGtpResponseHeader(line))) {
+            const bool open  = framer_.isOpen();
+            const bool stale = open && replyId_ && (*replyId_ < firstId_ || *replyId_ > lastId_);
+            if (sink_ && !stale && (open || !parse::parseGtpResponseHeader(line))) {
                 searchId = lastId_;
             }
         }
@@ -188,13 +192,11 @@ void GtpEngine::onLine(std::string_view line) {
     bool                       flush = false;
     {
         std::lock_guard lock(mutex_);
-        if (!inReply_) {
-            auto header = parse::parseGtpResponseHeader(line);
-            if (header) {
-                inReply_   = true;
-                replyOk_   = header->ok;
-                replyId_   = header->id;
-                replyText_ = std::move(header->body);
+        // Fed under mutex_: every test is gtpReplyFrame's own predicate (no caller code, no block).
+        if (!framer_.isOpen()) {
+            const parse::FrameStep step = framer_.feed(line);
+            if (step.role == parse::FrameRole::Open) {
+                replyId_ = parse::parseGtpResponseHeader(line)->id;
                 return;
             }
             // Text outside a reply: free text while a search runs, otherwise a banner or late
@@ -204,15 +206,18 @@ void GtpEngine::onLine(std::string_view line) {
             event   = MessageEvent{std::string{line}};
         } else if (analyzing_ && replyId_ && *replyId_ == lastId_ && sink_ &&
                    line.starts_with("info ")) {
-            deliver = sink_;  // streamed analysis line: report now, the reply is still open
+            // Streamed analysis line: report now, the reply is still open. Not fed, so it stays
+            // out of the reply text and the final `play X` remains the whole move text.
+            deliver = sink_;
             event   = parse::parseGtpAnalyzeLine(line, position_->width(), position_->height());
-        } else if (!line.empty()) {
-            if (!replyText_.empty()) replyText_ += '\n';
-            replyText_ += line;
-            return;
         } else {
-            inReply_ = false;
-            onReply(replyOk_, replyId_, replyText_, deliver, event);
+            const parse::FrameStep step = framer_.feed(line);
+            // Body: the frame copied the line. Outside cannot happen while a frame is open, since
+            // the body test accepts every non-empty line.
+            if (step.role != parse::FrameRole::Close) return;
+            const std::optional<parse::GtpReply> reply = parse::readGtpReply(*step.ended);
+            if (!reply) return;  // never: the frame opened on a header line
+            onReply(reply->ok, reply->id, reply->text, deliver, event);
             flush = sink_ == &discard_;
         }
     }
