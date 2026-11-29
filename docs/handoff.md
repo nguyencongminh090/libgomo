@@ -12,19 +12,31 @@ links: [gomo-cli, ADR-03-cli-tui-library]
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-gomo-cli (L, planning `gomo-cli` approved, ADR-03 active): CLI-01..10, CLI-12 and the backlog
-CLI-13..17 are done; no open CLI todo. Backlog session 2026-11-28 (prompt
-`prompts/gomo-cli-backlog.md`): CLI-15 cancels a stuck Until only after the force is accepted;
-CLI-13 one shared `escapeControls` for console and status bar; CLI-17 a forced plain cmd keeps
-the analysis (`analysisCandidates` removed, owner approved); CLI-16 "restarting" frame before
-the blocking restart; CLI-14 parse-rule CustomEvents in the analysis panel. Suite 224/224;
-tsan `^cli` green. Live report `docs/reports/gomo-cli-live-2026-11-28.md`.
+`gomo-cli` v2 (`features/gomo-cli-v2/planning.md`, todos `CLI-18`..`CLI-26`) is complete; no open
+CLI todo remains.
+- `CLI-18`: protocol-neutral analysis unsupported status, `ProtocolCommands::supports(Rules)` inline
+  validation on `:rule`, enforced `tui/` dep boundary in `scripts/check-cli-deps.sh`, injected
+  `tui::FileIo` hooks in `tui::Shell`.
+- `CLI-19`: `--protocol gomocup|gtp|katagomo`, `GtpProtocol` / `KataGomoProtocol`, `openEngineLink()`
+  / `engineFactory()`, fake-transport GTP & KataGomo session tests.
+- `CLI-20`: Unicode board default (`●`/`○`/hoshi on 15x15 & 19x19) with `--ascii` fallback, stone &
+  score colors, auto-hiding empty `visits`/`win`/`draw` analysis columns.
+- `CLI-21`: narrow-terminal vertical fallback, collapsible MoveList (`m`) & Console (`c`) with focus
+  handoff, color-coded status bar + dedicated footer, `Analysis` in `Tab` cycle.
+- `CLI-22`: UTF-8 `CommandLine` cursor editing (`Left`/`Right`/`Home`/`End`/`Delete`/`Ctrl-W`/
+  `Ctrl-U`), cursor rendering at position, multi-word Tab completion for subcommands and flags.
+- `CLI-23`: `?` / `:help` overlay (swallowing other keys while open), `Enter` to play selected
+  analysis candidate, basic FTXUI mouse clicks via `reflect()`.
+- `CLI-24`: short CLI flags (`-h`, `-v`, `-e`, `-b`, `-r`, `-t`, `-p`), documented `usage()` with
+  defaults, `--load <file>`, short command aliases (`p`, `n`, `q`, `a`, `u`, `r`) and `commandHelp()`.
+- `CLI-25`: headless batch mode (`--batch` / `--script <file>`, plain text + `--json` JSONL) running
+  `Session` without FTXUI.
+- `CLI-26`: updated `docs/design/gomo-cli.md` and `README.md`, verified 252/252 default tests,
+  133/133 `tsan` `^cli` tests, all check scripts, and live Rapfi V2 (`docs/reports/gomo-cli-v2-live-2026-11-29.md`).
 
 ## Next step
-Owner approved the CLI-13/14/16 decisions (2026-11-28; recorded in `docs/design/gomo-cli.md`
-"Decisions after the planning"). New work becomes a todo (next code CLI-18). Optionally a
-`reviewer` second opinion on CLI-13..17. CORE-08/09/10 (libgomo rename) closed 2026-11-29
-with owner approval; no active todo.
+All `gomo-cli` v2 todos (`CLI-18`..`CLI-26`) are done and committed. Next work starts as a new todo
+(`CLI-27+` or next feature).
 
 ## Uncertain
 - Live V3 checks use `Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi`; the dev

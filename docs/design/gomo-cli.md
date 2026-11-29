@@ -13,9 +13,10 @@ Settled design of the gomo-cli app; lives with the code in `apps/gomo-cli/`. The
 symbol map and risks are in `features/gomo-cli/planning.md` (approved 2026-11-28).
 
 ## Intent
-A keyboard-driven terminal analysis tool for Gomocup engines and the first real consumer of
-libgomo. It uses the public API only and keeps the app core free of protocol and TUI code, so
-other protocols and renderers plug in without touching it.
+A keyboard- and mouse-driven terminal analysis tool and headless batch runner for Gomoku engines
+(`gomocup`, `gtp`, and `katagomo`), and the first real consumer of libgomo. It uses the public API
+only and keeps the app core free of protocol, file-I/O, and TUI code, so other protocols and
+renderers plug in without touching it.
 
 ## Structure
 
@@ -26,7 +27,7 @@ flowchart LR
     tui --> core["gomo_cli_core (core/)"]
     tui --> ftxui["FTXUI (third_party/ftxui)"]
     wiring --> core
-    wiring --> lib["gomo::gomocup, engine, process, parse"]
+    wiring --> lib["gomo::gomocup, gtp, katagomo, engine, process, parse"]
     core --> gcore["gomo::core (ports, model, events)"]
 ```
 
@@ -37,24 +38,27 @@ flowchart LR
 | `gomo_cli_tui` (static) | `apps/gomo-cli/tui` (panels, shell) | the core, FTXUI | `wiring/` |
 | `gomo-cli` (exe) | `apps/gomo-cli/tui/main.cpp` | everything above | nothing of the library may include it |
 
-`scripts/check-cli-deps.sh` (ctest `cli01_deps`) proves the last column for the core and the
-wiring, and that no library file refers to `apps/`. `gomo_cli_tui` does not link
-`gomo_cli_engine`, but the include path `apps/gomo-cli` is public, so only review keeps
-`tui/` (other than `main.cpp`) from including `wiring/` headers. The app is built only with `GOMO_BUILD_CLI=ON` (the `default`
-and `tsan` presets; OFF in `CMakeLists.txt`) on POSIX. Usage (flags, keys, commands, `--ext`):
+`scripts/check-cli-deps.sh` (ctest `cli01_deps`) enforces all four layer rules: core and wiring
+include no FTXUI, core includes no protocol/process/wiring/tui headers, no file in
+`apps/gomo-cli/tui/` other than `main.cpp` includes `wiring/`, and no library file refers to
+`apps/`. The app is built only with `GOMO_BUILD_CLI=ON` (the `default` and `tsan` presets; OFF in
+`CMakeLists.txt`) on POSIX. Usage (flags, keys, commands, batch mode, `--ext`):
 [README](../../README.md#gomo-cli).
 
 ## Interfaces
-- Core to engine: `EnginePort` and `CommandPort` references only; protocol-specific commands
-  (YXANALZ, ABOUT, extension-file commands) come from a `ProtocolCommands` object the wiring
-  provides.
-- Engine threads to UI: one `EventQueue` (core) holding engine events, raw `>>`/`<<` lines and
-  close notices, with a generation number per engine stack. Producers only push and call an
-  injected non-blocking `wake()`; the TUI's `wake()` is `ScreenInteractive::PostEvent`, which is
-  thread-safe (FTXUI v7.0.3 `app.cpp` posts through its mutex-protected task queue; tested under
-  tsan by `cli01_wake`). All state changes happen on the UI thread.
-- TUI to core: key events and command-line text become `Action` values; panels render plain
-  view-model structs.
+- Core to engine: `EnginePort` and `CommandPort` references only; protocol-specific commands and
+  capability checks (`analyze`, `about`, `supports(Rules)`, extension-file commands) come from a
+  `ProtocolCommands` object provided by `wiring/` (`GomocupProtocol`, `GtpProtocol`,
+  `KataGomoProtocol`) behind `engineFactory()` / `openEngineLink()`.
+- Engine threads to UI / batch: one `EventQueue` (core) holding engine events, raw `>>`/`<<` lines
+  and close notices, with a generation number per engine stack. Producers only push and call an
+  injected non-blocking `wake()`; the TUI's `wake()` is `ScreenInteractive::PostEvent` (tested
+  under tsan by `cli01_wake`), and headless batch mode (`core/batch_runner.{hpp,cpp}`) uses
+  `BatchSignal::notify()` without initializing FTXUI. All state changes happen on the UI/batch
+  thread.
+- TUI to core: key/mouse events and command-line text become `Action` values; panels render plain
+  view-model structs; `tui::Shell` accepts injected `FileIo` callbacks for filesystem-free
+  `save`/`load` unit testing.
 
 ## Trade-offs
 - Vendoring FTXUI grows the repo by about 1.2 MB, but keeps the default preset offline and pinned.
@@ -83,3 +87,17 @@ each todo's Evidence.
 - The analysis panel lists the latest parse-rule CustomEvent per tag (never `about`) for the
   active request only, so a plain `cmd`'s events are not listed; rows stay for another
   position, like the table; at most 4 rows (CLI-14, owner 2026-11-28).
+
+## Decisions in v2 (`gomo-cli-v2`, owner-approved 2026-11-29)
+- Board rendering defaults to Unicode (`●`/`○`/hoshi on 15x15 and 19x19) in `gomo-cli` with
+  `--ascii` fallback; `renderBoard()` keeps `BoardTheme::Ascii` as its default argument (CLI-20).
+- `Panel::Analysis` joins `kShellPanelOrder` (`Board -> MoveList -> Console -> Analysis`); `a`
+  stays a direct shortcut; `m`/`c` toggle MoveList and Console with focus handoff; narrow terminals
+  fall back to a vertical stack; status bar state badges are color-coded and key hints sit on a
+  dedicated footer line (CLI-21).
+- Core analysis-unsupported status uses protocol-neutral text (`"analysis unsupported"`); `:rule`
+  validates inline via `ProtocolCommands::supports(Rules)` (CLI-18).
+- Headless batch mode (`--batch` / `--script <file>`) outputs plain text by default with optional
+  `--json` JSONL output, running `Session` without FTXUI (CLI-25).
+- Basic FTXUI mouse clicks (panel focus, board cell move/play, move list row, analysis row) and the
+  `?` / `:help` overlay are supported in `tui::Shell` (CLI-23).

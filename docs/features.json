@@ -2508,7 +2508,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R '^cli' --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && scripts/check-line-length.sh && scripts/check-doc-comments.sh && scripts/check-ctest-coverage.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan -R '^cli' --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && scripts/check-line-length.sh && scripts/check-doc-comments.sh && scripts/check-ctest-coverage.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-26-docs",
@@ -2518,7 +2518,7 @@
         "grep -q -- '--protocol' README.md && grep -q -- '--batch' README.md && grep -q 'tui/' docs/design/gomo-cli.md"
       ],
       "checked_by": "grep -q -- '--protocol' README.md && grep -q -- '--batch' README.md && grep -q 'tui/' docs/design/gomo-cli.md",
-      "passes": false
+      "passes": true
     },
     {
       "id": "CLI-26-live",
@@ -2528,7 +2528,7 @@
         "f=$(ls docs/reports/gomo-cli-v2-live-*.md | tail -1) && test -f \"$f\" && grep -q 'pbrain-rapfi' \"$f\""
       ],
       "checked_by": "f=$(ls docs/reports/gomo-cli-v2-live-*.md | tail -1) && test -f \"$f\" && grep -q 'pbrain-rapfi' \"$f\"",
-      "passes": false
+      "passes": true
     }
   ]
 }
