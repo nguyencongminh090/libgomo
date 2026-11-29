@@ -6,27 +6,33 @@ status: active
 owner: claude
 created: 2026-11-30
 supersedes: []
-links: [EP-03-profile-loader, EP-02-profile-model, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
+links: [EP-04-profile-parse-side, EP-03-profile-loader, EP-06-cli-on-library-profile, ADR-05-engine-profile, EP-08-engine-profile-design]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-EP-03 done (2026-11-30): `profile::load` (command/parse lines, file:line errors, other heads
-returned as `UnknownLine`), `LoadChecks` hooks for product words, `profile::fieldValue`, and the
-one quoting tokenizer in `gomo_profile` (gomo-cli's `tokenizer.hpp` is now aliases). Oracle test
-`ep03_oracle` compares it with gomo-cli's `parseExtensionFile` on the CLI-09 rows.
+EP-04 done (2026-11-30): `profile::userShapes` (Tier::User shapes from a Profile) and, in
+`gomo_gomocup` (now links gomo::profile), `gomocupTerminalSamples`, `dropGomocupTerminalShapes`
+and `gomocupProfileParser(profile, protect)`. Oracle test `ep04_oracle` compares them with
+gomo-cli's `extensionLineParser` / `checkGomocupParseRules`.
 
 ## Next step
-- EP-04 (profile shapes on an adapter's parse side: `userShapes`, Gomocup terminal warnings).
-- EP-06 must: pass gomo-cli's built-in names and `about` through `LoadChecks`; handle
+- EP-05 (command side: `encode::profileCommand`, `profile::completion`).
+- EP-06 must also: build gomo-cli's extraParser with `gomocupProfileParser(profile,
+  parseAboutLine)` (unwrap its expected), replace `checkGomocupParseRules` with
+  `dropGomocupTerminalShapes`, and move `ep04_oracle` onto the legacy copy like `ep03_oracle`.
+- EP-06 (from EP-03): pass gomo-cli's built-in names and `about` through `LoadChecks`; handle
   `rule`/`layout` and "unknown definition ..." from `LoadResult::unknown`; drop gomo-cli's
-  `fieldValue(ExtType)`. `ep03_oracle` names `parseExtensionFile`, so under option (c) it moves
-  onto the legacy copy with the other extension tests.
+  `fieldValue(ExtType)`.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
 ## Uncertain
+- EP-04 decisions for owner review (in its Evidence): `userShapes` returns expected,
+  `dropGomocupTerminalShapes(Profile&)` instead of a const `profileWarnings`, the `protect`
+  hook, unmatched optional groups (empty text for Custom, left out for Info/Message). The five
+  EP-04 features were written by Claude at todo start (as EP-03's).
 - EP-03 decisions for owner review (in its Evidence): `LoadChecks` hook, quoted/unknown heads as
   unknown lines, a parse rule naming a field twice is now rejected (gomo-cli accepted it), the
   name `ColumnError`. The five EP-03 features were written by Claude at todo start.

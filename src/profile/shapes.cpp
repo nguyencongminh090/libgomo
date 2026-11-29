@@ -34,8 +34,9 @@ std::expected<std::vector<grammar::LineShape>, std::string> userShapes(const Pro
             typed.reserve(fields.size());
             for (std::size_t i = 0; i < fields.size(); ++i) {
                 const auto& group = match[i + 1];
-                // Empty text for a group that took no part, as the extension-file parse rules read
-                // it.
+                // Custom keeps the extension-file reading (empty text); Info and Message leave
+                // the field out, so toEvent skips it.
+                if (!group.matched && map.target != Target::Custom) continue;
                 auto value =
                     fieldValue(fields[i].type, std::string_view{group.first, group.second});
                 if (!value) return std::nullopt;

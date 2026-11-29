@@ -2998,7 +2998,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_shapes' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_shapes' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-04-gomocup",
@@ -3008,7 +3008,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_gomocup' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_gomocup' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-04-oracle",
@@ -3018,7 +3018,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_oracle' --no-tests=error --output-on-failure"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_oracle' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-04-deps",
@@ -3028,7 +3028,7 @@
         "grep -qxE 'target_link_libraries\\(gomo_gomocup PUBLIC [^)]*gomo::profile[^)]*\\)' CMakeLists.txt && grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure"
       ],
       "checked_by": "grep -qxE 'target_link_libraries\\(gomo_gomocup PUBLIC [^)]*gomo::profile[^)]*\\)' CMakeLists.txt && grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "EP-04-suite",
@@ -3038,7 +3038,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
-      "passes": false
+      "passes": true
     }
   ]
 }

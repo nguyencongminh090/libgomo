@@ -6,7 +6,6 @@
 - [ ] **EP-07.** frame and doc heads, standard-tag rendering, docs - size M - [detail](docs/todo/EP-07-frames-doc-standard-tags.md)
 
 ## Active
-- [~] **EP-04.** Apply a profile's shapes to an adapter's parse side - size M - [detail](docs/todo/EP-04-profile-parse-side.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -57,6 +56,7 @@
 - [x] **EP-01.** Engine profile: design doc, ADR and the boundary feature - size M - [detail](docs/todo/EP-01-profile-design-adr.md)
 - [x] **EP-02.** Profile model and declarative event mapping in the library - size M - [detail](docs/todo/EP-02-profile-model.md)
 - [x] **EP-03.** Text loader for the extension syntax in the library - size M - [detail](docs/todo/EP-03-profile-loader.md)
+- [x] **EP-04.** Apply a profile's shapes to an adapter's parse side - size M - [detail](docs/todo/EP-04-profile-parse-side.md)
 - [x] **EXT-00.** Audit: Rapfi extension findings (VC2, YXANALZ, WALL, Torus, Portal, Caro, BOARD, STOP) - size M - [detail](docs/todo/EXT-00-audit-rapfi-findings.md)
 - [x] **EXT-01.** Core: isTerminal(SearchEvent) replaces four copies of the terminal test - size M - [detail](docs/todo/EXT-01-is-terminal-helper.md)
 - [x] **EXT-02.** Core: Value and CustomEvent - size M - [detail](docs/todo/EXT-02-value-and-custom-event.md)

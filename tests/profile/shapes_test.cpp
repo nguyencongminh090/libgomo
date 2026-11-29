@@ -93,6 +93,27 @@ TEST_CASE("ep04_shapes an optional group that took no part is empty text") {
     CHECK(set.match("Y").tier == grammar::Tier::Fallback);
 }
 
+TEST_CASE("ep04_shapes an unmatched optional group is left out of an Info or Message map") {
+    Profile  profile;
+    ShapeDef info{.name    = "depth",
+                  .pattern = "^DEPTH (\\d+)(?: NODES (\\d+))?$",
+                  .fields  = {{"d", ArgType::Int}, {"n", ArgType::Int}},
+                  .map     = EventMap{Target::Info, {}, {{"d", "depth"}, {"n", "nodes"}}}};
+    ShapeDef message{.name    = "say",
+                     .pattern = "^SAY(?: (\\d+))?$",
+                     .fields  = {{"t", ArgType::Int}},
+                     .map     = EventMap{Target::Message, {}, {{"t", "text"}}}};
+    profile.shapes = {info, message};
+    const auto set = userSet(profile);
+    CHECK(set.parse("DEPTH 9") == SearchEvent{InfoEvent{.depth = 9}});
+    CHECK(set.parse("DEPTH 9 NODES 5") ==
+          SearchEvent{InfoEvent{.depth = 9, .nodes = std::int64_t{5}}});
+    CHECK(set.parse("SAY") == SearchEvent{MessageEvent{}});
+    CHECK(set.parse("SAY 12") == SearchEvent{MessageEvent{"12"}});
+    // A group that took part still has to fit its type.
+    CHECK(set.match("DEPTH x").tier == grammar::Tier::Fallback);
+}
+
 TEST_CASE("ep04_shapes a match goes through the shape's event map") {
     Profile  profile;
     ShapeDef info{.name    = "depth",

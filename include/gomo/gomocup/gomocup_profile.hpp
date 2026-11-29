@@ -31,8 +31,9 @@ namespace gomo {
 /// move, SWAP), or that `protect` parses to anything but UnparsedEvent (for example an
 /// application's ABOUT reply parser), gives UnparsedEvent, so the chained fallback reads it;
 /// so does a line no shape matches. Empty parser when the profile has no shapes. Built once and
-/// immutable: the parser and its copies may run on several reader threads at once. Errors: those
-/// of profile::userShapes.
+/// immutable: the parser and its copies may run on several reader threads at once, so
+/// `protect` (kept inside) must be safe to call concurrently. Errors: those of
+/// profile::userShapes.
 [[nodiscard]] std::expected<parse::LineParser, std::string> gomocupProfileParser(
     const profile::Profile& profile, parse::LineParser protect = {});
 

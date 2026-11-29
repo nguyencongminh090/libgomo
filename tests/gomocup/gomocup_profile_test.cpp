@@ -10,6 +10,7 @@
 #include <thread>
 #include <variant>
 
+#include "gomo/gomocup/gomocup_engine.hpp"
 #include "gomo/parse/gomocup_parser.hpp"
 
 using namespace gomo;
@@ -23,7 +24,47 @@ profile::Profile loaded(std::string_view text) {
     return p;
 }
 
+// Plays the engine: say() feeds the adapter's reader path; writes are dropped.
+class ScriptTransport final : public Transport {
+  public:
+    std::expected<void, TransportError> start(TransportListener& l) override {
+        listener_ = &l;
+        return {};
+    }
+    std::expected<void, TransportError> writeLine(std::string_view) override { return {}; }
+    void                                close() override {}
+    void                                say(std::string_view line) { listener_->onLine(line); }
+
+  private:
+    TransportListener* listener_ = nullptr;
+};
+
+struct Collect final : EventSink {
+    void                     onEvent(const SearchEvent& e) override { events.push_back(e); }
+    std::vector<SearchEvent> events;
+};
+
 }  // namespace
+
+TEST_CASE("ep04_gomocup through GomocupEngine's seam a profile shape reports, a move still ends") {
+    const auto profile = loaded("parse all regex=\".\"\n");
+    auto       built   = gomocupProfileParser(profile);
+    REQUIRE(built.has_value());
+    ScriptTransport t;
+    GomocupEngine   e{t, parse::chainParsers(*built, parse::parseGomocupLine)};
+    REQUIRE(e.open());
+    Collect sink;
+    REQUIRE(e.startSearch(Position::create(15, 15).value(), Limits{}, sink));
+    t.say("MESSAGE hello");
+    CHECK(e.startSearch(Position::create(15, 15).value(), Limits{}, sink).error() ==
+          EngineError::Busy);
+    t.say("7,7");
+    REQUIRE(sink.events.size() == 2);
+    CHECK(sink.events[0] == SearchEvent{CustomEvent{"all", {}}});
+    CHECK(sink.events[1] == SearchEvent{BestMoveEvent{Coord{7, 7}}});
+    // The search ended: a new one is accepted.
+    CHECK(e.startSearch(Position::create(15, 15).value(), Limits{}, sink).has_value());
+}
 
 TEST_CASE("ep04_gomocup the terminal samples are moves, SWAP, ERROR and an ABOUT reply") {
     const auto samples = gomocupTerminalSamples();
