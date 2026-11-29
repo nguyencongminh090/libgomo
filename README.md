@@ -165,23 +165,3 @@ libgomo is at version 0.1.0. The Gomocup adapter has been tested with a real eng
 the GTP and KataGomo `gom` adapters currently uses simulated engine responses. When an application
 calls `stop()`, those adapters let the search run to completion. See the
 [GTP stop investigation](docs/audit/AUD-02-gtp-stop-spike.md).
-
-## Migrating from PyGomo
-
-Update the names in your application and CI configuration, then rebuild libgomo and the
-application from source. Configure with a fresh build directory to replace cached settings
-and archive paths.
-
-| Surface | Before | After |
-|---|---|---|
-| CMake project | `PyGomo` | `libgomo` |
-| Headers | `#include <pygomo/core/position.hpp>` | `#include <gomo/core/position.hpp>` |
-| Namespaces | `pygomo`, `pygomo::parse`, `pygomo::encode` | `gomo`, `gomo::parse`, `gomo::encode` |
-| CMake aliases | `pygomo::{core,transport,parse,engine,gomocup,gtp,katagomo,process}` | `gomo::` with the same components |
-| CMake targets and archives | `pygomo_<component>`, `libpygomo_<component>.a` | `gomo_<component>`, `libgomo_<component>.a` |
-| Build option and helper | `PYGOMO_WARNINGS_AS_ERRORS`, `pygomo_enable_warnings` | `GOMO_WARNINGS_AS_ERRORS`, `gomo_enable_warnings` |
-| Test targets | `pygomo_*_tests`, `pygomo_smoke` | `gomo_*_tests`, `gomo_smoke` |
-| Fixture definitions | `PYGOMO_FIXTURE_DIR`, `PYGOMO_GTP_FIXTURE_DIR` | `GOMO_FIXTURE_DIR`, `GOMO_GTP_FIXTURE_DIR` |
-| Live test environment variables | `PYGOMO_` prefix | `GOMO_` prefix with the same suffixes |
-
-[Migration decision](docs/audit/AUD-09-libgomo-migration.md)
