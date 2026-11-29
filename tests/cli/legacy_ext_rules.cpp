@@ -57,7 +57,7 @@ SearchEvent matchRules(const std::vector<ExtParseRule>& rules, std::string_view 
             // An optional group that took no part becomes an empty string field.
             auto value = legacy::fieldValue(rule.fields[i].type,
                                             std::string_view{group.first, group.second});
-            fits = value.has_value();
+            fits       = value.has_value();
             if (fits) event.fields.emplace_back(rule.fields[i].name, std::move(*value));
         }
         if (fits) return event;

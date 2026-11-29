@@ -44,8 +44,8 @@ std::vector<ExtParseRule> loadRules(std::string_view text) {
 
 TEST_CASE("gram08_field: fieldValue gives today's value for every type and input") {
     struct FieldCase {
-        ExtType type;
-        std::string_view input;
+        ExtType              type;
+        std::string_view     input;
         std::optional<Value> expected;
     };
     const FieldCase pinned[] = {
@@ -77,15 +77,15 @@ TEST_CASE("gram08_field: fieldValue gives today's value for every type and input
         {ExtType::Bool, "yes", Value{true}},
         {ExtType::String, "", Value{std::string{}}},
     };
-    constexpr ExtType types[] = {ExtType::Int,   ExtType::Double, ExtType::Bool,
-                                 ExtType::Coord, ExtType::Coords, ExtType::String};
-    constexpr std::string_view extra[] = {"0", "1", "true", "off", "maybe", "0,0", "h8",
-                                         "-0", "1.25M", "9223372036854775807"};
+    constexpr ExtType          types[] = {ExtType::Int,   ExtType::Double, ExtType::Bool,
+                                          ExtType::Coord, ExtType::Coords, ExtType::String};
+    constexpr std::string_view extra[] = {"0",   "1",  "true", "off",   "maybe",
+                                          "0,0", "h8", "-0",   "1.25M", "9223372036854775807"};
 
     const auto checkLegacy = [&](std::string_view input) {
         for (const ExtType type : types) {
-            CHECK_MESSAGE(fieldValue(type, input) == legacy::fieldValue(type, input),
-                          "type ", static_cast<int>(type), ", input '", input, "'");
+            CHECK_MESSAGE(fieldValue(type, input) == legacy::fieldValue(type, input), "type ",
+                          static_cast<int>(type), ", input '", input, "'");
         }
     };
     for (const auto& [type, input, expected] : pinned) {
@@ -102,8 +102,8 @@ TEST_CASE("gram08_same: extension rules parse every line as before") {
     std::ifstream rapfi(rapfiPath, std::ios::binary);
     REQUIRE(rapfi);
     const std::string rapfiText{std::istreambuf_iterator<char>{rapfi}, {}};
-    const auto rapfiRules = loadRules(rapfiText);
-    const auto sixRules = loadRules(kSixRules);
+    const auto        rapfiRules = loadRules(rapfiText);
+    const auto        sixRules   = loadRules(kSixRules);
     REQUIRE(rapfiRules.size() == 5);
     REQUIRE(sixRules.size() == 6);
 
@@ -139,9 +139,9 @@ TEST_CASE("gram08_same: extension rules parse every line as before") {
     }
 
     for (const auto* rules : {&rapfiRules, &sixRules}) {
-        const auto ext = extensionLineParser(*rules);
-        const auto oldExt = legacy::extensionLineParser(*rules);
-        const auto parser = gomocupLineParser(ext);
+        const auto ext       = extensionLineParser(*rules);
+        const auto oldExt    = legacy::extensionLineParser(*rules);
+        const auto parser    = gomocupLineParser(ext);
         const auto oldParser = gomocupLineParser(oldExt);
         for (const auto& line : lines) {
             CHECK_MESSAGE(ext(line) == oldExt(line), line);
@@ -151,13 +151,13 @@ TEST_CASE("gram08_same: extension rules parse every line as before") {
 }
 
 TEST_CASE("gram08_terminal: a rule aimed at a terminal line loads unchecked and never claims it") {
-    const auto rules = loadRules(R"(parse all regex="."
+    const auto rules   = loadRules(R"(parse all regex="."
 parse moves regex="^\d+,\d+$"
 parse any regex="ERROR"
 parse swap regex="^SW"
 )");
-    const auto ext = extensionLineParser(rules);
-    const auto parser = gomocupLineParser(ext);
+    const auto ext     = extensionLineParser(rules);
+    const auto parser  = gomocupLineParser(ext);
     const auto builtin = gomocupLineParser();
     for (const std::string_view line : {"7,7", "12,3", "0,0", "14,14", "SWAP", "ERROR", "ERROR x",
                                         "ERROR No valid analyze move"}) {
@@ -172,25 +172,25 @@ parse swap regex="^SW"
 }
 
 TEST_CASE("gram08_about: the ABOUT reply stays protected from user rules") {
-    const auto ext = extensionLineParser(loadRules("parse about2 regex=\"^name=\"\n"));
+    const auto ext    = extensionLineParser(loadRules("parse about2 regex=\"^name=\"\n"));
     const auto parser = gomocupLineParser(ext);
     constexpr std::string_view reply =
         R"(name="Rapfi", version="0.44.01", author="Rapfi developers", country="China")";
     CHECK(std::holds_alternative<UnparsedEvent>(ext(reply)));
-    const auto event = parser(reply);
+    const auto  event = parser(reply);
     const auto* about = std::get_if<CustomEvent>(&event);
     REQUIRE(about);
     CHECK(about->tag == "about");
     CHECK(about->fields.size() == 4);
 
     constexpr std::string_view compact = R"(name="a",version="b")";
-    const SearchEvent about2 = CustomEvent{.tag = "about2"};
+    const SearchEvent          about2  = CustomEvent{.tag = "about2"};
     CHECK(ext(compact) == about2);
     CHECK(parser(compact) == about2);
 }
 
 TEST_CASE("gram08_warn: a rule aimed at a terminal line is reported at load and removed") {
-    auto rules = loadRules(kSixRules);
+    auto       rules  = loadRules(kSixRules);
     const auto errors = checkGomocupParseRules(rules);
     REQUIRE(errors.size() == 4);
     CHECK(errors[0].source.line == 3);
@@ -209,7 +209,7 @@ TEST_CASE("gram08_warn: a rule aimed at a terminal line is reported at load and 
 }
 
 TEST_CASE("gram08_samples: every warning sample is a line tier 1 protects") {
-    const auto ext = extensionLineParser(loadRules("parse all regex=\".\"\n"));
+    const auto                 ext = extensionLineParser(loadRules("parse all regex=\".\"\n"));
     constexpr std::string_view samples[] = {
         "7,7",
         "0,0",

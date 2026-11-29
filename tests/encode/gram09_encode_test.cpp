@@ -27,7 +27,7 @@ using namespace std::chrono_literals;
 
 namespace {
 
-constexpr auto kMaxInt = std::numeric_limits<std::int64_t>::max();
+constexpr auto       kMaxInt = std::numeric_limits<std::int64_t>::max();
 constexpr std::array kBoardRules{BoardRule::Freestyle, BoardRule::Standard, BoardRule::Renju};
 constexpr std::array<std::optional<std::chrono::milliseconds>, 7> kTurnTimes{
     std::nullopt, 0ms, 1ms, 999ms, 1000ms, 1001ms, 123456ms};
@@ -47,9 +47,9 @@ TEST_CASE("gram09_setter: a setter command formats as INFO key value") {
     CHECK(commandLines(command) == std::vector<std::string>{"INFO timeout_turn 1000"});
     CHECK(std::holds_alternative<Command::None>(command.completion));
 
-    CHECK(formatSetter({.verb = "kata-set-param",
-                        .key = "maxVisits",
-                        .value = std::int64_t{100}}) == "kata-set-param maxVisits 100");
+    CHECK(
+        formatSetter({.verb = "kata-set-param", .key = "maxVisits", .value = std::int64_t{100}}) ==
+        "kata-set-param maxVisits 100");
     CHECK(formatSetter({.key = "WALL", .value = Coord{3, 4}}) == "INFO WALL 3,4");
     CHECK(formatSetter({.key = "TORUS", .value = true}) == "INFO TORUS 1");
     CHECK(formatSetter({.key = "x", .value = 0.5}) == "INFO x 0.5");
@@ -70,13 +70,30 @@ TEST_CASE("gram09_setter: a setter command is accepted by the default canExecute
 }
 
 TEST_CASE("gram09_value: format(Value) prints what it printed before") {
-    const Value corpus[] = {
-        false, true, std::int64_t{0}, std::int64_t{-7}, std::numeric_limits<std::int64_t>::min(),
-        kMaxInt, 0.0, -0.0, 0.5, 1.0, 1.0 / 3, 1e21, 1e-7, 123456.789, -2.5,
-        std::string{}, std::string{"a b"}, Coord{0, 0}, Coord{1023, 5},
-        Move{{7, 7}, Side::Black}, Move{{7, 7}, Side::White}, std::vector<Coord>{},
-        std::vector<Coord>{{0, 0}, {14, 14}},
-        std::vector<Move>{{{7, 7}, Side::Black}, {{8, 7}, Side::White}}};
+    const Value corpus[] = {false,
+                            true,
+                            std::int64_t{0},
+                            std::int64_t{-7},
+                            std::numeric_limits<std::int64_t>::min(),
+                            kMaxInt,
+                            0.0,
+                            -0.0,
+                            0.5,
+                            1.0,
+                            1.0 / 3,
+                            1e21,
+                            1e-7,
+                            123456.789,
+                            -2.5,
+                            std::string{},
+                            std::string{"a b"},
+                            Coord{0, 0},
+                            Coord{1023, 5},
+                            Move{{7, 7}, Side::Black},
+                            Move{{7, 7}, Side::White},
+                            std::vector<Coord>{},
+                            std::vector<Coord>{{0, 0}, {14, 14}},
+                            std::vector<Move>{{{7, 7}, Side::Black}, {{8, 7}, Side::White}}};
 
     for (const Value& value : corpus) {
         CHECK(gomo::format(value) == gomo::legacy::format(value));
@@ -107,8 +124,8 @@ TEST_CASE("gram09_gomocup: the default Gomocup script is byte-identical") {
                                Coord{1024, 3}};
     constexpr std::array openings{OpeningRule::FreeOpen, OpeningRule::Swap1, OpeningRule::Swap2};
     constexpr std::array<std::optional<std::int64_t>, 3> nodeCounts{std::nullopt, 0, kMaxInt};
-    constexpr Limits fullLimits{
-        .turnTime = 1000ms, .matchTime = 180000ms, .maxDepth = 12, .maxNodes = kMaxInt};
+    constexpr Limits                                     fullLimits{
+                                            .turnTime = 1000ms, .matchTime = 180000ms, .maxDepth = 12, .maxNodes = kMaxInt};
 
     const auto check = [](const SearchRequest& request, std::string_view description) {
         CHECK_MESSAGE(encode::defaultGomocupRequest(request) ==
@@ -164,7 +181,7 @@ TEST_CASE("gram09_gomocup: the default Gomocup script is byte-identical") {
 }
 
 TEST_CASE("gram09_board: boardBlock lines are byte-identical") {
-    const std::array moves{Move{{0, 0}, Side::Black}, Move{{1, 1}, Side::White},
+    const std::array                 moves{Move{{0, 0}, Side::Black}, Move{{1, 1}, Side::White},
                            Move{{10, 2}, Side::Black}, Move{{3, 11}, Side::White},
                            Move{{12, 14}, Side::Black}};
     const std::array<std::string, 1> wall{"3,3,3"};
@@ -229,8 +246,8 @@ TEST_CASE("gram09_gtp: the default GTP commands are byte-identical") {
 
 TEST_CASE("gram09_katagomo: the default KataGomo script is byte-identical") {
     constexpr std::array sizes{Coord{15, 15}, Coord{20, 20}, Coord{15, 20}};
-    constexpr std::array<std::optional<std::chrono::milliseconds>, 3> turnTimes{
-        std::nullopt, 0ms, 1001ms};
+    constexpr std::array<std::optional<std::chrono::milliseconds>, 3> turnTimes{std::nullopt, 0ms,
+                                                                                1001ms};
     constexpr std::array<std::optional<std::int64_t>, 2> nodeCounts{std::nullopt, kMaxInt};
 
     const auto check = [](const SearchRequest& request) {

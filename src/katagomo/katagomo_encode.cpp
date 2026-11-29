@@ -40,16 +40,14 @@ EncodedRequest defaultKataGomoRequest(const SearchRequest& request) {
             formatSetter({.key = "timeout_turn", .value = std::int64_t{limits.turnTime->count()}}));
     }
     if (limits.maxNodes) {
-        lines.push_back(formatSetter({.verb = "kata-set-param",
-                                      .key = "maxVisits",
+        lines.push_back(formatSetter({.verb  = "kata-set-param",
+                                      .key   = "maxVisits",
                                       .value = std::int64_t{*limits.maxNodes}}));
     }
     // BOARD alternates colours from Black and ignores any third field; an empty list is the
     // empty board.
     lines.push_back("BOARD");
-    for (const Move& m : position.moves()) {
-        lines.push_back(lex::formatCoord(m.coord));
-    }
+    for (const Move& m : position.moves()) { lines.push_back(lex::formatCoord(m.coord)); }
     lines.push_back("DONE");
     return lines;
 }

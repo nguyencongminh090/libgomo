@@ -201,12 +201,12 @@ parse::LineParser extensionLineParser(std::vector<ExtParseRule> rules) {
     using grammar::Tier;
     grammar::ShapeSet shapes;
     // ShapeSet::add skips any rejected shape.
-    static_cast<void>(shapes.add(
-        Tier::Terminal, parse::parserShape("gomocup-terminal", [](std::string_view line) {
-            auto event = parse::parseGomocupLine(line);
-            if (isTerminal(event)) return event;
-            return SearchEvent{UnparsedEvent{std::string{line}}};
-        })));
+    static_cast<void>(shapes.add(Tier::Terminal,
+                                 parse::parserShape("gomocup-terminal", [](std::string_view line) {
+                                     auto event = parse::parseGomocupLine(line);
+                                     if (isTerminal(event)) return event;
+                                     return SearchEvent{UnparsedEvent{std::string{line}}};
+                                 })));
     // Keep ABOUT in tier 1 to preserve the reply used by identify() and the stop nudge.
     static_cast<void>(shapes.add(Tier::Terminal, parse::parserShape("about", parseAboutLine)));
     for (const ExtParseRule& rule : rules) {

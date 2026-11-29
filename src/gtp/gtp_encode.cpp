@@ -50,13 +50,13 @@ EncodedRequest defaultGtpRequest(const SearchRequest&                     reques
     commands.push_back(rule);
     if (rules.maxMoves) commands.push_back("maxmoves " + lex::formatInt(*rules.maxMoves));
     if (limits.turnTime) {
-        commands.push_back(formatSetter({.verb = "kata-set-param",
-                                         .key = "maxTime",
+        commands.push_back(formatSetter({.verb  = "kata-set-param",
+                                         .key   = "maxTime",
                                          .value = std::string{seconds(*limits.turnTime)}}));
     }
     if (limits.maxNodes) {
-        commands.push_back(formatSetter({.verb = "kata-set-param",
-                                         .key = "maxVisits",
+        commands.push_back(formatSetter({.verb  = "kata-set-param",
+                                         .key   = "maxVisits",
                                          .value = std::int64_t{*limits.maxNodes}}));
     }
     for (const Move& m : position.moves()) {
