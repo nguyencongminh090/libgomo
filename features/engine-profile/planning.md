@@ -136,5 +136,8 @@ written. Recorded in ADR-05 (`docs/adr/ADR-05-engine-profile.md`) beside ADR-02 
 6. **EP-06** gomo-cli migrates to the library profile; `extension_file` keeps only `rule` and
    `layout`; the feature from EP-01 passes.
 7. **EP-07** `frame` and `doc` heads in the loader, standard-tag rendering in gomo-cli, docs.
+   Split at todo start (2026-11-30, larger than M): EP-07 the `frame`, `map` and `doc` heads
+   (owner: `map` head for the standard tags; frame body lines as one `lines` string), EP-09
+   GomocupEngine frames, EP-10 gomo-cli frames, doc text, standard-tag rendering and docs.
 
 ## Open questions

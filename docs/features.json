@@ -3139,6 +3139,56 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "EP-07-frame",
+      "todo": "EP-07",
+      "description": "WHEN the ep07_frame tests run THEN profile::load turns `frame <name> open=<regex> close=<regex> [body=<regex>]` lines into FrameDefs with their source; a bad frame line (missing or bad name, a name a parse rule or frame already holds, a name the shapeName hook rejects, a missing open or close, an unknown key, a regex that does not compile) is reported as file:line and the rest loads; and userFrames compiles the frames into parse::FrameKinds that a Framer assembles, while frameEvent turns a complete frame into CustomEvent{name, open, lines (body joined by newline), close}, and a bad hand-built FrameDef is an error naming it, never an exception",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_frame\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_frame\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-07-map",
+      "todo": "EP-07",
+      "description": "WHEN the ep07_map tests run THEN a `map <rule-or-frame> info|message|custom:<tag> [<to>=<from>...]` line re-targets an earlier parse rule or frame (also one from an earlier load call), so userShapes and frameEvent emit the mapped InfoEvent, MessageEvent or CustomEvent, including the standard tags gomo.cell, gomo.status and gomo.progress; and a map naming no earlier rule or frame, a second map of the same one, a bad target, a field the rule lacks, a map checkShapeDef rejects (standard-tag fields, info types, message text) or a custom tag the shapeName hook rejects is reported as file:line and leaves the rule as it was",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_map\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_map\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-07-doc",
+      "todo": "EP-07",
+      "description": "WHEN the ep07_doc tests run THEN a `doc <command> <text...>` line sets that earlier command's CommandDef::doc (words joined by one space, quoted text kept), and a doc for no earlier command, a second doc for the same command, an empty text or a text with a control character is reported as file:line; checkCommandDef rejects a doc with a control character",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_doc\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^ep07_doc\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-07-compat",
+      "todo": "EP-07",
+      "description": "WHEN the earlier profile and extension-file tests run after the new heads THEN every ep02..ep06 entry and the cli09 extension entries pass unchanged (no test file of theirs edited), so existing .ext files load as before",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[2-6]|cli09)\" --no-tests=error --output-on-failure && git diff --quiet f5ad003 -- tests/profile/profile_test.cpp tests/profile/loader_test.cpp tests/profile/shapes_test.cpp tests/cli tests/fixtures"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R \"^(ep0[2-6]|cli09)\" --no-tests=error --output-on-failure && git diff --quiet f5ad003 -- tests/profile/profile_test.cpp tests/profile/loader_test.cpp tests/profile/shapes_test.cpp tests/cli tests/fixtures",
+      "passes": false
+    },
+    {
+      "id": "EP-07-suite",
+      "todo": "EP-07",
+      "description": "WHEN the full default suite and the repo checks run THEN all ctest entries pass, the core and cli dependency checks, the format check and the harness check pass, and the EP-06 boundary greps still hold (gomo_profile I/O-free and protocol-neutral)",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && ! grep -rnE \"#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>\" include/gomo/profile src/profile && ! grep -rnEi \"#include[[:space:]]*[\\\"<][^\\\">]*(gomocup|gtp|katagomo|rapfi|transport|process)\" include/gomo/profile src/profile"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs && ! grep -rnE \"#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>\" include/gomo/profile src/profile && ! grep -rnEi \"#include[[:space:]]*[\\\"<][^\\\">]*(gomocup|gtp|katagomo|rapfi|transport|process)\" include/gomo/profile src/profile",
+      "passes": false
     }
   ]
 }

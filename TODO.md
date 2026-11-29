@@ -1,9 +1,11 @@
 # TODO
 
 ## Backlog
-- [ ] **EP-07.** frame and doc heads, standard-tag rendering, docs - size M - [detail](docs/todo/EP-07-frames-doc-standard-tags.md)
+- [ ] **EP-09.** GomocupEngine assembles profile frames - size M - [detail](docs/todo/EP-09-gomocup-profile-frames.md)
+- [ ] **EP-10.** gomo-cli: profile frames, doc text, standard tags, docs - size M - [detail](docs/todo/EP-10-cli-frames-tags-docs.md)
 
 ## Active
+- [~] **EP-07.** frame, map and doc heads in the profile loader - size M - [detail](docs/todo/EP-07-frames-doc-standard-tags.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
