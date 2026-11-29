@@ -4,12 +4,12 @@
 - [ ] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
 - [ ] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
 - [ ] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
-- [ ] **GRAM-06.** Port the Gomocup parser onto shapes - size M - [detail](docs/todo/GRAM-06-port-gomocup-parser.md)
-- [ ] **GRAM-07.** Port the GTP and KataGomo parsers onto shapes and frames - size M - [detail](docs/todo/GRAM-07-port-gtp-katagomo-parsers.md)
 - [ ] **GRAM-08.** gomo-cli parse rules on shapes; remove kProtectedLines - size M - [detail](docs/todo/GRAM-08-cli-rules-on-shapes.md)
 - [ ] **GRAM-09.** Command shapes and token formatting for encoding - size M - [detail](docs/todo/GRAM-09-command-shapes-encoding.md)
 
 ## Active
+- [~] **GRAM-07.** Port the GTP and KataGomo parsers onto shapes and frames - size M - [detail](docs/todo/GRAM-07-port-gtp-katagomo-parsers.md)
+- [~] **GRAM-06.** Port the Gomocup parser onto shapes - size M - [detail](docs/todo/GRAM-06-port-gomocup-parser.md)
 
 ## Done
 - [x] **GRAM-05.** Framing layer for multi-line engine output - size M - [detail](docs/todo/GRAM-05-framing-layer.md)
