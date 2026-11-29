@@ -104,15 +104,16 @@ int main(int argc, char** argv) {
     tui::Shell shell(*session, screen.ExitLoopClosure(),
                      [&screen] { screen.PostEvent(ftxui::Event::Custom); });
     shell.setBoardTheme(config->ascii ? tui::BoardTheme::Ascii : tui::BoardTheme::Unicode);
+    shell.setSplitFooter(true);
     if (!extErrors.empty()) {
         std::string shown = extErrors.front();
         if (extErrors.size() > 1)
             shown += std::format(" (+{} more, printed on exit)", extErrors.size() - 1);
         shell.showError(std::move(shown));
     }
-    auto view = ftxui::Renderer([&shell] {
+    auto view = ftxui::Renderer([&shell, &screen] {
         shell.drain();  // rule 5: drain on every frame too, then render once
-        return shell.render();
+        return shell.render(screen.dimx());
     });
     auto root = ftxui::CatchEvent(
         view, [&shell](const ftxui::Event& event) { return shell.onEvent(event); });

@@ -23,6 +23,9 @@ constexpr int kMoveListWidth = 24;
 // Height of the analysis panel: summary, best line, status, header and ten multi-PV rows.
 constexpr int kAnalysisHeight = 16;
 
+// Width below which the three-column layout switches to a vertical fallback.
+constexpr int kNarrowTerminalWidth = 96;
+
 // Console rows handed to the panel per frame; more than any terminal shows, few enough to draw.
 constexpr std::size_t kConsoleRows = 500;
 
@@ -66,8 +69,17 @@ bool Shell::onEvent(const Event& event) {
         focus_ = Panel::Analysis;
         return true;
     }
+    if (event == Event::Character('m')) {
+        toggleMoveList();
+        return true;
+    }
+    if (event == Event::Character('c')) {
+        toggleConsole();
+        return true;
+    }
     if (event == Event::Tab || event == Event::TabReverse) {
-        focus_ = nextPanel(focus_, event == Event::Tab ? 1 : -1, kShellPanelOrder);
+        const auto panels = visiblePanels();
+        focus_            = nextPanel(focus_, event == Event::Tab ? 1 : -1, panels);
         return true;
     }
     // Board and engine keys that work from every panel.
@@ -314,7 +326,33 @@ void Shell::runShellAction(const Action& action) {
 
 void Shell::followGame() { selected_ = session_.game().ply(); }
 
-Element Shell::render() {
+std::vector<Panel> Shell::visiblePanels() const {
+    std::vector<Panel> panels;
+    for (Panel p : kShellPanelOrder) {
+        if (p == Panel::MoveList && !showMoves_) continue;
+        if (p == Panel::Console && !showConsole_) continue;
+        panels.push_back(p);
+    }
+    return panels;
+}
+
+void Shell::toggleMoveList() {
+    showMoves_ = !showMoves_;
+    if (!showMoves_ && focus_ == Panel::MoveList) {
+        const auto panels = visiblePanels();
+        focus_            = nextPanel(Panel::Board, 1, panels);
+    }
+}
+
+void Shell::toggleConsole() {
+    showConsole_ = !showConsole_;
+    if (!showConsole_ && focus_ == Panel::Console) {
+        const auto panels = visiblePanels();
+        focus_            = nextPanel(Panel::Analysis, 0, panels);
+    }
+}
+
+Element Shell::render(int terminalWidth) {
     const Game& game = session_.game();
     cursor_.resize(game.size().width, game.size().height);
     const int plies = static_cast<int>(game.record().size());
@@ -328,24 +366,51 @@ Element Shell::render() {
                                .pv       = preview ? analysis.preview : session_.shownPv()};
     Element            board =
         renderBoardPanel(makeBoardView(game, overlay), focus_ == Panel::Board, boardTheme_);
-    Element moves =
-        renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
-        size(WIDTH, EQUAL, kMoveListWidth);
-    Element console = renderConsolePanel(console_.makeView(kConsoleRows), focus_ == Panel::Console);
+    Element analysisEl = renderAnalysisPanel(analysis, focus_ == Panel::Analysis, true);
 
-    // The analysis panel goes under the console: CLI-07 keeps the console at the top right.
-    Element side = vbox(
-        {std::move(console) | flex, renderAnalysisPanel(analysis, focus_ == Panel::Analysis, true) |
-                                        size(HEIGHT, LESS_THAN, kAnalysisHeight)});
+    Element side;
+    if (showConsole_) {
+        Element console =
+            renderConsolePanel(console_.makeView(kConsoleRows), focus_ == Panel::Console);
+        side = vbox({std::move(console) | flex,
+                     std::move(analysisEl) | size(HEIGHT, LESS_THAN, kAnalysisHeight)});
+    } else {
+        side = std::move(analysisEl) | flex;
+    }
 
-    Elements rows{hbox({std::move(board), std::move(moves) | yflex, std::move(side) | flex}) |
-                  flex};
+    const bool narrow = terminalWidth > 0 && terminalWidth < kNarrowTerminalWidth;
+    Element    body;
+    if (narrow) {
+        Elements stack{std::move(board)};
+        if (showMoves_) {
+            Element moves =
+                renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
+                size(WIDTH, EQUAL, kMoveListWidth);
+            stack.push_back(hbox({std::move(moves) | yflex, std::move(side) | flex}) | flex);
+        } else {
+            stack.push_back(std::move(side) | flex);
+        }
+        body = vbox(std::move(stack)) | flex;
+    } else {
+        Elements cols{std::move(board)};
+        if (showMoves_) {
+            Element moves =
+                renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
+                size(WIDTH, EQUAL, kMoveListWidth);
+            cols.push_back(std::move(moves) | yflex);
+        }
+        cols.push_back(std::move(side) | flex);
+        body = hbox(std::move(cols)) | flex;
+    }
+
+    Elements rows{std::move(body)};
     if (commandActive_) {
         rows.push_back(renderCommandLine(commandLine_.text(), commandLine_.error(),
                                          commandLine_.candidates()));
     }
-    rows.push_back(
-        renderStatusBar(makeStatusView(session_, message_, notice_, focus_, commandActive_)));
+    const StatusView status = makeStatusView(session_, message_, notice_, focus_, commandActive_);
+    rows.push_back(renderStatusBar(status, !splitFooter_));
+    if (splitFooter_) rows.push_back(renderFooter(status));
     // CLI-16: the wake is posted from inside the frame on purpose. FTXUI v7.0.3 RunOnce runs
     // task_runner.RunUntilIdle() and then Draw(); RunUntilIdle also runs tasks posted while it
     // runs, so a wake posted from the Return key would restart before any frame. Draw() calls

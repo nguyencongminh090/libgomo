@@ -219,7 +219,7 @@ if(TARGET gomo_cli_core)
                                 cli/extension_file_test.cpp cli/extension_session_test.cpp
                                 cli/text_escape_test.cpp cli/restart_status_test.cpp
                                 cli/custom_panel_test.cpp cli/cli18_test.cpp cli/cli19_test.cpp
-                                cli/cli20_test.cpp)
+                                cli/cli20_test.cpp cli/cli21_test.cpp)
   target_link_libraries(gomo_cli_tests PRIVATE gomo_cli_engine gomo_cli_tui ftxui::component
                                                ftxui::dom ftxui::screen)
   target_include_directories(gomo_cli_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
@@ -293,6 +293,10 @@ if(TARGET gomo_cli_core)
   # CLI-20: Unicode board aesthetics, hoshi, score colors, and auto-hiding empty analysis columns.
   foreach(group ascii_flag unicode_board score_colors autohide_cols)
     add_test(NAME cli20_${group} COMMAND gomo_cli_tests "-tc=cli20_${group}*")
+  endforeach()
+  # CLI-21: responsive layout, panel toggles, status/footer split, and Analysis in Tab cycle.
+  foreach(group tab_cycle toggles responsive status_footer)
+    add_test(NAME cli21_${group} COMMAND gomo_cli_tests "-tc=cli21_${group}*")
   endforeach()
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)

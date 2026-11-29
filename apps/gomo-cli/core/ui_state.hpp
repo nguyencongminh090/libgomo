@@ -28,10 +28,10 @@ enum class Panel {
 /// shell passes to nextPanel().
 inline constexpr Panel kPanelOrder[] = {Panel::Board, Panel::MoveList};
 
-/// Tab order of the shell since CLI-07: the console joins after the move list. Analysis (CLI-08)
-/// is focused with the `a` key instead, because the CLI-07 shell tests pin this cycle; Tab from
-/// it goes to the first panel here (nextPanel).
-inline constexpr Panel kShellPanelOrder[] = {Panel::Board, Panel::MoveList, Panel::Console};
+/// Tab order of the shell: Board -> MoveList -> Console -> Analysis (`a` remains a direct
+/// shortcut).
+inline constexpr Panel kShellPanelOrder[] = {Panel::Board, Panel::MoveList, Panel::Console,
+                                             Panel::Analysis};
 
 /// Returns the panel `step` places after `current` in `order`, wrapping at both ends (Tab is +1,
 /// Shift-Tab -1). A `current` missing from `order` gives its first panel; an empty `order`

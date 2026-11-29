@@ -77,8 +77,12 @@ enum class BoardTheme {
                                                const std::optional<ParseError>& error,
                                                const std::vector<std::string>&  candidates);
 
-/// Draws the one-row status bar (F6): `engine[ name]: state | rules | side | error | notice |
-/// hints`; the state is red when the engine is down, the error red, the hints dimmed.
-[[nodiscard]] ftxui::Element renderStatusBar(const StatusView& view);
+/// Draws the one-row status bar (F6): `engine[ name]: state | rules | side | error | notice`
+/// (plus `| hints` when `includeHints` is true). State is color-coded (red/bold down, green idle,
+/// cyan/bold searching/analyzing, yellow busy/stopping/restarting); errors are red.
+[[nodiscard]] ftxui::Element renderStatusBar(const StatusView& view, bool includeHints = true);
+
+/// Draws the dedicated key-hints footer row (dimmed, clipped at the right edge on narrow screens).
+[[nodiscard]] ftxui::Element renderFooter(const StatusView& view);
 
 }  // namespace gomo::cli::tui

@@ -126,7 +126,8 @@ std::string keyHints(Panel focus, bool commandLine) {
     case Panel::Console: panel = "1-8 filter, Space pause, Up/Down/PgUp/PgDn scroll"; break;
     case Panel::Analysis: panel = "Up/Down select a line, the board previews it"; break;
     }
-    return ": command, Tab focus, " + panel + ", a analysis, u/r undo/redo, g go, s stop, q quit";
+    return ": command, Tab focus, " + panel +
+           ", m/c panels, a analysis, u/r undo/redo, g go, s stop, q quit";
 }
 
 StatusView makeStatusView(const Session& session, std::string_view message, std::string_view notice,

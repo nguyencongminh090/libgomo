@@ -286,18 +286,28 @@ Element renderCommandLine(const std::string& line, const std::optional<ParseErro
     return input;
 }
 
-Element renderStatusBar(const StatusView& view) {
+Element renderStatusBar(const StatusView& view, bool includeHints) {
     Elements parts{text(view.engine + ": ")};
     Element  state = text(view.state);
-    if (view.down) state = state | color(Color::Red) | bold;
+    if (view.down) {
+        state = std::move(state) | color(Color::Red) | bold;
+    } else if (view.state == "idle") {
+        state = std::move(state) | color(Color::Green);
+    } else if (view.state == "searching" || view.state == "analyzing") {
+        state = std::move(state) | color(Color::Cyan) | bold;
+    } else if (view.state == "busy" || view.state == "stopping" || view.state == "restarting") {
+        state = std::move(state) | color(Color::Yellow);
+    }
     parts.push_back(std::move(state));
     parts.push_back(text(" | " + view.rules + " | " + view.side));
     if (!view.error.empty())
         parts.push_back(hbox({text(" | "), text(view.error) | color(Color::Red)}));
     if (!view.notice.empty()) parts.push_back(text(" | " + view.notice));
-    parts.push_back(text(" | " + view.hints) | dim);
-    // xframe: a narrow terminal cuts the end (the hints) instead of squeezing every part.
+    if (includeHints) parts.push_back(text(" | " + view.hints) | dim);
+    // xframe: a narrow terminal cuts the end instead of squeezing every part.
     return hbox(std::move(parts)) | xframe;
 }
+
+Element renderFooter(const StatusView& view) { return text(view.hints) | dim | xframe; }
 
 }  // namespace gomo::cli::tui

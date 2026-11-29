@@ -242,7 +242,9 @@ TEST_CASE("cli07_filter: digits toggle the filters while the console has the foc
     CHECK(shell.onEvent(Event::Character('2')));
     CHECK(shell.console().shown(ConsoleKind::Info));
     CHECK(shell.onEvent(Event::Tab));
-    CHECK(shell.focus() == Panel::Board);  // the shell's order wraps after the console
+    CHECK(shell.focus() == Panel::Analysis);
+    CHECK(shell.onEvent(Event::Tab));
+    CHECK(shell.focus() == Panel::Board);  // the shell's order wraps after analysis
 }
 
 TEST_CASE("cli07_pause: a paused view keeps new rows but does not move") {
@@ -300,6 +302,8 @@ TEST_CASE("cli07_pause: Space pauses and End resumes in the console panel") {
     EventQueue queue;
     Session    session(game(), queue, gomo::cli::EngineFactory{});
     Shell      shell(session, [] {});
+    shell.onEvent(Event::TabReverse);
+    REQUIRE(shell.focus() == Panel::Analysis);
     shell.onEvent(Event::TabReverse);
     REQUIRE(shell.focus() == Panel::Console);
     CHECK(shell.onEvent(Event::Character(' ')));

@@ -54,9 +54,11 @@ class Shell {
     /// itself. While the command line is active it takes every key but Ctrl-C, so typing `quit`
     /// does not quit on the `q`.
     bool onEvent(const ftxui::Event& event);
-    /// Builds the whole screen from fresh view-models. The first render of a deferred restart
-    /// calls the `wake` hook, so the restart runs only after this frame is on the terminal.
-    [[nodiscard]] ftxui::Element render();
+    /// Builds the whole screen from fresh view-models. When `terminalWidth > 0` and narrower than
+    /// the three-column threshold, falls back to a stacked vertical layout. The first render of a
+    /// deferred restart calls the `wake` hook, so the restart runs only after this frame is on
+    /// the terminal.
+    [[nodiscard]] ftxui::Element render(int terminalWidth = 0);
 
     /// Carries out `action` through the session; a refusal is shown on the status line. `save`,
     /// `load` and `quit` are done here; after `engine restart` the engine is asked for its name.
@@ -72,6 +74,20 @@ class Shell {
     void setBoardTheme(BoardTheme theme) noexcept { boardTheme_ = theme; }
     /// Returns the active board rendering theme.
     [[nodiscard]] BoardTheme boardTheme() const noexcept { return boardTheme_; }
+
+    /// When true, renders key hints on a dedicated footer line below the status bar.
+    void setSplitFooter(bool split) noexcept { splitFooter_ = split; }
+    /// True when the dedicated key-hints footer is enabled.
+    [[nodiscard]] bool splitFooter() const noexcept { return splitFooter_; }
+
+    /// True when the MoveList panel is visible.
+    [[nodiscard]] bool showMoveList() const noexcept { return showMoves_; }
+    /// True when the Console panel is visible.
+    [[nodiscard]] bool showConsole() const noexcept { return showConsole_; }
+    /// Toggles MoveList visibility; moves focus to the next visible panel if it held focus.
+    void toggleMoveList();
+    /// Toggles Console visibility; moves focus to the next visible panel if it held focus.
+    void toggleConsole();
 
     /// The panel holding the keyboard focus (the one Esc returns to from the command line).
     [[nodiscard]] Panel focus() const noexcept { return focus_; }
@@ -106,12 +122,17 @@ class Shell {
     void quit();
     // The blocking half of a deferred restart, then ABOUT to the new engine.
     void performRestart();
+    // Subset of kShellPanelOrder currently visible (for Tab cycling and focus handoff).
+    [[nodiscard]] std::vector<Panel> visiblePanels() const;
 
     Session&                   session_;
     std::function<void()>      quit_;
     std::function<void()>      wake_;
     FileIo                     fileIo_;
     BoardTheme                 boardTheme_{BoardTheme::Ascii};
+    bool                       splitFooter_{false};
+    bool                       showMoves_{true};
+    bool                       showConsole_{true};
     bool                       restartFramed_{false};  // the "restarting" frame was rendered
     Panel                      focus_{Panel::Board};
     bool                       commandActive_{false};
