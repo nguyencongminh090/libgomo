@@ -287,7 +287,7 @@ if(TARGET gomo_example_search AND TARGET fake_gomocup)
   set_tests_properties(example_search PROPERTIES PASS_REGULAR_EXPRESSION "best move [0-9]+,[0-9]+")
   add_test(NAME example_stop COMMAND gomo_example_stop ${fake} --think)
   set_tests_properties(example_stop PROPERTIES
-    PASS_REGULAR_EXPRESSION "progress seen, stopping\nstopped, best move [0-9]+,[0-9]+")
+    PASS_REGULAR_EXPRESSION "stopping\nstopped, best move [0-9]+,[0-9]+")
   add_test(NAME example_custom_parser
            COMMAND gomo_example_custom_parser ${fake}
                    --replay ${PROJECT_SOURCE_DIR}/tests/fixtures/examples/vcf-line.txt)

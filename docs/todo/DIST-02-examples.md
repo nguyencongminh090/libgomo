@@ -43,6 +43,14 @@ on the owner's "do DIST-02", like DIST-01; the owner may want to glance at them)
   examples run without gomo-cli; the custom parser reads an invented line from
   `tests/fixtures/examples/vcf-line.txt`; `check-format.sh` now also checks `examples/`.
   No CI config exists, so "builds in CI" means the presets and `build_release`.
+- Real engine (Rapfi V2, `../../Lab/Rapfi_V2/rapfi/Rapfi/build/pbrain-rapfi`), by hand: search
+  1.1 s, deadline 0.5 s (a move, no timeout), custom_parser 0.07 s (move only; Rapfi never sends
+  the invented line), stop 0.5 s. The first stop.cpp waited for an InfoEvent that Rapfi in brief
+  mode never sends during an unlimited search, and hung (90 s timeout, 3 of 3): it now stops at
+  the first InfoEvent or after 500 ms, on a 3-stone position (an empty board is answered at once).
+  custom_parser got `turnTime` 1000 ms so a real engine is bounded. With `engine.stop()`
+  removed, `example_stop` times out at 30 s. Rechecked after the change: all four `checked_by`
+  exit 0 (328/328), tsan example runs pass.
 
 ## Links
 `docs/guide/developer-guide.tex`, `examples/README.md`

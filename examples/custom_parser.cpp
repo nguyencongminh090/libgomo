@@ -5,6 +5,7 @@
 // ctest feeds it from a fake engine (tests/fixtures/examples/vcf-line.txt).
 // Walkthrough: docs/guide/developer-guide.tex, "Write your own commands, rules and board
 // layouts", step 1 (sec:own).
+#include <chrono>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdio>
@@ -20,6 +21,7 @@
 #include "gomo/process/process_transport.hpp"
 
 using namespace gomo;
+using namespace std::chrono_literals;
 
 namespace {
 
@@ -87,7 +89,7 @@ int main(int argc, char** argv) {
     int  rc       = 1;
     auto position = Position::create(15, 15);
     if (engine.open() && position) {
-        if (engine.startSearch(*position, Limits{}, sink)) {
+        if (engine.startSearch(*position, Limits{.turnTime = 1000ms}, sink)) {
             sink.waitDone();
             rc = 0;
         }

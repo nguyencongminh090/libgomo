@@ -1,8 +1,9 @@
-// Example: start a search with no time limit, stop it after the first progress report, and
-// print the move the engine answers with.
+// Example: start a search with no time limit, stop it at the first progress report or after
+// 500 ms, whichever comes first, and print the move the engine answers with.
 // Usage: gomo_example_stop <engine> [engine args...]
 // Walkthrough: docs/guide/developer-guide.tex, "An asynchronous search with a custom sink"
 // and "The engine port" (sec:port) for the stop() contract.
+#include <chrono>
 #include <condition_variable>
 #include <cstdio>
 #include <mutex>
@@ -15,6 +16,7 @@
 #include "gomo/process/process_transport.hpp"
 
 using namespace gomo;
+using namespace std::chrono_literals;
 
 namespace {
 
@@ -35,10 +37,11 @@ class StopSink final : public EventSink {
         cv_.notify_all();
     }
 
-    // Waits for the first InfoEvent, or for a search that ended without one.
-    void waitForProgress() {
+    // Waits up to `limit` for the first InfoEvent or the end of the search. Many engines print
+    // no progress by default (Rapfi only after YXSHOWINFO), hence the limit.
+    void waitForProgress(std::chrono::milliseconds limit) {
         std::unique_lock lock(mutex_);
-        cv_.wait(lock, [&] { return sawInfo_ || ended_; });
+        cv_.wait_for(lock, limit, [&] { return sawInfo_ || ended_; });
     }
 
     // Waits for the terminal event; returns the best move, or empty for any other ending.
@@ -59,16 +62,20 @@ class StopSink final : public EventSink {
 };
 
 int stopOnce(EnginePort& engine, StopSink& sink) {
+    // A few stones, so the engine has to think (an empty board is answered at once).
     auto position = Position::create(15, 15);
-    if (!position) return 1;
+    if (!position || !position->play({7, 7}) || !position->play({8, 7}) ||
+        !position->play({7, 8})) {
+        return 1;
+    }
 
-    // Empty Limits: the engine thinks until it is told to stop (its own default may end it).
+    // Empty Limits: the engine may think until it is told to stop.
     if (auto started = engine.startSearch(*position, Limits{}, sink); !started) {
         std::fprintf(stderr, "search refused: %d\n", static_cast<int>(started.error()));
         return 1;
     }
-    sink.waitForProgress();
-    std::printf("progress seen, stopping\n");
+    sink.waitForProgress(500ms);
+    std::printf("stopping\n");
     engine.stop();  // Gomocup: YXSTOP; the engine still answers with a move
 
     const std::optional<Coord> best = sink.waitForEnd();
