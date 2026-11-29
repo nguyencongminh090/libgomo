@@ -2939,6 +2939,56 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "EP-03-load",
+      "todo": "EP-03",
+      "description": "WHEN the ep03_load tests run THEN profile::load turns command and parse lines into CommandDefs and ShapeDefs (a parse rule becomes a Custom map with its own tag, fields by capture group) with file:line sources, skips comments and blank lines, appends to the profile across calls, and returns every other head (rule, layout, an unknown word, a quoted head) as an unknown line with its source and tokenized words, never as an error",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_load' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_load' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-03-errors",
+      "todo": "EP-03",
+      "description": "WHEN the ep03_errors tests run THEN a bad command or parse line is skipped and reported with file:line in the gomo-cli wording (key=value, types, until, regex, capture-group count, name syntax, unterminated quote), a command or shape name already in the profile (also from an earlier file) is rejected, and a caller check hook rejects product words (built-in commands, the about tag) at the same point as gomo-cli; the library itself rejects no product word",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_errors' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_errors' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-03-oracle",
+      "todo": "EP-03",
+      "description": "WHEN the ep03_oracle tests run THEN every cli09 load and malformed row, plus cross-file duplicates, gives the same definitions and the same error messages through profile::load (with gomo-cli's built-in names and about in the hook) as through gomo-cli's parseExtensionFile, rule/layout rows come back as unknown lines, and each intended difference is an explicit row",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_oracle' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep03_oracle' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-03-tokenizer",
+      "todo": "EP-03",
+      "description": "WHEN the sources are inspected THEN there is one quoting tokenizer, in gomo_profile: apps/gomo-cli defines no tokenize function, gomo_cli_core links gomo::profile, the CLI-02 tokenizer tests still pass, the gomo-cli layer check passes, and include/gomo/profile and src/profile include no I/O, thread or protocol header",
+      "steps": [
+        "test ! -e apps/gomo-cli/core/tokenizer.cpp && ! grep -rnE '^[^/]*tokenize\\(std::string_view' apps/gomo-cli && grep -rqE 'tokenize\\(std::string_view' include/gomo/profile && grep -qE 'target_link_libraries\\(gomo_cli_core PUBLIC [^)]*gomo::profile' apps/gomo-cli/CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^cli02_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "test ! -e apps/gomo-cli/core/tokenizer.cpp && ! grep -rnE '^[^/]*tokenize\\(std::string_view' apps/gomo-cli && grep -rqE 'tokenize\\(std::string_view' include/gomo/profile && grep -qE 'target_link_libraries\\(gomo_cli_core PUBLIC [^)]*gomo::profile' apps/gomo-cli/CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^cli02_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-03-suite",
+      "todo": "EP-03",
+      "description": "WHEN the default suite (build_release, dist01_install_consumer, style_doc_comments and ctest coverage included), the dependency checks and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
+      "passes": false
     }
   ]
 }
