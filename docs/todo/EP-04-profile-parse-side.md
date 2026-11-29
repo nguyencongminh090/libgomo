@@ -2,7 +2,7 @@
 id: EP-04-profile-parse-side
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-11-29
 supersedes: []

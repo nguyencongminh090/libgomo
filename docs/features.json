@@ -2989,6 +2989,56 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
       "passes": true
+    },
+    {
+      "id": "EP-04-shapes",
+      "todo": "EP-04",
+      "description": "WHEN the ep04_shapes tests run THEN profile::userShapes compiles each ShapeDef once into a Tier::User custom shape in profile order: typed fields by capture group (an unmatched optional group is empty text), a field that does not fit its type means no match so the next shape is tried, the match goes through the shape's EventMap (Custom, Info, Message), a bad pattern, a group-count mismatch or a shape failing checkShapeDef is an error naming the shape (never an exception), and copies of one compiled set give the same events from two threads",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_shapes' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_shapes' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-04-gomocup",
+      "todo": "EP-04",
+      "description": "WHEN the ep04_gomocup tests run THEN gomo_gomocup holds the Gomocup terminal samples, dropGomocupTerminalShapes removes every profile shape whose pattern matches one (raw regex search, field types ignored) with the gomo-cli wording and keeps the others in order, and gomocupProfileParser puts the profile shapes in Tier::User behind a Tier::Terminal guard, so a profile shape never claims a move or SWAP and chained with parseGomocupLine the line still ends the search",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_gomocup' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_gomocup' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-04-oracle",
+      "todo": "EP-04",
+      "description": "WHEN the ep04_oracle tests run THEN for the CLI-09/GRAM-08 rule files and lines gomo-cli's extensionLineParser and gomocupProfileParser on profile::load give the same events, checkGomocupParseRules and dropGomocupTerminalShapes give the same messages and keep the same rules, and gomo-cli's gomocupTerminalSamples is the library's list",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_oracle' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default -R '^ep04_oracle' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-04-deps",
+      "todo": "EP-04",
+      "description": "WHEN the targets are inspected THEN gomo_gomocup links gomo::profile, gomo_profile still links gomo::core and gomo::parse only, include/gomo/profile and src/profile include no I/O, thread or protocol header, the core and gomo-cli dependency checks pass, and the installed-package consumer builds",
+      "steps": [
+        "grep -qxE 'target_link_libraries\\(gomo_gomocup PUBLIC [^)]*gomo::profile[^)]*\\)' CMakeLists.txt && grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "grep -qxE 'target_link_libraries\\(gomo_gomocup PUBLIC [^)]*gomo::profile[^)]*\\)' CMakeLists.txt && grep -qxE 'target_link_libraries\\(gomo_profile PUBLIC gomo::core gomo::parse\\)' CMakeLists.txt && ! grep -rnE '#include[[:space:]]*<(iostream|istream|ostream|fstream|sstream|cstdio|thread|mutex|atomic|condition_variable|future|filesystem)>' include/gomo/profile src/profile && ! grep -rnEi '#include[[:space:]]*[\"<][^\">]*(gomocup|gtp|katagomo|rapfi|transport|process)' include/gomo/profile src/profile && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && cmake --preset default && cmake --build --preset default && ctest --preset default -R '^dist01_install_consumer$' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "EP-04-suite",
+      "todo": "EP-04",
+      "description": "WHEN the default suite (build_release, dist01_install_consumer, style_doc_comments and ctest coverage included), the dependency checks and the format check run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh",
+      "passes": false
     }
   ]
 }
