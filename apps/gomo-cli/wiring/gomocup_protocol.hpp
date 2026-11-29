@@ -35,18 +35,19 @@ namespace gomo::cli {
 /// parseAboutLine, then parseGomocupLine.
 [[nodiscard]] parse::LineParser gomocupLineParser(parse::LineParser extra = {});
 
-/// Rejects the parse rules that match a Gomocup line the adapter relies on: a move (`7,7`),
-/// `SWAP`, an `ERROR` line or the ABOUT reply; a rule may only produce a non-terminal CustomEvent
-/// (LineParser contract). Removes them from `rules` and returns one `file:line` error each. UI
-/// thread, at load.
+/// Warns at load about the parse rules whose regex matches a sample Gomocup line the adapter
+/// relies on (a move `7,7`, `SWAP`, an `ERROR` line, the ABOUT reply): removes them from `rules`
+/// and returns one `file:line` error each. Only a warning: at run time extensionLineParser never
+/// lets a rule claim such a line anyway (tier 1, ADR-04 rule 3). UI thread, at load.
 [[nodiscard]] std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules);
 
-/// Returns the LineParser of the extension parse rules, for gomocupLineParser(extra): the first
-/// rule whose regex is found in the line (std::regex_search; anchor with `^`/`$`) and whose
-/// captures fit their field types gives CustomEvent{tag, fields}; otherwise UnparsedEvent. A line
-/// parseGomocupLine finds terminal, or the ABOUT reply, is never claimed. The rules are shared
-/// read-only, so copies of the parser may run on any reader thread at once. Empty `rules` give an
-/// empty parser.
+/// Returns the LineParser of the extension parse rules, for gomocupLineParser(extra). The rules
+/// are tier-2 shapes of one ShapeSet, tried in file order: the first whose regex is found in the
+/// line (std::regex_search; anchor with `^`/`$`) and whose captures fit their field types gives
+/// CustomEvent{tag, fields}. Tier 1 holds the lines parseGomocupLine finds terminal and the ABOUT
+/// reply, so no rule claims them: they, and lines no rule matches, give UnparsedEvent. The set is
+/// shared read-only, so copies of the parser may run on any reader thread at once. Empty `rules`
+/// give an empty parser.
 [[nodiscard]] parse::LineParser extensionLineParser(std::vector<ExtParseRule> rules);
 
 /// Gomocup commands for the session. YXANALZ is V2 Rapfi only (AUD-08); V3 answers

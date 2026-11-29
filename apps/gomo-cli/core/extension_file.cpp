@@ -1,12 +1,12 @@
 #include "core/extension_file.hpp"
 
 #include <algorithm>
-#include <charconv>
-#include <cstdint>
 #include <utility>
 
 #include "core/coord_notation.hpp"
 #include "core/tokenizer.hpp"
+#include "gomo/core/position.hpp"
+#include "gomo/core/token.hpp"
 
 namespace gomo::cli {
 
@@ -35,22 +35,6 @@ std::string_view stripComment(std::string_view line) {
         }
     }
     return line;
-}
-
-std::optional<std::int64_t> toInt(std::string_view text) noexcept {
-    std::int64_t value = 0;
-    auto [end, ec]     = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (text.empty() || ec != std::errc{} || end != text.data() + text.size()) return std::nullopt;
-    return value;
-}
-
-std::optional<double> toDouble(std::string_view text) noexcept {
-    // A digit is required so `inf` and `nan` are rejected, as by inferValue.
-    if (!std::ranges::any_of(text, [](char c) { return c >= '0' && c <= '9'; })) return {};
-    double value   = 0;
-    auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), value);
-    if (ec != std::errc{} || end != text.data() + text.size()) return std::nullopt;
-    return value;
 }
 
 std::optional<bool> toBool(std::string_view text) noexcept {
@@ -379,18 +363,21 @@ std::vector<ExtError> parseExtensionFile(std::string_view file, std::string_view
 std::optional<Value> fieldValue(ExtType type, std::string_view text) {
     switch (type) {
     case ExtType::Int:
-        if (auto v = toInt(text)) return Value{*v};
+        if (auto v = lex::parseInt(text)) return Value{*v};
         return std::nullopt;
     case ExtType::Double:
-        if (auto v = toDouble(text)) return Value{*v};
+        if (auto v = lex::parseDouble(text)) return Value{*v};
         return std::nullopt;
     case ExtType::Bool:
         if (auto v = toBool(text)) return Value{*v};
         return std::nullopt;
     case ExtType::Coord: {
-        const auto spec = parseCoordSpec(text);
-        if (!spec || spec->form != CoordSpec::Form::Xy) return std::nullopt;
-        return Value{Coord{spec->column, spec->row}};
+        const auto coord = lex::parseCoord(text);
+        // Keep the board limit of parseCoordSpec, which lex::parseCoord does not know.
+        if (!coord || coord->x >= Position::kMaxSide || coord->y >= Position::kMaxSide) {
+            return std::nullopt;
+        }
+        return Value{*coord};
     }
     case ExtType::Coords: return std::nullopt;
     case ExtType::String: return Value{std::string(text)};

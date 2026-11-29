@@ -1,14 +1,17 @@
 #include "wiring/gomocup_protocol.hpp"
 
 #include <memory>
+#include <optional>
 #include <regex>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
+#include "gomo/core/line_shape.hpp"
 #include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/gomocup_parser.hpp"
+#include "gomo/parse/shape_parser.hpp"
 
 namespace gomo::cli {
 
@@ -161,9 +164,9 @@ namespace gomo::cli {
 
 namespace {
 
-// Lines a parse rule must leave alone: moves and SWAP end a search, ERROR is a terminal event or
-// an error reply, and the ABOUT reply drives identify() and the stop nudge.
-constexpr std::string_view kProtectedLines[] = {
+// Samples for the load-time warning only. Tier 1 of extensionLineParser guards lines at run
+// time (ADR-04 rule 3). The warning wording is pinned by cli09_rules.
+constexpr std::string_view kTerminalSamples[] = {
     "7,7",
     "0,0",
     "14,14",
@@ -174,37 +177,12 @@ constexpr std::string_view kProtectedLines[] = {
     "ERROR No valid analyze move",
     R"(name="Rapfi", version="0.44.01", author="Rapfi developers", country="China")"};
 
-bool isProtected(std::string_view line) {
-    return isTerminal(parse::parseGomocupLine(line)) ||
-           std::holds_alternative<CustomEvent>(parseAboutLine(line));
-}
-
-SearchEvent matchRules(const std::vector<ExtParseRule>& rules, std::string_view line) {
-    if (isProtected(line)) return UnparsedEvent{std::string{line}};
-    std::match_results<std::string_view::const_iterator> match;
-    for (const ExtParseRule& rule : rules) {
-        if (!std::regex_search(line.begin(), line.end(), match, *rule.regex)) continue;
-        CustomEvent event{.tag = rule.tag};
-        bool        fits = true;
-        for (std::size_t i = 0; i < rule.fields.size() && fits; ++i) {
-            const auto& group = match[i + 1];
-            // An optional group that took no part becomes an empty string field.
-            auto value =
-                fieldValue(rule.fields[i].type, std::string_view{group.first, group.second});
-            fits = value.has_value();
-            if (fits) event.fields.emplace_back(rule.fields[i].name, std::move(*value));
-        }
-        if (fits) return event;
-    }
-    return UnparsedEvent{std::string{line}};
-}
-
 }  // namespace
 
 std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules) {
     std::vector<ExtError> errors;
     std::erase_if(rules, [&](const ExtParseRule& rule) {
-        for (std::string_view line : kProtectedLines) {
+        for (std::string_view line : kTerminalSamples) {
             if (!std::regex_search(line.begin(), line.end(), *rule.regex)) continue;
             errors.push_back(ExtError{rule.source, "parse rule '" + rule.tag +
                                                        "' matches the Gomocup line '" +
@@ -220,9 +198,44 @@ std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules) {
 
 parse::LineParser extensionLineParser(std::vector<ExtParseRule> rules) {
     if (rules.empty()) return {};
+    using grammar::Tier;
+    grammar::ShapeSet shapes;
+    // ShapeSet::add skips any rejected shape.
+    static_cast<void>(shapes.add(
+        Tier::Terminal, parse::parserShape("gomocup-terminal", [](std::string_view line) {
+            auto event = parse::parseGomocupLine(line);
+            if (isTerminal(event)) return event;
+            return SearchEvent{UnparsedEvent{std::string{line}}};
+        })));
+    // Keep ABOUT in tier 1 to preserve the reply used by identify() and the stop nudge.
+    static_cast<void>(shapes.add(Tier::Terminal, parse::parserShape("about", parseAboutLine)));
+    for (const ExtParseRule& rule : rules) {
+        grammar::LineMatcher matcher = [rule](std::string_view line) -> std::optional<SearchEvent> {
+            std::match_results<std::string_view::const_iterator> match;
+            if (!std::regex_search(line.begin(), line.end(), match, *rule.regex)) {
+                return std::nullopt;
+            }
+            CustomEvent event{.tag = rule.tag};
+            for (std::size_t i = 0; i < rule.fields.size(); ++i) {
+                const auto& group = match[i + 1];
+                // An optional group that took no part becomes an empty string field.
+                auto value =
+                    fieldValue(rule.fields[i].type, std::string_view{group.first, group.second});
+                if (!value) return std::nullopt;
+                event.fields.emplace_back(rule.fields[i].name, std::move(*value));
+            }
+            return event;
+        };
+        static_cast<void>(
+            shapes.add(Tier::User, grammar::customShape(rule.tag, std::move(matcher))));
+    }
     // Immutable after this point: the reader threads of every stack share it.
-    auto shared = std::make_shared<const std::vector<ExtParseRule>>(std::move(rules));
-    return [shared](std::string_view line) { return matchRules(*shared, line); };
+    auto shared = std::make_shared<const grammar::ShapeSet>(std::move(shapes));
+    return [shared](std::string_view line) {
+        auto result = shared->match(line);
+        if (result.tier == Tier::Terminal) return SearchEvent{UnparsedEvent{std::string{line}}};
+        return std::move(result.event);
+    };
 }
 
 std::expected<Command, EngineError> GomocupProtocol::extension(const ExtCommandDef&   def,
