@@ -12,6 +12,7 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/line_shape.hpp"
 #include "gomo/gomocup/gomocup_encode.hpp"
+#include "gomo/gomocup/gomocup_profile.hpp"
 #include "gomo/parse/gomocup_parser.hpp"
 #include "gomo/parse/shape_parser.hpp"
 
@@ -159,29 +160,15 @@ bool GomocupProtocol::supports(const Rules& rules) const {
 
 namespace gomo::cli {
 
-namespace {
-
-// A parse rule matching any sample is dropped at load with an error (wording pinned by
-// cli09_rules); tier 1 of extensionLineParser guards these lines at run time (ADR-04 rule 3).
-constexpr std::string_view kTerminalSamples[] = {
-    "7,7",
-    "0,0",
-    "14,14",
-    "19,19",
-    "SWAP",
-    "ERROR",
-    "ERROR Unknown command: YXVCF",
-    "ERROR No valid analyze move",
-    R"(name="Rapfi", version="0.44.01", author="Rapfi developers", country="China")"};
-
-}  // namespace
-
-std::span<const std::string_view> gomocupTerminalSamples() { return kTerminalSamples; }
+// The samples live in gomo_gomocup (EP-04); this list and the library check stay one list.
+std::span<const std::string_view> gomocupTerminalSamples() {
+    return gomo::gomocupTerminalSamples();
+}
 
 std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules) {
     std::vector<ExtError> errors;
     std::erase_if(rules, [&](const ExtParseRule& rule) {
-        for (std::string_view line : kTerminalSamples) {
+        for (std::string_view line : gomo::gomocupTerminalSamples()) {
             if (!std::regex_search(line.begin(), line.end(), *rule.regex)) continue;
             errors.push_back(ExtError{rule.source, "parse rule '" + rule.tag +
                                                        "' matches the Gomocup line '" +

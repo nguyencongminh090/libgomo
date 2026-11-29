@@ -36,7 +36,7 @@ What moves, from where to where (EP-02..EP-06):
 | nothing (regex rules emit only `CustomEvent`) | `profile::EventMap`: target `info`/`message`/`custom <tag>` + slot-to-field table; standard tags `gomo.cell`, `gomo.status`, `gomo.progress` | EP-02 |
 | `parseExtensionFile`, `fieldValue`, the quoting `tokenize` (`core/tokenizer`) | `profile::load(file, text, Profile&)` returns errors and the unknown-head lines; one tokenizer, gomo-cli's command line uses the library's | EP-03 |
 | `extensionLineParser` (regex rules into `Tier::User`) | `profile::userShapes(profile)` for `Tier::User`; the adapter's `extraParser` seam stays | EP-04 |
-| `checkGomocupParseRules`, `kTerminalSamples` | `gomo_gomocup`: profile warnings for rules that match a terminal sample | EP-04 |
+| `checkGomocupParseRules`, `kTerminalSamples`, tier-1 guard | `gomo_gomocup`: `dropGomocupTerminalShapes`, `gomocupTerminalSamples`, `gomocupProfileParser` (guard + user shapes) | EP-04 |
 | `GomocupProtocol::extension` (`setup=`, `block=`, terminator) | `gomo_gomocup` `encode::profileCommand(def, args, request)` | EP-05 |
 | `until=` predicate in `Session::extension`, `matchesToken` | `profile::completion(until, isErrorReply)` returns `Command::Until`; error classification stays a caller callback (`library-use-case-layer`) | EP-05 |
 | `Extensions`, `commandArgs` (letter cells), built-in name check, `ExtEntry` | stay in gomo-cli; `Extensions` holds a `profile::Profile` plus its entries | EP-06 |
@@ -57,12 +57,16 @@ Names are a sketch; each todo fixes them with doc comments in `include/gomo/prof
 - `LoadResult { std::vector<LoadError> errors; std::vector<UnknownLine> unknown; }` from
   `load(std::string_view file, std::string_view text, Profile& into)`. Never throws; a bad line is
   skipped and reported, the rest loads (today's behaviour).
-- `std::vector<grammar::LineShape> userShapes(const Profile&)`: compiled once, immutable after,
-  shared by reader threads (as `extensionLineParser` does today).
+- `std::expected<std::vector<grammar::LineShape>, std::string> userShapes(const Profile&)`:
+  compiled once, immutable after, shared by reader threads (as `extensionLineParser` does
+  today); a bad shape is an error, never an exception.
 - `Command::Until completion(const Until&, std::function<bool(const SearchEvent&)> isErrorReply)`.
 - `gomo_gomocup`: `encode::profileCommand(const profile::CommandDef&, std::span<const Value>,
-  const SearchRequest&) -> std::expected<Command, EngineError>` and
-  `profileWarnings(const profile::Profile&) -> std::vector<profile::LoadError>`.
+  const SearchRequest&) -> std::expected<Command, EngineError>`;
+  `dropGomocupTerminalShapes(profile::Profile&) -> std::vector<profile::LoadError>` (removes and
+  reports shapes matching a terminal sample) and `gomocupProfileParser(const profile::Profile&,
+  parse::LineParser protect = {}) -> std::expected<parse::LineParser, std::string>` (user shapes
+  behind a `Tier::Terminal` guard; `protect` lets an app guard its ABOUT reply too).
 
 ### Boundary check (the dependency that must not exist afterwards)
 After EP-06: `apps/gomo-cli` defines no command or parse-rule syntax and no regex rule wiring, and
