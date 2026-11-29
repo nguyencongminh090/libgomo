@@ -137,9 +137,7 @@ of `default` in all three commands.
 Live integration tests are optional. Each test skips when the environment variable for its engine
 executable is unset. See the [live test configuration](tests/CMakeLists.txt#L111) for the settings.
 
-## Changelog
-
-### Unreleased
+## Recent changes
 
 - Renamed the C++ namespace, public header paths and CMake target namespace from `pygomo` to `gomo`.
   See the [migration notes](docs/audit/AUD-09-libgomo-migration.md).
@@ -161,7 +159,7 @@ Gomoku engines. Sample engine output and test fixtures help broaden protocol cov
 
 ## Project status
 
-libgomo is at version 0.1.0. The Gomocup adapter has been tested with a real engine. Testing for
-the GTP and KataGomo `gom` adapters currently uses simulated engine responses. When an application
-calls `stop()`, those adapters let the search run to completion. See the
-[GTP stop investigation](docs/audit/AUD-02-gtp-stop-spike.md).
+libgomo is in development and has yet to publish its first release. The Gomocup adapter has
+been tested with a real engine. Testing for the GTP and KataGomo `gom` adapters currently uses
+simulated engine responses. When an application calls `stop()`, those adapters let the search
+run to completion. See the [GTP stop investigation](docs/audit/AUD-02-gtp-stop-spike.md).
