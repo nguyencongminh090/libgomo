@@ -64,8 +64,9 @@ struct CommandDef {
     /// Empty: done once written, any output is discarded. Otherwise runs until one of these.
     std::optional<Until> until{};
     bool                 force{false};  ///< Stop the running work first, always.
-    std::string          doc{};         ///< One line for help and introspection; may be empty.
-    Source               source{};      ///< Its file and line.
+    /// One line for help and introspection; may be empty; no control character.
+    std::string doc{};
+    Source      source{};  ///< Its file and line.
 
     /// Compares every field.
     bool operator==(const CommandDef&) const = default;
@@ -121,12 +122,34 @@ struct ShapeDef {
     bool operator==(const ShapeDef&) const = default;
 };
 
+/// A block of lines the engine prints: an open line, body lines, a close line (ADR-05 rule 4).
+/// Each pattern is an ECMAScript regex found in the line (std::regex_search); its groups are not
+/// used. A complete frame becomes one event through `map`, from three String fields (frameFields):
+/// `open` and `close` (those lines) and `lines` (the body lines joined by `\n`, empty for none).
+struct FrameDef {
+    std::string name{};   ///< The frame name; unique among the frames and shapes of a profile.
+    std::string open{};   ///< A line it is found in starts the frame.
+    std::string close{};  ///< A line it is found in ends the frame; tried before `body`.
+    /// A line it is found in is a body line; any other line is parsed on its own while the frame
+    /// stays open. Empty: every line is a body line.
+    std::optional<std::string> body{};
+    EventMap                   map{};     ///< What a complete frame becomes.
+    Source                     source{};  ///< Its file and line.
+
+    /// Compares every field.
+    bool operator==(const FrameDef&) const = default;
+};
+
+/// The field names a FrameDef's map reads, in this order: `open`, `lines`, `close` (all String).
+[[nodiscard]] std::span<const std::string_view> frameFields();
+
 /// Everything known about one engine: its protocol plus the definitions loaded on top of it.
 /// Plain data and copyable; introspection is reading it.
 struct Profile {
     std::string             protocol{};  ///< The protocol it extends (`gomocup`); may be empty.
     std::vector<CommandDef> commands{};  ///< In load order.
     std::vector<ShapeDef>   shapes{};    ///< In load order; tried in this order.
+    std::vector<FrameDef>   frames{};    ///< In load order; the first whose open test fits wins.
 
     /// The command called `name`, or nullptr.
     [[nodiscard]] const CommandDef* find(std::string_view name) const;
@@ -134,6 +157,8 @@ struct Profile {
     [[nodiscard]] std::vector<std::string> commandNames() const;
     /// The shape called `name`, or nullptr.
     [[nodiscard]] const ShapeDef* findShape(std::string_view name) const;
+    /// The frame called `name`, or nullptr.
+    [[nodiscard]] const FrameDef* findFrame(std::string_view name) const;
 };
 
 /// An InfoEvent field a shape may fill, and the field types that can fill it.
@@ -169,9 +194,9 @@ struct StandardField {
 /// required), total (Int), text (String). Empty for any other tag.
 [[nodiscard]] std::span<const StandardField> standardFields(std::string_view tag);
 
-/// Checks `def` on its own: a name and head, no control character in head or terminator, Coords
-/// only as the last argument, and a set Until with at least one alternative. Product rules (a
-/// clash with built-in words, a duplicate name) are the caller's. The error is one line.
+/// Checks `def` on its own: a name and head, no control character in head, terminator or doc,
+/// Coords only as the last argument, and a set Until with at least one alternative. Product rules
+/// (a clash with built-in words, a duplicate name) are the caller's. The error is one line.
 [[nodiscard]] std::expected<void, std::string> checkCommandDef(const CommandDef& def);
 
 /// Checks `shape` on its own: a name and pattern, unique field names, and a map that can always
@@ -180,6 +205,11 @@ struct StandardField {
 /// `gomo.` tag), no tag for Info and Message, exactly one `text` for Message. The error is one
 /// line.
 [[nodiscard]] std::expected<void, std::string> checkShapeDef(const ShapeDef& shape);
+
+/// Checks `frame` on its own: a name, open and close patterns, a body pattern that is not empty
+/// when set, and a map checkShapeDef accepts for the String fields of frameFields(). Patterns are
+/// not compiled here. The error is one line.
+[[nodiscard]] std::expected<void, std::string> checkFrameDef(const FrameDef& frame);
 
 /// Applies `map` to the typed fields of one match (name, value), in line order. A field the
 /// match lacks (an unmatched optional group) or whose value does not fit its target is skipped,

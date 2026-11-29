@@ -229,6 +229,7 @@ std::expected<ShapeDef, std::string> parseRuleLine(std::span<const Token> words,
     }
     if (auto why = objection(checks.shapeName, shape.name)) return Fail(std::move(*why));
     if (known.findShape(shape.name)) return Fail("parse rule '" + shape.name + "' already defined");
+    if (known.findFrame(shape.name)) return Fail("'" + shape.name + "' is already a frame name");
     auto options = keyValues(words.subspan(1), kParseKeys);
     if (!options) return std::unexpected(options.error());
     const Token* regex = options->get("regex");
@@ -259,6 +260,132 @@ std::expected<ShapeDef, std::string> parseRuleLine(std::span<const Token> words,
     shape.map = EventMap{Target::Custom, shape.name, {}};
     if (auto valid = checkShapeDef(shape); !valid) return Fail(valid.error());
     return shape;
+}
+
+constexpr std::string_view kFrameKeys[] = {"open", "close", "body"};
+
+// Compiled only to reject a bad pattern at load, with its line (as a parse rule's).
+std::expected<void, std::string> checkPattern(std::string_view role, const std::string& pattern) {
+    try {
+        (void)std::regex(pattern, std::regex::ECMAScript);
+    } catch (const std::regex_error& e) {
+        return Fail("bad " + std::string(role) + " regex: " + std::string(e.what()));
+    }
+    return {};
+}
+
+std::expected<FrameDef, std::string> parseFrameLine(std::span<const Token> words,
+                                                    const Profile&         known,
+                                                    const LoadChecks&      checks) {
+    if (words.empty() || words[0].text.find('=') != std::string::npos) {
+        return Fail("missing frame name (frame <name> open=\"...\" close=\"...\" [body=\"...\"])");
+    }
+    FrameDef frame;
+    frame.name = words[0].text;
+    if (!isName(frame.name)) {
+        return Fail("bad frame name '" + frame.name + "' (a letter, then letters, digits, - or _)");
+    }
+    // A frame's event carries its name as the tag, so the product's tag rule applies.
+    if (auto why = objection(checks.shapeName, frame.name)) return Fail(std::move(*why));
+    if (known.findFrame(frame.name)) return Fail("frame '" + frame.name + "' already defined");
+    if (known.findShape(frame.name))
+        return Fail("'" + frame.name + "' is already a parse rule name");
+    auto options = keyValues(words.subspan(1), kFrameKeys);
+    if (!options) return std::unexpected(options.error());
+    const Token* open  = options->get("open");
+    const Token* close = options->get("close");
+    if (!open || open->text.empty()) return Fail("missing open=\"...\"");
+    if (!close || close->text.empty()) return Fail("missing close=\"...\"");
+    frame.open  = open->text;
+    frame.close = close->text;
+    if (const Token* body = options->get("body")) {
+        if (body->text.empty()) return Fail("empty body=\"...\"");
+        frame.body = body->text;
+    }
+    for (const auto& [role, pattern] :
+         {std::pair<std::string_view, const std::string*>{"open", &frame.open},
+          {"close", &frame.close}}) {
+        if (auto ok = checkPattern(role, *pattern); !ok) return std::unexpected(ok.error());
+    }
+    if (frame.body) {
+        if (auto ok = checkPattern("body", *frame.body); !ok) return std::unexpected(ok.error());
+    }
+    frame.map = EventMap{Target::Custom, frame.name, {}};
+    if (auto valid = checkFrameDef(frame); !valid) return Fail(valid.error());
+    return frame;
+}
+
+std::expected<EventMap, std::string> parseTarget(std::string_view text, const LoadChecks& checks) {
+    if (text == "info") return EventMap{Target::Info, {}, {}};
+    if (text == "message") return EventMap{Target::Message, {}, {}};
+    if (text.starts_with("custom:") && text.size() > 7) {
+        const std::string tag(text.substr(7));
+        // A standard tag's fields are checked with the map; any other tag is a rule-like name.
+        if (!tag.starts_with(tags::reserved)) {
+            if (!isName(tag)) {
+                return Fail("bad tag '" + tag + "' (a letter, then letters, digits, - or _)");
+            }
+            if (auto why = objection(checks.shapeName, tag)) return Fail(std::move(*why));
+        }
+        return EventMap{Target::Custom, tag, {}};
+    }
+    return Fail("bad target '" + std::string(text) + "' (info, message or custom:<tag>)");
+}
+
+// Re-targets an earlier parse rule or frame in `into`; validated as a whole before it is set.
+std::expected<void, std::string> parseMapLine(std::span<const Token> words, Profile& into,
+                                              const LoadChecks& checks) {
+    if (words.empty() || words[0].text.find('=') != std::string::npos) {
+        return Fail("missing rule or frame name "
+                    "(map <name> info|message|custom:<tag> [<to>=<from>...])");
+    }
+    const std::string& name  = words[0].text;
+    auto               shape = std::ranges::find(into.shapes, name, &ShapeDef::name);
+    auto               frame = std::ranges::find(into.frames, name, &FrameDef::name);
+    if (shape == into.shapes.end() && frame == into.frames.end()) {
+        return Fail("no parse rule or frame '" + name + "' to map");
+    }
+    const EventMap& current = shape != into.shapes.end() ? shape->map : frame->map;
+    if (current != EventMap{Target::Custom, name, {}})
+        return Fail("'" + name + "' is already mapped");
+    if (words.size() < 2) return Fail("missing target (info, message or custom:<tag>)");
+    auto map = parseTarget(words[1].text, checks);
+    if (!map) return std::unexpected(map.error());
+    for (const Token& word : words.subspan(2)) {
+        const auto eq = word.text.find('=');
+        if (eq == std::string::npos || eq == 0 || eq + 1 == word.text.size()) {
+            return Fail("expected <to>=<from>, got '" + word.text + "'");
+        }
+        map->fields.push_back(FieldMap{word.text.substr(eq + 1), word.text.substr(0, eq)});
+    }
+    if (shape != into.shapes.end()) {
+        ShapeDef mapped = *shape;
+        mapped.map      = *map;
+        if (auto valid = checkShapeDef(mapped); !valid) return Fail(valid.error());
+        shape->map = std::move(*map);
+    } else {
+        FrameDef mapped = *frame;
+        mapped.map      = *map;
+        if (auto valid = checkFrameDef(mapped); !valid) return Fail(valid.error());
+        frame->map = std::move(*map);
+    }
+    return {};
+}
+
+std::expected<void, std::string> parseDocLine(std::span<const Token> words, Profile& into) {
+    if (words.empty()) return Fail("missing command name (doc <command> <text>)");
+    const std::string& name = words[0].text;
+    auto               def  = std::ranges::find(into.commands, name, &CommandDef::name);
+    if (def == into.commands.end()) return Fail("no command '" + name + "' to document");
+    if (!def->doc.empty()) return Fail("command '" + name + "' already documented");
+    std::string text;
+    for (const Token& word : words.subspan(1)) text += (text.empty() ? "" : " ") + word.text;
+    if (text.empty()) return Fail("missing doc text");
+    if (hasControl(text) || text.find('\x7f') != std::string::npos) {
+        return Fail("doc text holds a control character");
+    }
+    def->doc = std::move(text);
+    return {};
 }
 
 }  // namespace
@@ -306,6 +433,18 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
             }
             shape->source = std::move(source);
             into.shapes.push_back(std::move(*shape));
+        } else if (!head.quoted && head.text == "frame") {
+            auto frame = parseFrameLine(rest, into, checks);
+            if (!frame) {
+                fail(frame.error());
+                continue;
+            }
+            frame->source = std::move(source);
+            into.frames.push_back(std::move(*frame));
+        } else if (!head.quoted && head.text == "map") {
+            if (auto mapped = parseMapLine(rest, into, checks); !mapped) fail(mapped.error());
+        } else if (!head.quoted && head.text == "doc") {
+            if (auto documented = parseDocLine(rest, into); !documented) fail(documented.error());
         } else {
             result.unknown.push_back(UnknownLine{std::move(source), std::move(*words)});
         }

@@ -58,8 +58,10 @@ endforeach()
 # EP-03: text loader and tokenizer (include/gomo/profile/loader.hpp, tokenizer.hpp).
 # EP-04: profile shapes as Tier::User line shapes (include/gomo/profile/shapes.hpp).
 # EP-05: profile command completion (include/gomo/profile/completion.hpp), ep05_completion.
+# EP-07: frame, map and doc heads, profile frames (include/gomo/profile/frames.hpp).
 add_executable(gomo_profile_tests main.cpp profile/profile_test.cpp profile/loader_test.cpp
-                                  profile/shapes_test.cpp profile/completion_test.cpp)
+                                  profile/shapes_test.cpp profile/completion_test.cpp
+                                  profile/frames_test.cpp)
 target_link_libraries(gomo_profile_tests PRIVATE gomo::profile Threads::Threads)
 target_include_directories(gomo_profile_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_profile_tests)
@@ -71,6 +73,9 @@ foreach(group load errors)
 endforeach()
 add_test(NAME ep04_shapes COMMAND gomo_profile_tests "-tc=ep04_shapes*")
 add_test(NAME ep05_completion COMMAND gomo_profile_tests "-tc=ep05_completion*")
+foreach(group frame map doc)
+  add_test(NAME ep07_${group} COMMAND gomo_profile_tests "-tc=ep07_${group}*")
+endforeach()
 
 add_executable(gomo_smoke smoke/smoke.cpp)
 target_link_libraries(gomo_smoke PRIVATE gomo::core)

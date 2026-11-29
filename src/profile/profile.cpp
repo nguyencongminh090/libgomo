@@ -34,6 +34,8 @@ constexpr std::array kInfoFields{
     InfoField{"candidate.pv", kLine},
 };
 
+constexpr std::array<std::string_view, 3> kFrameFields{"open", "lines", "close"};
+
 constexpr std::array kCellFields{
     StandardField{"coord", ArgType::Coord, true},
     StandardField{"label", ArgType::String, false},
@@ -213,6 +215,13 @@ const ShapeDef* Profile::findShape(std::string_view name) const {
     return it == shapes.end() ? nullptr : &*it;
 }
 
+const FrameDef* Profile::findFrame(std::string_view name) const {
+    auto it = std::ranges::find(frames, name, &FrameDef::name);
+    return it == frames.end() ? nullptr : &*it;
+}
+
+std::span<const std::string_view> frameFields() { return kFrameFields; }
+
 std::span<const InfoField> infoFields() { return kInfoFields; }
 
 std::span<const StandardField> standardFields(std::string_view tag) {
@@ -230,6 +239,7 @@ std::expected<void, std::string> checkCommandDef(const CommandDef& def) {
     if (def.terminator && (def.terminator->empty() || hasControl(*def.terminator))) {
         return Fail(def.name + ": bad terminator");
     }
+    if (hasControl(def.doc)) return Fail(def.name + ": doc holds a control character");
     for (std::size_t i = 0; i + 1 < def.args.size(); ++i) {
         if (def.args[i] == ArgType::Coords) return Fail(def.name + ": coords must be last");
     }
@@ -292,6 +302,19 @@ std::expected<void, std::string> checkShapeDef(const ShapeDef& shape) {
         return {};
     }
     return Fail(shape.name + ": unknown target");
+}
+
+std::expected<void, std::string> checkFrameDef(const FrameDef& frame) {
+    if (frame.name.empty()) return Fail("frame has no name");
+    if (frame.open.empty()) return Fail(frame.name + ": frame has no open pattern");
+    if (frame.close.empty()) return Fail(frame.name + ": frame has no close pattern");
+    if (frame.body && frame.body->empty()) return Fail(frame.name + ": empty body pattern");
+    // The map is checked as a shape's would be, over the frame's three String fields.
+    ShapeDef shape{.name = frame.name, .pattern = frame.open, .fields = {}, .map = frame.map};
+    for (std::string_view field : kFrameFields) {
+        shape.fields.push_back(Field{std::string(field), ArgType::String});
+    }
+    return checkShapeDef(shape);
 }
 
 SearchEvent toEvent(const EventMap& map, std::span<const std::pair<std::string, Value>> fields) {

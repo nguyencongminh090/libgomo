@@ -41,7 +41,8 @@ What moves, from where to where (EP-02..EP-06):
 | `until=` predicate in `Session::extension`, `matchesToken` | `profile::completion(until, isErrorReply)` returns `Command::Until`; error classification stays a caller callback (`library-use-case-layer`) | EP-05 |
 | `Extensions`, `commandArgs` (letter cells), built-in name check, `ExtEntry` | stay in gomo-cli; `Extensions` holds a `profile::Profile` plus its entries | EP-06 |
 
-`frame` and `doc` heads, and gomo-cli rendering of the standard tags, come last (EP-07).
+`frame`, `map` and `doc` heads come in EP-07; GomocupEngine frames in EP-09; gomo-cli frames, doc
+text and rendering of the standard tags in EP-10 (EP-07 split at its start, 2026-11-30).
 
 ## Interfaces
 Names are a sketch; each todo fixes them with doc comments in `include/gomo/profile/`.
@@ -54,6 +55,14 @@ Names are a sketch; each todo fixes them with doc comments in `include/gomo/prof
   clashes with a product's own command words is the product's check.
 - `ShapeDef { tag, pattern | LineShape-style pattern, fields, EventMap map, source }`. A regex
   rule keeps today's meaning (`custom <tag>`, fields by capture group).
+- `FrameDef { name, open, close, body (optional), map, source }` (EP-07): regex patterns as
+  text; a complete frame maps from three String fields `open`, `lines` (body joined by `\n`),
+  `close` (`frameFields()`). `checkFrameDef`. In `profile/frames.hpp`:
+  `userFrames(const Profile&) -> std::expected<std::vector<parse::FrameKind>, std::string>`
+  (kinds in profile order, named after the frames) and `frameEvent(const FrameDef&,
+  const parse::Frame&) -> SearchEvent`. The loader's `map <rule-or-frame> <target> [to=from...]`
+  head reaches the Info/Message targets and the standard tags (owner, 2026-11-30); `doc
+  <command> <text>` sets `CommandDef::doc`.
 - `LoadResult { std::vector<LoadError> errors; std::vector<UnknownLine> unknown; }` from
   `load(std::string_view file, std::string_view text, Profile& into)`. Never throws; a bad line is
   skipped and reported, the rest loads (today's behaviour).

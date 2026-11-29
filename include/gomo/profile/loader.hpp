@@ -9,6 +9,17 @@
 //       coords (last only), string.
 //   parse <name> regex=<ECMAScript> [fields=<name>:<type>,...]   (one field per capture group;
 //       types int, double, bool, coord, string). The match becomes CustomEvent{name, fields}.
+//   frame <name> open=<ECMAScript> close=<ECMAScript> [body=<ECMAScript>]   (EP-07) A block of
+//       lines; a complete one becomes CustomEvent{name, open, lines, close} (String fields; the
+//       body lines joined by `\n`). Without body= every line inside is a body line. Frame and
+//       parse rule names share one namespace (both are tags).
+//   map <rule-or-frame> info|message|custom:<tag> [<to>=<from>...]   (EP-07) Re-targets an
+//       earlier parse rule or frame, once: its event becomes an InfoEvent (`to` an infoFields()
+//       name), a MessageEvent (exactly `text=<from>`) or CustomEvent{tag} (a standard tag such as
+//       gomo.cell with its standardFields(), or a name). With no pairs a custom map keeps every
+//       field. A command waiting for `custom:<rule>` then needs the new tag.
+//   doc <command> <text>...   (EP-07) One help line for an earlier command (words joined by one
+//       space).
 // Any other head (`rule`, `layout`, ...) is returned to the caller as an UnknownLine.
 #pragma once
 
@@ -57,13 +68,14 @@ struct LoadResult {
 struct LoadChecks {
     /// Checks a `command` name.
     std::function<std::optional<std::string>(std::string_view name)> commandName{};
-    /// Checks a `parse` rule name (the CustomEvent tag).
+    /// Checks a tag: a `parse` rule or `frame` name, or a `map` custom tag outside `gomo.`.
     std::function<std::optional<std::string>(std::string_view name)> shapeName{};
 };
 
-/// Parses `text`, named `file` in messages, and appends its valid `command` and `parse`
-/// definitions to `into`. A bad line is skipped and reported; so is a command or parse name that
-/// `into` already holds (also from an earlier call) or that `checks` rejects. Lines with any
+/// Parses `text`, named `file` in messages, appends its valid `command`, `parse` and `frame`
+/// definitions to `into` and applies its `map` and `doc` lines to definitions `into` already
+/// holds (also from an earlier call). A bad line is skipped and reported, leaving `into` as it
+/// was; so is a name `into` already holds or that `checks` rejects. Lines with any
 /// other head are returned unread, except one that does not tokenize (an unterminated quote),
 /// which is an error whatever its head. Never throws except std::bad_alloc.
 [[nodiscard]] LoadResult load(std::string_view file, std::string_view text, Profile& into,
