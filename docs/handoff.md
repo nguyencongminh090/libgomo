@@ -28,7 +28,8 @@ should get a glance. Earlier (same day): GRAM-10, GRAM-01..09.
 ## Uncertain
 - BUILD-01: the fixes dodge GCC heuristics; a new copy of `Command`, `SearchEvent` or
   `SearchRequest` inside a brace init may trip it again (`build_release` will say). The
-  default ctest is slower on a cold tree (full -O3 build); skip with `-LE release_build`.
+  default ctest is slower on a cold tree (about 70 s after a core header change; RUN_SERIAL, so
+  it never runs beside the timing tests); skip with `-LE release_build`.
   DeadlineEngine copies Command field by field: a new Command field must be added there.
 - GRAM run: owner-approved deviations are in each GRAM todo's Evidence (extra lex units, strict
   `parseRange`, `UnparsedEvent ==` compares `line` only, CR/LF as blanks, exact large counts,
