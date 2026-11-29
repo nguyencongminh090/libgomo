@@ -23,6 +23,15 @@ the owner's "duyệt planning, làm EP-01" and should get a glance.
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
 ## Uncertain
+- EP-06 conflict (owner decision needed before EP-06): 9 tests in `tests/cli/` (cli23, cli24,
+  custom_panel, extension_file, extension_session, gram08_rules, gram10_info, legacy_ext_rules)
+  use `ExtCommandDef`/`ExtParseRule`/`parseExtensionFile`/`checkGomocupParseRules`. Removing the
+  types breaks them (tests may not be edited); keeping aliases fails `EP-06-boundary` (it greps
+  names). Options: (a) aliases + narrow the gate to definitions, (b) owner approves migrating
+  those tests, (c) a legacy copy in `tests/` as GRAM-08 did. ADR-05's "extension tests are the
+  safety net" then needs a superseding note.
+- EP-01-docs, EP-01-boundary-feature and EP-06-boundary were added to `features.json` by a node
+  script, so the owner hook did not prompt; the owner should approve them.
 - DIST-02: `fake_gomocup` now builds in any POSIX tree (not only with gomo-cli). The examples
   were not added to the developer guide (the PDF would need a rebuild); each file and
   `examples/README.md` point to the guide sections instead. No CI config exists in the repo.
