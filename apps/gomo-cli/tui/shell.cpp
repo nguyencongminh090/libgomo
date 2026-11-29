@@ -326,16 +326,17 @@ Element Shell::render() {
     const BoardOverlay overlay{.cursor   = cursor_.coord(),
                                .bestMove = session_.bestMove(),
                                .pv       = preview ? analysis.preview : session_.shownPv()};
-    Element board = renderBoardPanel(makeBoardView(game, overlay), focus_ == Panel::Board);
+    Element            board =
+        renderBoardPanel(makeBoardView(game, overlay), focus_ == Panel::Board, boardTheme_);
     Element moves =
         renderMoveListPanel(makeMoveListView(game), selected_, focus_ == Panel::MoveList) |
         size(WIDTH, EQUAL, kMoveListWidth);
     Element console = renderConsolePanel(console_.makeView(kConsoleRows), focus_ == Panel::Console);
 
     // The analysis panel goes under the console: CLI-07 keeps the console at the top right.
-    Element side =
-        vbox({std::move(console) | flex, renderAnalysisPanel(analysis, focus_ == Panel::Analysis) |
-                                             size(HEIGHT, LESS_THAN, kAnalysisHeight)});
+    Element side = vbox(
+        {std::move(console) | flex, renderAnalysisPanel(analysis, focus_ == Panel::Analysis, true) |
+                                        size(HEIGHT, LESS_THAN, kAnalysisHeight)});
 
     Elements rows{hbox({std::move(board), std::move(moves) | yflex, std::move(side) | flex}) |
                   flex};

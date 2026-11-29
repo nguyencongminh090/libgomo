@@ -85,9 +85,10 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
             if (i + 1 == args.size()) return fail(name + ": missing value");
             return args[++i];
         };
-        if (flag == "--stderr" || flag == "--help" || flag == "--version") {
+        if (flag == "--stderr" || flag == "--ascii" || flag == "--help" || flag == "--version") {
             if (eq != std::string_view::npos) return fail(name + ": takes no value");
             if (flag == "--stderr") config.mergeStderr = true;
+            if (flag == "--ascii") config.ascii = true;
             if (flag == "--help") config.showHelp = true;
             if (flag == "--version") config.showVersion = true;
             continue;
@@ -148,7 +149,7 @@ std::expected<Config, ArgsError> parseArgs(std::span<const std::string_view> arg
 
 std::string_view usage() noexcept {
     return "usage: gomo-cli --engine <path> [--protocol gomocup|gtp|katagomo] [--arg <word>]...\n"
-           "                [--cwd <dir>] [--stderr] [--board WxH]\n"
+           "                [--cwd <dir>] [--stderr] [--ascii] [--board WxH]\n"
            "                [--rule \"<freestyle|standard|renju> [opening ...] [maxmoves N]\"]\n"
            "                [--time <ms>] [--grace <ms>] [--ext <file>]...\n"
            "       gomo-cli --help | --version\n";

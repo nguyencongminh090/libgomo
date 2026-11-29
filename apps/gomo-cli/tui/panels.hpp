@@ -13,18 +13,27 @@
 
 namespace gomo::cli::tui {
 
+/// Glyph theme for board rendering.
+enum class BoardTheme {
+    Ascii,    ///< Plain ASCII (`X`, `O`, `.`). Default for unit-test stability.
+    Unicode,  ///< Unicode stones (`●`, `○`), middle-dot grid (`·`), and hoshi (`+`).
+};
+
 /// Wraps `content` in a titled frame; the focused panel gets a double border and a bold title.
 [[nodiscard]] ftxui::Element panelFrame(const std::string& title, ftxui::Element content,
                                         bool focused);
 
-/// Draws the board grid (F1). Each cell is three columns wide: ` . ` empty, ` X ` black,
-/// ` O ` white, ` # ` blocked, ` @ ` an empty portal end, `[X]` the last move, ` * ` the best
-/// move and `nn ` the PV number on an empty cell (best move over PV number). The cursor cell is
-/// inverted. Column labels on top, row labels on the left; a torus adds a hint line below.
-[[nodiscard]] ftxui::Element renderBoard(const BoardView& view);
+/// Draws the board grid (F1). Each cell is three columns wide: ` . ` / ` · ` empty (hoshi ` + `
+/// on 15x15 and 19x19 in Unicode), ` X ` / ` ● ` black, ` O ` / ` ○ ` white, ` # ` blocked,
+/// ` @ ` an empty portal end, `[X]`/`[●]` the last move, ` * ` the best move and `nn ` the PV
+/// number on an empty cell (best move over PV number). The cursor cell is inverted. Column labels
+/// on top, row labels on the left; a torus adds a hint line below.
+[[nodiscard]] ftxui::Element renderBoard(const BoardView& view,
+                                         BoardTheme       theme = BoardTheme::Ascii);
 
 /// The board panel: the grid in a frame titled with the size and the side to move.
-[[nodiscard]] ftxui::Element renderBoardPanel(const BoardView& view, bool focused);
+[[nodiscard]] ftxui::Element renderBoardPanel(const BoardView& view, bool focused,
+                                              BoardTheme theme = BoardTheme::Ascii);
 
 /// Draws the move list (F4): row 0 is the empty board, then one row per record move. `>` marks
 /// `selected` (inverted when focused) and the redo tail is marked `undone`. The selected row is
@@ -49,14 +58,18 @@ namespace gomo::cli::tui {
 
 /// Draws the analysis panel body (F2): a summary row (`depth`, `nodes`, `nps`, `time`, `score`),
 /// the best line, the status in yellow when set, then the multi-PV table (`#`, move, score,
-/// visits, win, draw, PV). `>` marks the selected row (inverted when focused) and keeps it in
-/// view; long lines are cut at the panel edge. Under the table, only when there are any, a
-/// `custom` header and one `tag  key=value ...` row per parse-rule tag in the console's custom
-/// colour, then `+N more` for the tags past the cap.
-[[nodiscard]] ftxui::Element renderAnalysis(const AnalysisView& view, bool focused);
+/// visits, win, draw, PV). When `autoHideEmpty` is true and rows are present, empty `visits`,
+/// `win`, and `draw` columns (every row `-`) are omitted to give PV more width. `>` marks the
+/// selected row (inverted when focused) and keeps it in view; long lines are cut at the panel
+/// edge. Under the table, only when there are any, a `custom` header and one `tag  key=value ...`
+/// row per parse-rule tag in the console's custom colour, then `+N more` for the tags past the
+/// cap.
+[[nodiscard]] ftxui::Element renderAnalysis(const AnalysisView& view, bool focused,
+                                            bool autoHideEmpty = false);
 
 /// The analysis panel: the body in a frame titled `Analysis`.
-[[nodiscard]] ftxui::Element renderAnalysisPanel(const AnalysisView& view, bool focused);
+[[nodiscard]] ftxui::Element renderAnalysisPanel(const AnalysisView& view, bool focused,
+                                                 bool autoHideEmpty = false);
 
 /// Draws the command line (F5) while it is active: `:` and the text with a cursor block, then a
 /// row with a caret under the column of `error` and its text, or the completion candidates.

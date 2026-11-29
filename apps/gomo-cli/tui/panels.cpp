@@ -37,14 +37,41 @@ bool isPortal(const BoardView& view, Coord c) {
         view.portals, [c](const auto& link) { return link.first == c || link.second == c; });
 }
 
-Element cell(const BoardView& view, Coord c) {
+bool isHoshi(int width, int height, Coord c) noexcept {
+    if (width == 15 && height == 15) {
+        return (c.x == 7 && c.y == 7) || ((c.x == 3 || c.x == 11) && (c.y == 3 || c.y == 11));
+    }
+    if (width == 19 && height == 19) {
+        const bool hx = c.x == 3 || c.x == 9 || c.x == 15;
+        const bool hy = c.y == 3 || c.y == 9 || c.y == 15;
+        return hx && hy;
+    }
+    return false;
+}
+
+Element styleScore(Element elem, std::string_view score) {
+    if (score.starts_with("+M")) return std::move(elem) | color(Color::Green) | bold;
+    if (score.starts_with("-M")) return std::move(elem) | color(Color::Red) | bold;
+    if (score.starts_with('+')) return std::move(elem) | color(Color::Green);
+    if (score.starts_with('-') && score.size() > 1) return std::move(elem) | color(Color::Red);
+    return elem;
+}
+
+Element cell(const BoardView& view, Coord c, BoardTheme theme) {
     const CellView content = view.at(c);
     const bool     last    = view.lastMove == c;
+    const bool     unicode = theme == BoardTheme::Unicode;
     Element        out;
     if (content == CellView::Black || content == CellView::White) {
-        const std::string stone = content == CellView::Black ? "X" : "O";
-        out                     = text(last ? "[" + stone + "]" : " " + stone + " ");
-        if (content == CellView::Black) out = out | bold;
+        const std::string stone =
+            content == CellView::Black ? (unicode ? "●" : "X") : (unicode ? "○" : "O");
+        out = text(last ? "[" + stone + "]" : " " + stone + " ");
+        if (content == CellView::Black) {
+            out = out | bold;
+            if (unicode && !last) out = out | color(Color::Cyan);
+        } else if (unicode && !last) {
+            out = out | color(Color::White);
+        }
         if (last) out = out | color(Color::Yellow);
     } else if (content == CellView::Blocked) {
         out = text(" # ") | dim;
@@ -54,14 +81,19 @@ Element cell(const BoardView& view, Coord c) {
         out = text(std::format("{:>2} ", *index + 1)) | color(Color::Cyan);
     } else if (isPortal(view, c)) {
         out = text(" @ ") | color(Color::Magenta);
+    } else if (unicode && isHoshi(view.width, view.height, c)) {
+        out = text(" + ") | color(Color::GrayLight);
     } else {
-        out = text(" . ") | dim;
+        out = text(unicode ? " · " : " . ") | dim;
     }
     if (view.cursor == c) out = out | inverted;
     return out;
 }
 
-std::string sideName(Side side) { return side == Side::Black ? "black (X)" : "white (O)"; }
+std::string sideName(Side side, BoardTheme theme) {
+    if (theme == BoardTheme::Unicode) return side == Side::Black ? "black (●)" : "white (○)";
+    return side == Side::Black ? "black (X)" : "white (O)";
+}
 
 }  // namespace
 
@@ -72,7 +104,7 @@ Element panelFrame(const std::string& title, Element content, bool focused) {
                   focused ? BorderStyle::DOUBLE : BorderStyle::ROUNDED);
 }
 
-Element renderBoard(const BoardView& view) {
+Element renderBoard(const BoardView& view, BoardTheme theme) {
     const std::size_t labelWidth = std::to_string(std::max(view.height, 1)).size();
     const std::string margin(labelWidth + 1, ' ');
 
@@ -83,7 +115,7 @@ Element renderBoard(const BoardView& view) {
     for (int y = 0; y < view.height; ++y) {
         const std::string& label = view.rowLabels[static_cast<std::size_t>(y)];
         Elements line{text(std::string(labelWidth - label.size(), ' ') + label + " ") | dim};
-        for (int x = 0; x < view.width; ++x) line.push_back(cell(view, Coord{x, y}));
+        for (int x = 0; x < view.width; ++x) line.push_back(cell(view, Coord{x, y}, theme));
         rows.push_back(hbox(std::move(line)));
     }
     if (view.torus) rows.push_back(text(margin + "~ torus: edges wrap ~") | dim);
@@ -97,10 +129,10 @@ Element renderBoard(const BoardView& view) {
     return vbox(std::move(rows));
 }
 
-Element renderBoardPanel(const BoardView& view, bool focused) {
-    const std::string title =
-        std::format("Board {}x{}, {} to move", view.width, view.height, sideName(view.sideToMove));
-    return panelFrame(title, renderBoard(view), focused);
+Element renderBoardPanel(const BoardView& view, bool focused, BoardTheme theme) {
+    const std::string title = std::format("Board {}x{}, {} to move", view.width, view.height,
+                                          sideName(view.sideToMove, theme));
+    return panelFrame(title, renderBoard(view, theme), focused);
 }
 
 Element renderMoveList(const MoveListView& view, int selected, bool focused) {
@@ -168,22 +200,46 @@ Element renderConsolePanel(const ConsoleView& view, bool focused) {
     return panelFrame(title, renderConsole(view), focused);
 }
 
-Element renderAnalysis(const AnalysisView& view, bool focused) {
-    Elements rows{text(std::format("depth {}  nodes {}  nps {}  time {}  score {}", view.depth,
-                                   view.nodes, view.nps, view.time, view.score)),
+Element renderAnalysis(const AnalysisView& view, bool focused, bool autoHideEmpty) {
+    Element  summary = hbox({text(std::format("depth {}  nodes {}  nps {}  time {}  score ",
+                                              view.depth, view.nodes, view.nps, view.time)),
+                             styleScore(text(view.score), view.score)});
+    Elements rows{std::move(summary),
                   text("best  " + (view.bestLine.empty() ? std::string{"-"} : view.bestLine))};
     if (!view.status.empty()) rows.push_back(text(view.status) | color(Color::Yellow) | bold);
-    rows.push_back(text(std::format(" {:>2} {:<4} {:>6} {:>6} {:>6} {:>6} {}", "#", "move", "score",
-                                    "visits", "win", "draw", "pv")) |
-                   dim);
+
+    const bool filterCols = autoHideEmpty && !view.rows.empty();
+    const bool showVisits = !filterCols || std::ranges::any_of(view.rows, [](const auto& r) {
+        return r.visits != "-";
+    });
+    const bool showWin    = !filterCols || std::ranges::any_of(view.rows, [](const auto& r) {
+        return r.winrate != "-";
+    });
+    const bool showDraw   = !filterCols || std::ranges::any_of(view.rows, [](const auto& r) {
+        return r.drawrate != "-";
+    });
+
+    std::string header = std::format(" {:>2} {:<4} {:>6}", "#", "move", "score");
+    if (showVisits) header += std::format(" {:>6}", "visits");
+    if (showWin) header += std::format(" {:>6}", "win");
+    if (showDraw) header += std::format(" {:>6}", "draw");
+    header += " pv";
+    rows.push_back(text(header) | dim);
+
     Elements table;
     for (std::size_t i = 0; i < view.rows.size(); ++i) {
         const AnalysisRow& row    = view.rows[i];
         const bool         chosen = view.selected == i;
-        const std::string  cells =
-            std::format("{:>2} {:<4} {:>6} {:>6} {:>6} {:>6} {}", row.rank, row.move, row.score,
-                        row.visits, row.winrate, row.drawrate, row.pv);
-        Element line = text((chosen ? ">" : " ") + cells);
+        std::string        tail;
+        if (showVisits) tail += std::format(" {:>6}", row.visits);
+        if (showWin) tail += std::format(" {:>6}", row.winrate);
+        if (showDraw) tail += std::format(" {:>6}", row.drawrate);
+        tail += " " + row.pv;
+
+        Element prefix =
+            text(std::format("{}{:>2} {:<4} ", chosen ? ">" : " ", row.rank, row.move)) | notflex;
+        Element scoreEl = styleScore(text(std::format("{:>6}", row.score)), row.score) | notflex;
+        Element line    = hbox({std::move(prefix), std::move(scoreEl), text(tail) | flex_shrink});
         if (chosen) {
             line = line | focus;
             if (focused) line = line | inverted;
@@ -208,8 +264,8 @@ Element renderAnalysis(const AnalysisView& view, bool focused) {
     return vbox(std::move(rows));
 }
 
-Element renderAnalysisPanel(const AnalysisView& view, bool focused) {
-    return panelFrame("Analysis", renderAnalysis(view, focused), focused);
+Element renderAnalysisPanel(const AnalysisView& view, bool focused, bool autoHideEmpty) {
+    return panelFrame("Analysis", renderAnalysis(view, focused, autoHideEmpty), focused);
 }
 
 Element renderCommandLine(const std::string& line, const std::optional<ParseError>& error,

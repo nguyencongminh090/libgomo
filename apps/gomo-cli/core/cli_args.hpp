@@ -32,6 +32,7 @@ struct Config {
     /// `program` has no `/` and is looked up in PATH (ProcessOptions::workingDirectory).
     std::string workingDirectory{};
     bool        mergeStderr{false};  ///< `--stderr`: keep the engine's stderr in the log.
+    bool        ascii{false};        ///< `--ascii`: use ASCII board glyphs instead of Unicode.
     BoardSize   board{};             ///< `--board WxH`, default 15x15.
     Rules       rules{};             ///< `--rule`, same words as the `rule` command.
     /// `--time` in ms per move, default 5000. `--time 0` empties it: no limit.

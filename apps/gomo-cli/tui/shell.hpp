@@ -22,6 +22,7 @@
 #include "core/console.hpp"
 #include "core/session.hpp"
 #include "core/ui_state.hpp"
+#include "tui/panels.hpp"
 
 namespace gomo::cli::tui {
 
@@ -67,6 +68,11 @@ class Shell {
     /// load errors at startup).
     void showError(std::string text) { message_ = std::move(text); }
 
+    /// Sets the board rendering theme (Ascii or Unicode).
+    void setBoardTheme(BoardTheme theme) noexcept { boardTheme_ = theme; }
+    /// Returns the active board rendering theme.
+    [[nodiscard]] BoardTheme boardTheme() const noexcept { return boardTheme_; }
+
     /// The panel holding the keyboard focus (the one Esc returns to from the command line).
     [[nodiscard]] Panel focus() const noexcept { return focus_; }
     /// True while the command line takes the keys (after `:`).
@@ -105,6 +111,7 @@ class Shell {
     std::function<void()>      quit_;
     std::function<void()>      wake_;
     FileIo                     fileIo_;
+    BoardTheme                 boardTheme_{BoardTheme::Ascii};
     bool                       restartFramed_{false};  // the "restarting" frame was rendered
     Panel                      focus_{Panel::Board};
     bool                       commandActive_{false};

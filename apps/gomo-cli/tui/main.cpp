@@ -103,6 +103,7 @@ int main(int argc, char** argv) {
     // The wake lets `engine restart` draw "restarting" before it blocks (Shell::render, CLI-16).
     tui::Shell shell(*session, screen.ExitLoopClosure(),
                      [&screen] { screen.PostEvent(ftxui::Event::Custom); });
+    shell.setBoardTheme(config->ascii ? tui::BoardTheme::Ascii : tui::BoardTheme::Unicode);
     if (!extErrors.empty()) {
         std::string shown = extErrors.front();
         if (extErrors.size() > 1)
