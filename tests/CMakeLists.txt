@@ -67,6 +67,8 @@ add_executable(gomo_parse_tests
   parse/rapfi_format_test.cpp
   parse/gtp_parser_test.cpp
   parse/shape_parser_test.cpp
+  parse/legacy_gtp_parser.cpp
+  parse/gram07_gtp_parser_test.cpp
   parse/frame_test.cpp)
 target_link_libraries(gomo_parse_tests PRIVATE gomo::parse)
 target_compile_definitions(gomo_parse_tests PRIVATE
@@ -171,11 +173,16 @@ endforeach()
 foreach(group probe fixtures candidates robust)
   add_test(NAME gtp7_${group} COMMAND gomo_parse_tests "-tc=gtp7_${group}*")
 endforeach()
+# GRAM-07: GTP parsers on the lexical units, compared with a frozen copy of the old parsers.
+foreach(group analyze vertex header numbers)
+  add_test(NAME gram07_parse_${group} COMMAND gomo_parse_tests "-tc=gram07_parse_${group}*")
+endforeach()
 
 add_executable(gomo_gtp_tests
   main.cpp
   gtp/gtp_engine_test.cpp
-  gtp/gtp_command_test.cpp)
+  gtp/gtp_command_test.cpp
+  gtp/gram07_gtp_engine_test.cpp)
 target_link_libraries(gomo_gtp_tests PRIVATE gomo::gtp)
 target_include_directories(gomo_gtp_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_gtp_tests)
@@ -191,7 +198,8 @@ endforeach()
 add_executable(gomo_katagomo_tests
   main.cpp
   katagomo/katagomo_engine_test.cpp
-  katagomo/katagomo_command_test.cpp)
+  katagomo/katagomo_command_test.cpp
+  katagomo/gram07_katagomo_test.cpp)
 target_link_libraries(gomo_katagomo_tests PRIVATE gomo::katagomo)
 target_include_directories(gomo_katagomo_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_katagomo_tests)
@@ -219,6 +227,11 @@ add_test(NAME ext02_kata COMMAND gomo_katagomo_tests "-tc=ext02_kata*")
 foreach(exe core gomocup gtp katagomo)
   add_test(NAME ext10_${exe} COMMAND gomo_${exe}_tests "-tc=ext10_*")
 endforeach()
+# GRAM-07: GtpEngine on the reply frame; KataGomoEngine stays line-based.
+foreach(group reply body parser analysis)
+  add_test(NAME gram07_engine_${group} COMMAND gomo_gtp_tests "-tc=gram07_engine_${group}*")
+endforeach()
+add_test(NAME gram07_kata COMMAND gomo_katagomo_tests "-tc=gram07_kata*")
 
 add_executable(gomo_deadline_adapter_tests
   main.cpp

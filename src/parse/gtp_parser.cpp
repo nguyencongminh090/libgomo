@@ -8,29 +8,15 @@
 #include <span>
 #include <vector>
 
+#include "gomo/core/line_shape.hpp"
+#include "gomo/core/token.hpp"
+
 namespace gomo::parse {
 namespace {
 
 constexpr int kMaxLetterWidth = 625;  // 25 single + 25 * 24 double-letter columns, as the engine
 
 bool isBlank(char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }
-
-std::string_view trimRight(std::string_view s) {
-    while (!s.empty() && isBlank(s.back())) s.remove_suffix(1);
-    return s;
-}
-
-std::vector<std::string_view> tokens(std::string_view s) {
-    std::vector<std::string_view> out;
-    std::size_t                   i = 0;
-    while (i < s.size()) {
-        while (i < s.size() && isBlank(s[i])) ++i;
-        std::size_t start = i;
-        while (i < s.size() && !isBlank(s[i])) ++i;
-        if (i > start) out.push_back(s.substr(start, i - start));
-    }
-    return out;
-}
 
 bool equalsIgnoreCase(std::string_view a, std::string_view b) {
     if (a.size() != b.size()) return false;
@@ -41,8 +27,10 @@ bool equalsIgnoreCase(std::string_view a, std::string_view b) {
     return true;
 }
 
-template <class T> std::optional<T> toNumber(std::string_view s) {
-    T v{};
+// GTP keeps `inf` and `nan` readable here (unlike lex::parseDouble): such a winrate leaves its
+// entry valid and is dropped by the 0..1 range check, as before (GRAM-07 decides GRAM-01's point).
+std::optional<double> parseRate(std::string_view s) {
+    double v{};
     auto [p, ec] = std::from_chars(s.data(), s.data() + s.size(), v);
     if (s.empty() || ec != std::errc{} || p != s.data() + s.size()) return std::nullopt;
     return v;
@@ -66,8 +54,18 @@ bool isSkippedAnalyzeKey(std::string_view w) {
            w == "lcb" || w == "utilityLcb" || w == "weight" || w == "isSymmetryOf";
 }
 
-// Parses one `info` entry (tokens after `info`, before the next `info`); nullopt if malformed.
-std::optional<Candidate> parseGtpAnalyzeEntry(std::span<const std::string_view> entry, int width,
+// The head of an analyze line: the first word is exactly `info`. No mapper: only matchShape
+// uses it, and the board size is a per-call argument a mapper could not capture.
+const grammar::LineShape& analyzeShape() {
+    static const grammar::LineShape shape{.name     = "gtp-analyze",
+                                          .head     = grammar::HeadKind::Keyword,
+                                          .headText = "info",
+                                          .slots    = {{"entries", lex::TokenKind::Text}}};
+    return shape;
+}
+
+// Parses one `info` entry (lexemes after `info`, before the next `info`); nullopt if malformed.
+std::optional<Candidate> parseGtpAnalyzeEntry(std::span<const lex::Lexeme> entry, int width,
                                               int height) {
     Candidate             cand;
     bool                  sawField   = false;
@@ -75,10 +73,10 @@ std::optional<Candidate> parseGtpAnalyzeEntry(std::span<const std::string_view> 
     std::optional<double> rawWinrate;
 
     for (std::size_t i = 0; i < entry.size(); ++i) {
-        std::string_view w = entry[i];
+        std::string_view w = entry[i].text;
         if (w == "move") {
             if (i + 1 >= entry.size()) return std::nullopt;
-            auto vertex = parseGtpVertex(entry[++i], width, height);
+            auto vertex = parseGtpVertex(entry[++i].text, width, height);
             if (!vertex) return std::nullopt;
             if (auto* coord = std::get_if<Coord>(&*vertex)) {
                 cand.move = *coord;
@@ -90,29 +88,30 @@ std::optional<Candidate> parseGtpAnalyzeEntry(std::span<const std::string_view> 
             sawField = true;
         } else if (w == "visits") {
             if (i + 1 >= entry.size()) return std::nullopt;
-            auto v = toNumber<std::int64_t>(entry[++i]);
+            auto v = lex::parseInt(entry[++i].text);
             if (!v || *v < 0) return std::nullopt;
             cand.visits = *v;
             sawField    = true;
         } else if (w == "winrate") {
             if (i + 1 >= entry.size()) return std::nullopt;
-            auto v = toNumber<double>(entry[++i]);
+            auto v = parseRate(entry[++i].text);
             if (!v) return std::nullopt;
             rawWinrate = *v;
             sawField   = true;
         } else if (w == "order") {
             if (i + 1 >= entry.size()) return std::nullopt;
-            auto ord = toNumber<int>(entry[++i]);
-            if (!ord || *ord < 0 || *ord == std::numeric_limits<int>::max()) {
+            // Int, not Natural: `-0` is rank 1. INT_MAX and above have no int rank.
+            auto ord = lex::parseInt(entry[++i].text);
+            if (!ord || *ord < 0 || *ord >= std::numeric_limits<int>::max()) {
                 return std::nullopt;
             }
-            cand.rank = *ord + 1;
+            cand.rank = static_cast<int>(*ord) + 1;
             sawField  = true;
         } else if (w == "pv") {
             cand.principalVariation.clear();
-            while (i + 1 < entry.size() && entry[i + 1] != "pvVisits" &&
-                   entry[i + 1] != "pvEdgeVisits") {
-                auto vertex = parseGtpVertex(entry[++i], width, height);
+            while (i + 1 < entry.size() && entry[i + 1].text != "pvVisits" &&
+                   entry[i + 1].text != "pvEdgeVisits") {
+                auto vertex = parseGtpVertex(entry[++i].text, width, height);
                 if (!vertex) return std::nullopt;
                 auto* coord = std::get_if<Coord>(&*vertex);
                 if (!coord) break;
@@ -120,7 +119,7 @@ std::optional<Candidate> parseGtpAnalyzeEntry(std::span<const std::string_view> 
             }
             sawField = true;
         } else if (w == "pvVisits" || w == "pvEdgeVisits") {
-            while (i + 1 < entry.size() && toNumber<std::int64_t>(entry[i + 1])) ++i;
+            while (i + 1 < entry.size() && lex::parseInt(entry[i + 1].text)) ++i;
         } else if (w == "utility") {
             hasUtility = true;
             if (i + 1 < entry.size()) ++i;
@@ -149,20 +148,20 @@ std::optional<GtpResponseHeader> parseGtpResponseHeader(std::string_view line) {
     while (digits < line.size() && line[digits] >= '0' && line[digits] <= '9') ++digits;
     if (digits > 9) return std::nullopt;
     if (digits > 0) {
-        header.id = toNumber<int>(line.substr(0, digits));
+        header.id = lex::parseNatural(line.substr(0, digits));
         line.remove_prefix(digits);
     }
     // GTP: marker, optional id, then a space or the end of the line. `=== x ===` is free text.
     if (!line.empty() && !isBlank(line.front())) return std::nullopt;
     if (!line.empty() && line.front() == ' ') line.remove_prefix(1);
-    header.body = std::string{trimRight(line)};
+    header.body = std::string{lex::restOfLine(line, 0)};
     return header;
 }
 
 std::optional<GtpVertex> parseGtpVertex(std::string_view text, int width, int height) {
     if (width <= 0 || height <= 0) return std::nullopt;
     while (!text.empty() && isBlank(text.front())) text.remove_prefix(1);
-    text = trimRight(text);
+    text = lex::restOfLine(text, 0);
     if (text.size() < 2) return std::nullopt;
     if (equalsIgnoreCase(text, "pass") || equalsIgnoreCase(text, "pss")) {
         return GtpVertex{GtpPass{}};
@@ -174,12 +173,11 @@ std::optional<GtpVertex> parseGtpVertex(std::string_view text, int width, int he
         text       = text.substr(1, text.size() - 2);
         auto comma = text.find(',');
         if (comma == std::string_view::npos) return std::nullopt;
-        auto x = toNumber<int>(text.substr(0, comma));
-        auto y = toNumber<int>(text.substr(comma + 1));
-        if (!x || !y) return std::nullopt;
-        Coord c{*x, *y};
-        if (!onBoard(c, width, height)) return std::nullopt;
-        return GtpVertex{c};
+        auto x = lex::parseInt(text.substr(0, comma));
+        auto y = lex::parseInt(text.substr(comma + 1));
+        // Compared as std::int64_t, so a value beyond int is off the board, not truncated.
+        if (!x || !y || *x < 0 || *x >= width || *y < 0 || *y >= height) return std::nullopt;
+        return GtpVertex{Coord{static_cast<int>(*x), static_cast<int>(*y)}};
     }
 
     if (width > kMaxLetterWidth) return std::nullopt;
@@ -192,11 +190,10 @@ std::optional<GtpVertex> parseGtpVertex(std::string_view text, int width, int he
         x = (x + 1) * 25 + second;
         text.remove_prefix(1);
     }
-    auto row = toNumber<int>(text);
-    if (!row) return std::nullopt;
-    Coord c{x, height - *row};
-    if (!onBoard(c, width, height)) return std::nullopt;
-    return GtpVertex{c};
+    auto row = lex::parseInt(text);
+    // Range-checked before the subtraction, so no row can overflow it.
+    if (!row || *row < 1 || *row > height || x >= width) return std::nullopt;
+    return GtpVertex{Coord{x, height - static_cast<int>(*row)}};
 }
 
 std::optional<std::string> formatGtpVertex(Coord coord, int width, int height) {
@@ -215,16 +212,16 @@ std::optional<std::string> formatGtpVertex(Coord coord, int width, int height) {
 
 SearchEvent parseGtpAnalyzeLine(std::string_view line, int width, int height) {
     auto unparsed = [&] { return SearchEvent{UnparsedEvent{std::string{line}}}; };
-    auto words    = tokens(line);
-    if (words.empty() || words.front() != "info") return unparsed();
+    if (!grammar::matchShape(analyzeShape(), line)) return unparsed();
+    auto words = lex::splitLexemes(line);
 
     InfoEvent   info;
     std::size_t pos = 0;
     while (pos < words.size()) {
         std::size_t next = pos + 1;
-        while (next < words.size() && words[next] != "info") ++next;
-        std::span<const std::string_view> entry(words.data() + pos + 1, next - pos - 1);
-        auto                              cand = parseGtpAnalyzeEntry(entry, width, height);
+        while (next < words.size() && words[next].text != "info") ++next;
+        std::span<const lex::Lexeme> entry(words.data() + pos + 1, next - pos - 1);
+        auto                         cand = parseGtpAnalyzeEntry(entry, width, height);
         if (!cand) {
             if (info.candidates.empty()) return unparsed();
             break;

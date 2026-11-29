@@ -10,6 +10,7 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/parse/frame.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/transport/transport.hpp"
 
@@ -121,11 +122,10 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
     std::deque<bool> pending_{};
     std::mutex       writeMutex_;
 
-    // Reply framing: a header line, then body lines, ended by a blank line.
-    bool               inReply_{false};
-    bool               replyOk_{false};
+    // Reply framing (ADR-04 rule 5): the GTP envelope frame, fed on the reader thread under
+    // mutex_. replyId_ caches the id of the open frame's header; read only while one is open.
+    parse::Framer      framer_{};
     std::optional<int> replyId_{};
-    std::string        replyText_{};
 
     // Swallows nothing in practice; its address in sink_ keeps the engine Busy while a queued
     // command is written after a search's terminal event.
