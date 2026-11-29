@@ -47,6 +47,9 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   every sample. This deviates from the todo's "remove kProtectedLines" wording.
 - `fieldValue` uses `lex::parseInt`, `parseDouble`, `parseCoord`; the `< Position::kMaxSide`
   bound stays. A frozen copy of the old rules (`tests/cli/legacy_ext_rules.*`) is the oracle.
+- Deviation (reviewer 2026-11-29): `ExtType` is kept; only `fieldValue` moved onto `lex::`
+  (the brief kept `extension_file.hpp` types read-only). `gram08_samples` holds its own copy of
+  the nine samples, so a sample added to `kTerminalSamples` is not checked automatically.
 - Follow-up: `gomocupSetupLines` and `GomocupProtocol::extension` still build `INFO` lines by
   hand instead of GRAM-09's `formatSetter`.
 - Verification:

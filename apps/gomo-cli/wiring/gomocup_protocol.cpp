@@ -164,8 +164,8 @@ namespace gomo::cli {
 
 namespace {
 
-// Samples for the load-time warning only. Tier 1 of extensionLineParser guards lines at run
-// time (ADR-04 rule 3). The warning wording is pinned by cli09_rules.
+// A parse rule matching any sample is dropped at load with an error (wording pinned by
+// cli09_rules); tier 1 of extensionLineParser guards these lines at run time (ADR-04 rule 3).
 constexpr std::string_view kTerminalSamples[] = {
     "7,7",
     "0,0",

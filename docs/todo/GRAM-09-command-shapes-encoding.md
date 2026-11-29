@@ -43,6 +43,9 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   matrix covers turnTime 0/1/999/1000/1001/123456 ms, analyze intervals 0/9/10/15 ms,
   `INT64_MAX` nodes, and a 626-wide board where the GTP vertex is refused.
 - Fix round 1: one test line exceeded 100 columns after clang-format; restructured.
+- Deviation (from the brief, reviewer 2026-11-29): `apps/` was out of scope, so gomo-cli's
+  `gomocupSetupLines` and `GomocupProtocol::extension` still build `INFO` lines with
+  `std::to_string` (wire output identical); moving them onto `formatSetter` is a follow-up.
 - Verification:
   - `ctest --preset default -R '^gram09_' --no-tests=error --output-on-failure`: 6/6 passed.
   - GRAM-09-suite (build, `ctest --preset default`, check-core-deps, check-format): 318/318

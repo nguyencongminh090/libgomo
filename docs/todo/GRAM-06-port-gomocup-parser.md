@@ -49,6 +49,7 @@ Features in `docs/features.json` (owner-approved 2026-11-29), all `"passes": fal
   (NaN count, counts above ~9e18). Unparsed lines now carry guessed tokens (equality unchanged).
 - Parse time on the Rapfi fixtures (96 lines, Debug build, `./build/default/tests/gomo_parse_tests
   -tc="gram06_bench*" -s`): legacy 6875 ns/line, shapes 22098 ns/line (about 3.2x slower).
+  `gram06_bench` is a measurement only (asserts `n > 0`); it does not guard a regression.
 - Verification:
   - `ctest --preset default -R '^gram06_' --no-tests=error --output-on-failure`: 5/5 passed.
   - GRAM-06-suite (build, `ctest --preset default`, check-core-deps, check-format): 306/306

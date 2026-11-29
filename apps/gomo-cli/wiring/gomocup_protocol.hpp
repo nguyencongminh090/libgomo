@@ -35,10 +35,10 @@ namespace gomo::cli {
 /// parseAboutLine, then parseGomocupLine.
 [[nodiscard]] parse::LineParser gomocupLineParser(parse::LineParser extra = {});
 
-/// Warns at load about the parse rules whose regex matches a sample Gomocup line the adapter
-/// relies on (a move `7,7`, `SWAP`, an `ERROR` line, the ABOUT reply): removes them from `rules`
-/// and returns one `file:line` error each. Only a warning: at run time extensionLineParser never
-/// lets a rule claim such a line anyway (tier 1, ADR-04 rule 3). UI thread, at load.
+/// Removes from `rules` each parse rule whose regex matches a sample Gomocup line the adapter
+/// relies on (a move `7,7`, `SWAP`, an `ERROR` line, the ABOUT reply) and returns one `file:line`
+/// error each. Run time is guarded separately: tier 1 of extensionLineParser keeps such lines
+/// from every rule (ADR-04 rule 3). UI thread, at load.
 [[nodiscard]] std::vector<ExtError> checkGomocupParseRules(std::vector<ExtParseRule>& rules);
 
 /// Returns the LineParser of the extension parse rules, for gomocupLineParser(extra). The rules
