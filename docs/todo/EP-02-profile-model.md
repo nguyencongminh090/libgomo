@@ -44,6 +44,7 @@ Features in `docs/features.json` with `"todo": "EP-02"`, written when the todo s
   - `checkShapeDef` allows a Coords field (the extension syntax still rejects it; EP-03 keeps
     that), so `pv` can be filled once a syntax produces Coords.
   - `Profile::findShape` added beside `find`/`commandNames`.
+  - `ShapeDef::name` (the rule name) where the design sketch said `tag`; the tag is `map.tag`.
 - GCC 15 -O3 `free-nonheap-object` on `vector<pair<string, Value>>::assign`; copy-construct
   per field instead (comment in `toEvent`), as BUILD-01.
 

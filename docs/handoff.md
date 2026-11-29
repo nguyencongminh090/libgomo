@@ -19,6 +19,9 @@ the EP-06 todo and the design doc).
 
 ## Next step
 - EP-03 (text loader in `gomo_profile`, moves the quoting tokenizer): write its features first.
+  The old loader's product rules (`about` reserved as a tag, command-name syntax, no built-in
+  name, no duplicate command or tag across files) must land in `profile::load` or gomo-cli;
+  under option (c) the legacy-copy tests would not notice one silently dropped.
 - Optional: gomo-cli `START`/`RECTSTART` still use `std::to_string` (library uses
   `lex::formatInt`); same bytes, left out of GRAM-10 scope.
 
