@@ -3330,6 +3330,36 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
       "passes": true
+    },
+    {
+      "id": "LIVE-03-ours",
+      "todo": "LIVE-03",
+      "description": "WHEN ext09_live runs unchanged against the distributed Rapfi V3 THEN it passes (the wire text libgomo sends for RECTSTART on 15x10 is accepted)",
+      "steps": [
+        "GOMO_RAPFI_V3=$(realpath ../../Lab/Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi) ./build/default/tests/gomo_live_tests -tc='ext09_live*'"
+      ],
+      "checked_by": "GOMO_RAPFI_V3=$(realpath ../../Lab/Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi) ./build/default/tests/gomo_live_tests -tc='ext09_live*'",
+      "passes": true
+    },
+    {
+      "id": "LIVE-03-audit",
+      "todo": "LIVE-03",
+      "description": "WHEN the cause of the dev build-release failure is looked up THEN audit AUD-12 names it (stale binary that refuses RECTSTART) and records the decision",
+      "steps": [
+        "grep -q 'Rectangular board is not supported' docs/audit/AUD-12-dev-v3-build-release-stale.md && grep -q '^## Decision' docs/audit/AUD-12-dev-v3-build-release-stale.md"
+      ],
+      "checked_by": "grep -q 'Rectangular board is not supported' docs/audit/AUD-12-dev-v3-build-release-stale.md && grep -q '^## Decision' docs/audit/AUD-12-dev-v3-build-release-stale.md",
+      "passes": true
+    },
+    {
+      "id": "LIVE-03-checks",
+      "todo": "LIVE-03",
+      "description": "WHEN the format and harness checks run THEN they pass",
+      "steps": [
+        "scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": true
     }
   ]
 }

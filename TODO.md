@@ -106,6 +106,7 @@
 - [x] **KATA-01.** KataGomoEngine: adapter for KataGomo `gom` mode (source-derived) - size M - [detail](docs/todo/KATA-01-katagomo-gom-adapter.md)
 - [x] **LIVE-01.** Live test: Command/force against Rapfi V2 and V3 - size M - [detail](docs/todo/LIVE-01-force-live-test.md)
 - [x] **LIVE-02.** A failed ext09_live aborts with "pure virtual method called" - size M - [detail](docs/todo/LIVE-02-ext09-live-abort-on-failure.md)
+- [x] **LIVE-03.** The dev Rapfi V3 build-release binary gives no answer on a 15x10 board - size M - [detail](docs/todo/LIVE-03-dev-v3-no-answer-15x10.md)
 - [x] **MSG-01.** MessageEvent in core and parsers - size M - [detail](docs/todo/MSG-01-message-event.md)
 - [x] **PARSE-01.** Gomocup line parser - size M - [detail](docs/todo/PARSE-01-gomocup-line-parser.md)
 - [x] **PORT-01.** EnginePort and EventSink - size M - [detail](docs/todo/PORT-01-engine-port-event-sink.md)
