@@ -1582,17 +1582,31 @@ test is a plain program without doctest. Names below omit the \code{gomo\_} pref
 \normalfont\textbf{Executable} & \textbf{Covers} & \normalfont\textbf{ctest entries} \\
 \midrule
 core\_tests     & Coord, Position (with layout), Rules, Limits, events, \code{Value}, port
-                          contract, \code{CommandPort} &
-                          core\_tests, port\_sink, port\_contract, ext01\_*, ext02\_core,
-                          ext05\_core, ext06\_core \\
+                          contract, \code{CommandPort}, candidates, line grammar &
+                          core\_tests, port\_sink, port\_contract, cand1\_*, ext01\_*,
+                          ext02\_core, ext05\_core, ext06\_core, ext10\_core, gram01\_*,
+                          gram02\_\{builder, check, head, slots, tiers, order, custom, fallback\},
+                          gram03\_*, gram04\_* \\
 transport\_tests & StreamTransport & transport\_\{lines, write, close, limit, misc\} \\
-parse\_tests    & Gomocup and GTP parsers, fixtures & parse\_*, gomo2\_parse, gomo2\_fixtures, gtp\_* \\
-engine\_tests   & search(), DeadlineEngine & port\_blocking, dead1\_* \\
-gomocup\_tests  & GomocupEngine (fake transport) & gomo\_* \\
-gtp\_tests      & GtpEngine (fake transport) & gtp2\_*, gtp3\_*, gtp4\_message, gtp5\_text \\
-katagomo\_tests & KataGomoEngine (fake transport) & kata\_* \\
-deadline\_adapter\_tests & DeadlineEngine over GTP and KataGomo & dead2\_\{gtp, kata\} \\
-process\_tests  & ProcessTransport (POSIX) & proc\_* \\
+parse\_tests    & Gomocup and GTP parsers, fixtures & parse\_*, gomo2\_parse, gomo2\_fixtures,
+                          gomo7\_\{ranks, forms, fixture\}, gtp\_*, gtp7\_\{probe, fixtures,
+                          candidates, robust\}, gram02\_\{compile, chain\}, gram05\_*, gram06\_*,
+                          gram07\_parse\_* \\
+engine\_tests   & search(), DeadlineEngine & port\_blocking, dead1\_*, core4\_failed\_start,
+                          ext02\_engine \\
+gomocup\_tests  & GomocupEngine (fake transport) & gomo\_*, port3\_gomocup, ext02\_gomocup,
+                          ext03\_gomocup, ext05\_gomocup, ext07\_*, ext09\_gomocup,
+                          ext10\_gomocup, ep04\_gomocup, ep05\_gomocup, ep09\_* \\
+gtp\_tests      & GtpEngine (fake transport) & gtp2\_*, gtp3\_*, gtp4\_message, gtp5\_text,
+                          gtp6\_raw, gtp7\_engine, port3\_gtp, ext04\_gtp, ext05\_gtp,
+                          ext08\_gtp\_*, ext09\_gtp, ext10\_gtp, gram07\_engine\_* \\
+katagomo\_tests & KataGomoEngine (fake transport) & kata\_*, port3\_kata, ext02\_kata,
+                          ext04\_kata, ext05\_katagomo, ext08\_kata\_*, ext09\_kata,
+                          ext10\_katagomo, gram07\_kata \\
+deadline\_adapter\_tests & DeadlineEngine over GTP and KataGomo & dead2\_\{gtp, kata\},
+                          ext10\_deadline\_adapters \\
+process\_tests  & ProcessTransport (POSIX) & proc\_*, cli12\_\{relative\_program, bare\_name,
+                          absolute\_program\} \\
 profile\_tests  & engine profile model, loader, shapes, completion, frames & ep02\_*, ep03\_*,
                           ep04\_shapes, ep05\_completion, ep07\_* \\
 encode\_tests   & setter commands, \code{format(Value)}, encoders byte-identical to the old
@@ -1616,8 +1630,16 @@ smoke           & core links, one short game & smoke \\
 without \code{GOMO\_RAPFI\_V3}; the V3 binary must be a build that supports \code{RECTSTART},
 AUD-12) and \code{ext10\_live} against Rapfi V2 and V3.
 
-\noindent Plus three script checks registered as ctest entries: \code{ctest\_coverage},
-\code{style\_line\_length} and \code{style\_doc\_comments}.
+\noindent The \code{gram*} entries cover the line grammar (planning GRAM, \code{gram01} to
+\code{gram10}): lexer units, rule builder, slots, fixtures and encoders, each in the executable of
+the module it touches.
+
+\noindent Plus entries that are not doctest executables: the script checks \code{ctest\_coverage},
+\code{style\_line\_length}, \code{style\_doc\_comments}, \code{style\_format} and
+\code{build\_release}, \code{cli01\_deps}; the install check \code{dist01\_install\_consumer};
+the example programs \code{example\_*} (search, stop, custom parser, deadline) against
+\code{fake\_gomocup}; and, when gomo-cli is built, the golden runs \code{ep06\_batch} and
+\code{ep10\_batch}.
 
 
 %######################################################################
