@@ -16,7 +16,7 @@ gomo-cli: bad.ext:17: missing key=value
 gomo-cli: bad.ext:18: expected key=value, got '=3'
 gomo-cli: bad.ext:19: missing value for k
 gomo-cli: bad.ext:20: unterminated quote (column 21)
-gomo-cli: bad.ext:21: unknown definition 'quoted' (command, parse, rule, layout)
-gomo-cli: bad.ext:22: unknown definition 'bogus' (command, parse, rule, layout)
+gomo-cli: bad.ext:21: unknown definition 'quoted' (command, parse, frame, map, doc, rule, layout)
+gomo-cli: bad.ext:22: unknown definition 'bogus' (command, parse, frame, map, doc, rule, layout)
 gomo-cli: missing.ext: cannot read the extension file
 gomo-cli: bad.ext:12: parse rule 'mv' matches the Gomocup line '7,7' (a rule may not claim moves, SWAP, ERROR or the ABOUT reply)

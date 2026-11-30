@@ -347,3 +347,24 @@ move (blocking_search); tests build SearchRequest through `tests/support/search_
 `release` preset and the `build_release` ctest entry (`scripts/check-release-build.sh`): the
 default `ctest` run now builds Release -O3 with warnings as errors. Verified that reverting the
 katagomo site makes `build_release` fail.
+
+## EP-10-01-stale-unknown-head-hint (2026-11-30, owner claude)
+
+### Symptom
+gomo-cli answered an unknown extension head with `unknown definition '<head>' (command, parse,
+rule, layout)`, though since EP-07 it also reads `frame`, `map` and `doc` lines.
+
+### Real source
+`loadExtensionFile` (`apps/gomo-cli/core/extension_file.cpp`) kept the pre-EP-07 hint text. EP-10
+left it on purpose: the EP-06 goldens pinned it, and re-recording them was an owner call. Owner
+approved the fix on 2026-11-30.
+
+### Corrected fix
+The hint now reads `(command, parse, frame, map, doc, rule, layout)`. `tests/fixtures/ep06/
+expected.err` re-recorded (only the two unknown-head lines changed). `ep06_test` `same()` maps the
+frozen legacy copy's old hint to the new one as an explicit intended difference; the legacy copy
+and its own test (`cli09_malformed`) keep the old text.
+
+### Check that would have caught it
+`ep10_help intended difference: frame, map and doc lines now load in gomo-cli` now pins the full
+hint, and `ep06_batch` pins it on the real binary's stderr.

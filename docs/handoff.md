@@ -34,9 +34,8 @@ and PDF). All three done after reviewer passes; suite 353/353.
 - EP-09: a frame still open when Until work ends on a line outside it keeps assembling and its
   event goes to the next sink (documented rule, not handled). `onClosed` replays before
   `closed_` is set (a queued command may report "could not be sent" instead of "closed").
-- EP-10: gomo-cli's unknown-head hint still reads "(command, parse, rule, layout)" because the
-  EP-06 goldens pin it; fixing it means re-recording them (owner call). The Shell's
-  analysisCurrent gate for board notes and frames after `engine restart` are untested.
+- EP-10: the unknown-head hint now lists every head (fix-log EP-10-01, owner approved
+  2026-11-30; ep06 goldens re-recorded). Untested: the Shell's analysisCurrent gate for board notes and frames after `engine restart` are untested.
 - EP-06 intended differences (rows in `tests/cli/ep06_test.cpp`): a parse rule naming a field
   twice is rejected; `GomocupProtocol::extension` refuses args that do not fit the def, and a
   String argument with a control byte or DEL (Session then answers Unsupported). `ep06_batch`

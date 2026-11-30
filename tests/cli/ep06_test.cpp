@@ -69,10 +69,20 @@ Loaded loadBoth(const Files& files) {
     return out;
 }
 
-// Same definitions, entries and messages, in the same order.
+// Intended difference (EP-10 follow-up): the unknown-head hint names every head gomo-cli reads.
+std::string newHint(std::string message) {
+    const std::string from = "(command, parse, rule, layout)";
+    if (const auto at = message.find(from); at != std::string::npos) {
+        message.replace(at, from.size(), "(command, parse, frame, map, doc, rule, layout)");
+    }
+    return message;
+}
+
+// Same definitions, entries and messages (old unknown-head hint updated), in the same order.
 void same(const Files& files) {
-    const Loaded both   = loadBoth(files);
-    const auto   legacy = old::toProfile(both.legacy);
+    Loaded     both   = loadBoth(files);
+    const auto legacy = old::toProfile(both.legacy);
+    for (std::string& message : both.legacyErrors) message = newHint(std::move(message));
     CHECK(both.appErrors == both.legacyErrors);
     CHECK(both.app.profile.commands == legacy.commands);
     CHECK(both.app.profile.shapes == legacy.shapes);

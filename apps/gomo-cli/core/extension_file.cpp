@@ -79,7 +79,8 @@ std::vector<profile::LoadError> loadExtensionFile(std::string_view file, std::st
         const std::span<const Token> rest = std::span<const Token>(line.words).subspan(1);
         const auto fail = [&](std::string message) { errors.push_back({line.source, message}); };
         if (head.quoted || (head.text != "rule" && head.text != "layout")) {
-            fail("unknown definition '" + head.text + "' (command, parse, rule, layout)");
+            fail("unknown definition '" + head.text +
+                 "' (command, parse, frame, map, doc, rule, layout)");
             continue;
         }
         auto entries =

@@ -354,10 +354,10 @@ TEST_CASE("ep10_help intended difference: frame, map and doc lines now load in g
     CHECK(ext.profile.findShape("r")->map.target == gomo::profile::Target::Message);
     CHECK(ext.profile.frames.size() == 1);
     CHECK(ext.profile.find("c")->doc == "a doc");
-    // Any other head keeps the pinned message (ep06 goldens).
+    // Any other head is still unknown; the hint now names every head.
     Extensions other;
     const auto errors = loadExtensionFile("t.ext", "bogus x\n", other);
     REQUIRE(errors.size() == 1);
     CHECK(errors[0].message() ==
-          "t.ext:1: unknown definition 'bogus' (command, parse, rule, layout)");
+          "t.ext:1: unknown definition 'bogus' (command, parse, frame, map, doc, rule, layout)");
 }
