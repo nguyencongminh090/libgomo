@@ -19,7 +19,14 @@ KataGomoEngine::KataGomoEngine(Transport& transport, parse::LineParser parser,
 
 std::expected<void, EngineError> KataGomoEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
+    opened_ = true;
     return {};
+}
+
+// LIVE-04: closed here, while the members still live, because the transport outlives this
+// listener. close() delivers onClosed (the final events) before it returns.
+KataGomoEngine::~KataGomoEngine() {
+    if (opened_) transport_.close();
 }
 
 bool KataGomoEngine::supports(const Rules& rules) const {

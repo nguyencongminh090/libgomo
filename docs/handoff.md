@@ -6,16 +6,16 @@ status: active
 owner: claude
 created: 2026-11-30
 supersedes: []
-links: [EP-07-frames-doc-standard-tags, EP-09-gomocup-profile-frames, EP-10-cli-frames-tags-docs, ADR-05-engine-profile, EP-08-engine-profile-design]
+links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-closes-transport, EP-07-frames-doc-standard-tags, EP-09-gomocup-profile-frames, EP-10-cli-frames-tags-docs, ADR-05-engine-profile, EP-08-engine-profile-design]
 ---
 # Handoff
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-LIVE-03 (2026-11-30) done: the dev Rapfi V3 `build-release` binary fails ext09_live because it
-is a stale 2026-10-08 build (same bytes as `pbrain-rapfi.bak-pre-caro`) that answers
-`RECTSTART` with `ERROR Rectangular board is not supported.` Rapfi's, not ours: audit AUD-12,
-no library change. LIVE-02 before it; engine-profile planning (EP-07/09/10) finished before that.
+LIVE-04 (2026-12-01) done: `GomocupEngine`, `GtpEngine` and `KataGomoEngine` close their
+transport in the destructor once open() succeeded (owner choice B+A, audit AUD-13), so the
+LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (default and tsan).
+LIVE-03 and LIVE-02 before it.
 
 ## Next step
 - 2026-12-01: EP-07/EP-09/EP-10 owner approved; engine-profile planning closed (a `## Closed`
@@ -26,10 +26,6 @@ no library change. LIVE-02 before it; engine-profile planning (EP-07/09/10) fini
 - No todo is in the backlog.
 
 ## Uncertain
-- LIVE-02 lifetime docs: the library docs state "listener outlives transport"
-  (`Transport::start`) and "transport outlives engine" (`GomocupEngine`); together they only work
-  if the transport is closed before the engine dies. Saying so in the public docs, or an engine
-  destructor that closes, is an owner decision.
 - AUD-12 observations (not built, owner questions): a setup command refused with `ERROR` (e.g.
   `RECTSTART`) reaches the caller only as DeadlineEngine's "engine did not answer" at about
   turnTime + 2 x grace (ERROR is a MessageEvent, GOMO-04); ext09_live waits 10 s, less than that

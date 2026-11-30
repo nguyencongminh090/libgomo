@@ -18,6 +18,10 @@ namespace gomo {
 /// EnginePort for KataGomo's `gom` mode (gomprotocol.cpp): GTP-style rule commands plus Gomocup
 /// START / BOARD..DONE. Derived from reading the source; no real engine has been run.
 /// The transport is not owned and must outlive the engine. Call open() once before use.
+/// Once open() succeeded, the destructor closes the transport, so its reader thread never calls
+/// into a destroyed engine (LIVE-04). Sinks must outlive the engine: that close may deliver a
+/// running search its "engine connection closed" ErrorEvent. Do not destroy the engine while
+/// holding a lock a sink callback takes: close() may join the reader thread.
 ///
 /// The engine reads one line at a time, so stop() cannot interrupt a search and is a no-op.
 /// The sink is called from the transport's reader thread, never while the engine holds a lock.
@@ -33,6 +37,9 @@ class KataGomoEngine final : public EnginePort, public CommandPort, private Tran
     /// call back into the engine. An empty encoder uses encode::defaultKataGomoRequest.
     explicit KataGomoEngine(Transport& transport, parse::LineParser parser = {},
                             RequestEncoder encoder = {});
+
+    /// Closes the transport if open() succeeded; see the class comment.
+    ~KataGomoEngine() override;
 
     /// Starts reading from the transport. Returns NotReady if the transport cannot start.
     [[nodiscard]] std::expected<void, EngineError> open();
@@ -99,6 +106,8 @@ class KataGomoEngine final : public EnginePort, public CommandPort, private Tran
     std::expected<void, EngineError> writeCommand(const std::vector<std::string>& lines,
                                                   std::uint64_t id, bool none, EventSink*& dropped);
 
+    // open() succeeded: the transport calls back into this engine.
+    bool                    opened_{false};
     Transport&              transport_;
     parse::LineParser       parser_;
     bool                    customEncoder_;

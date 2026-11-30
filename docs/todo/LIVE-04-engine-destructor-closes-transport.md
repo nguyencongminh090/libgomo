@@ -2,7 +2,7 @@
 id: LIVE-04-engine-destructor-closes-transport
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-12-01
 supersedes: []
@@ -44,7 +44,19 @@ Features in `docs/features.json` with `"todo": "LIVE-04"` (written by Claude on 
 "Approve B+A") all pass.
 
 ## Evidence
-Command(s) run and the relevant output, filled in before marking done.
+Owner approved the features 2026-12-01 ("approve").
+Change: `~GomocupEngine`, `~GtpEngine`, `~KataGomoEngine` call `transport_.close()` when
+open() succeeded (`opened_`); class comments state the rule (A); AUD-13 records the decision.
+Test: `tests/live/engine_destructor_test.cpp`, ctest `live04_{gomocup,gtp,katagomo,unopened}`
+(fake_gomocup --silent; GTP and KataGomo use an encoder of lines the fake ignores, so each
+search is still running when the scope is left by a throw; the sink gets
+"engine connection closed"). `live04_unopened`: an engine never opened leaves the transport
+startable by a second engine.
+Red: with the gomocup close replaced by `(void)opened_`, `live04_gomocup` aborts with
+"pure virtual method called" (SIGABRT). Green with it.
+Results 2026-12-01: `ctest --preset default` 358/358 (7 live skipped, build_release included);
+`ctest --preset tsan` 358/358; check-core-deps, check-format, harness-check OK.
+The CLI session teardown is covered by the default and tsan cli suites (unchanged, passing).
 
 ## Links
 `include/gomo/gomocup/gomocup_engine.hpp`, `include/gomo/gtp/gtp_engine.hpp`,

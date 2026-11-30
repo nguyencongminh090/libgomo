@@ -182,9 +182,10 @@ endforeach()
 if(UNIX)
   add_executable(gomo_live_tests
     main.cpp
-    live/rapfi_live_test.cpp)
+    live/rapfi_live_test.cpp
+    live/engine_destructor_test.cpp)
   target_link_libraries(gomo_live_tests PRIVATE
-    gomo::gomocup gomo::parse gomo::process gomo::engine)
+    gomo::gomocup gomo::gtp gomo::katagomo gomo::parse gomo::process gomo::engine)
   target_include_directories(gomo_live_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
   gomo_enable_warnings(gomo_live_tests)
   foreach(group live stop close deadline)
@@ -201,6 +202,10 @@ if(UNIX)
   add_dependencies(gomo_live_tests fake_gomocup)
   target_compile_definitions(gomo_live_tests PRIVATE GOMO_FAKE_GOMOCUP="$<TARGET_FILE:fake_gomocup>")
   add_test(NAME live02_abandon COMMAND gomo_live_tests "-tc=live02_abandon*")
+  # LIVE-04: the engine destructors close their transport; no CloseOnUnwind here.
+  foreach(group gomocup gtp katagomo unopened)
+    add_test(NAME live04_${group} COMMAND gomo_live_tests "-tc=live04_${group}*")
+  endforeach()
 endif()
 
 foreach(group header vertex analyze total)

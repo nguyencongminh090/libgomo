@@ -25,7 +25,14 @@ GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, Req
 
 std::expected<void, EngineError> GomocupEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
+    opened_ = true;
     return {};
+}
+
+// LIVE-04: closed here, while the members still live, because the transport outlives this
+// listener. close() delivers onClosed (the final events) before it returns.
+GomocupEngine::~GomocupEngine() {
+    if (opened_) transport_.close();
 }
 
 bool GomocupEngine::supports(const Rules& rules) const {

@@ -30,6 +30,10 @@ struct GomocupFrames {
 
 /// EnginePort for engines that speak Gomocup / Piskvork with the Yixin extensions.
 /// The transport is not owned and must outlive the engine. Call open() once before use.
+/// Once open() succeeded, the destructor closes the transport, so its reader thread never calls
+/// into a destroyed engine (LIVE-04). Sinks must outlive the engine: that close may deliver a
+/// running search its "engine connection closed" ErrorEvent. Do not destroy the engine while
+/// holding a lock a sink callback takes: close() may join the reader thread.
 ///
 /// The sink is called from the transport's reader thread, never while the engine holds a lock.
 /// An `ERROR` line during a search is not the end of it: it is sent raw as a MessageEvent and
@@ -53,6 +57,9 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     /// write) keeps assembling: its event goes to the sink running at its close line, or none.
     explicit GomocupEngine(Transport& transport, parse::LineParser parser = {},
                            RequestEncoder encoder = {}, GomocupFrames frames = {});
+
+    /// Closes the transport if open() succeeded; see the class comment.
+    ~GomocupEngine() override;
 
     /// Starts reading from the transport. Returns NotReady if the transport cannot start.
     [[nodiscard]] std::expected<void, EngineError> open();
@@ -137,6 +144,8 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     std::expected<void, EngineError> writeCommand(const std::vector<std::string>& lines,
                                                   std::uint64_t id, bool none, EventSink*& dropped);
 
+    // open() succeeded: the transport calls back into this engine.
+    bool              opened_{false};
     Transport&        transport_;
     parse::LineParser parser_;
     // Reader thread only (onLine, onClosed), never under a lock: the transport serialises them.

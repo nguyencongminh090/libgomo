@@ -19,6 +19,10 @@ namespace gomo {
 /// EnginePort for engines that speak GTP with the KataGomo Gomoku extensions
 /// (`FREESTYLE`/`STANDARD`/`RENJU`, `maxmoves`, `kata-set-param`).
 /// The transport is not owned and must outlive the engine. Call open() once before use.
+/// Once open() succeeded, the destructor closes the transport, so its reader thread never calls
+/// into a destroyed engine (LIVE-04). Sinks must outlive the engine: that close may deliver a
+/// running search its "engine connection closed" ErrorEvent. Do not destroy the engine while
+/// holding a lock a sink callback takes: close() may join the reader thread.
 ///
 /// The sink is called from the transport's reader thread, never while the engine holds a lock.
 /// While a search runs, a line outside any reply is sent raw as a MessageEvent; outside a
@@ -43,6 +47,9 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
     /// may stream `info` lines and ends with `play X`.
     explicit GtpEngine(Transport& transport, parse::LineParser parser = {},
                        RequestEncoder encoder = {});
+
+    /// Closes the transport if open() succeeded; see the class comment.
+    ~GtpEngine() override;
 
     /// Starts reading from the transport. Returns NotReady if the transport cannot start.
     [[nodiscard]] std::expected<void, EngineError> open();
@@ -103,6 +110,8 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
     void onReply(bool ok, std::optional<int> id, const std::string& text, EventSink*& deliver,
                  std::optional<SearchEvent>& event);
 
+    // open() succeeded: the transport calls back into this engine.
+    bool                    opened_{false};
     Transport&              transport_;
     parse::LineParser       parser_;
     bool                    customEncoder_;

@@ -513,7 +513,9 @@ int main(int argc, char** argv) {
         port.
   \item \textbf{Close the transport before the end of scope.} Locals are destroyed in reverse
         order, so the decorator goes first. \code{transport.close()} stops event delivery and
-        reaps the child, so no event reaches the destroyed decorator.
+        reaps the child, so no event reaches the destroyed decorator. The adapter's destructor
+        also closes a transport it opened (LIVE-04), but that runs after the decorator and any
+        sink declared later are gone, so it only protects the adapter itself.
 \end{itemize}
 
 \subsection{An asynchronous search with a custom sink}

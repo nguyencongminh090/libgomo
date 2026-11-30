@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **LIVE-04.** Engine destructors close their transport - size M - [detail](docs/todo/LIVE-04-engine-destructor-closes-transport.md)
 
 ## Active
 
@@ -46,3 +45,4 @@
 - [x] **GRAM-10.** gomo-cli INFO setting lines through formatSetter - size M - [detail](docs/todo/GRAM-10-cli-info-lines-format-setter.md)
 - [x] **LIVE-02.** A failed ext09_live aborts with "pure virtual method called" - size M - [detail](docs/todo/LIVE-02-ext09-live-abort-on-failure.md)
 - [x] **LIVE-03.** The dev Rapfi V3 build-release binary gives no answer on a 15x10 board - size M - [detail](docs/todo/LIVE-03-dev-v3-no-answer-15x10.md)
+- [x] **LIVE-04.** Engine destructors close their transport - size M - [detail](docs/todo/LIVE-04-engine-destructor-closes-transport.md)

@@ -33,7 +33,14 @@ GtpEngine::GtpEngine(Transport& transport, parse::LineParser parser, RequestEnco
 
 std::expected<void, EngineError> GtpEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
+    opened_ = true;
     return {};
+}
+
+// LIVE-04: closed here, while the members still live, because the transport outlives this
+// listener. close() delivers onClosed (the final events) before it returns.
+GtpEngine::~GtpEngine() {
+    if (opened_) transport_.close();
 }
 
 bool GtpEngine::supports(const Rules& rules) const {
