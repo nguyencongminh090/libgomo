@@ -73,7 +73,7 @@ and PDF). All three done after reviewer passes; suite 353/353.
   formatted in ms above INT_MAX does not parse back. The `INFO PV` frame wire format is unverified.
 - Live V3 checks use `Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi`; the dev
   `build-release` binary fails `ext09_live` (no answer on 15x10), and the failed REQUIRE then
-  aborts with "pure virtual method called" (test teardown order; not filed yet).
+  aborts with "pure virtual method called" (filed as LIVE-02, backlog).
 - CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`. Owner decision 2026-11-28:
   gomo-cli never sends it; the sample `rapfi.ext` (CLI-09) offers it as a user command (it puts
   V3 into GUI mode, where unknown commands get no reply). The Analysis panel is reached with

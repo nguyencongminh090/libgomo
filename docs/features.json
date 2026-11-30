@@ -3299,6 +3299,37 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-cli-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
       "passes": true
+    },
+    {
+      "id": "LIVE-02-live",
+      "todo": "LIVE-02",
+      "description": "WHEN ext09_live runs against the dev Rapfi V3 build-release binary that does not answer on 15x10 THEN it reports a normal doctest failure and exits without 'pure virtual method called' or an abort",
+      "steps": [
+        "GOMO_RAPFI_V3=$(realpath ../../Lab/Rapfi_V3_PTR/dev/rapfi/build-release/pbrain-rapfi) ./build/default/tests/gomo_live_tests -tc='ext09_live*' 2>&1 | tee /dev/stderr | grep -c 'pure virtual' | grep -qx 0"
+      ],
+      "checked_by": "GOMO_RAPFI_V3=$(realpath ../../Lab/Rapfi_V3_PTR/dev/rapfi/build-release/pbrain-rapfi) ./build/default/tests/gomo_live_tests -tc='ext09_live*' 2>&1 | tee /dev/stderr | grep -c 'pure virtual' | grep -qx 0",
+      "passes": false
+    },
+    {
+      "id": "LIVE-02-regression",
+      "todo": "LIVE-02",
+      "description": "WHEN a search whose engine never answers is abandoned by a thrown failure (sink destroyed before the engine stack) THEN the regression test passes with no real Rapfi, in Debug and under tsan",
+      "steps": [
+        "ctest --preset default -R '^live02_' --no-tests=error --output-on-failure",
+        "ctest --preset tsan -R '^live02_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R '^live02_' --no-tests=error --output-on-failure && ctest --preset tsan -R '^live02_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "LIVE-02-suite",
+      "todo": "LIVE-02",
+      "description": "WHEN the whole suite and the style and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
     }
   ]
 }

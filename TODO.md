@@ -1,6 +1,7 @@
 # TODO
 
 ## Backlog
+- [ ] **LIVE-02.** A failed ext09_live aborts with "pure virtual method called" - size M - [detail](docs/todo/LIVE-02-ext09-live-abort-on-failure.md)
 
 ## Active
 
