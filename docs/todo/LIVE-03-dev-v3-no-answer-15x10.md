@@ -56,7 +56,8 @@ built before rectangular boards (dev `gomocup.cpp` 2026-10-27 has `rectStart()`)
 - 10 s timeout: ERROR lines are MessageEvents (GOMO-04); DeadlineEngine stops at 1 s + 5 s grace
   and errors at ~11 s, after the test's 10 s wait. Works as designed.
 - No library change, no fix-log entry, `ext09_live` unchanged. Features LIVE-03-ours/audit/checks
-  drafted by Claude (owner approval pending), each `checked_by` run before flipping.
+  drafted by Claude, each `checked_by` run before flipping.
+- **Owner review (2026-12-01): approved.** The three LIVE-03 features are accepted.
 
 ## Links
 `tests/live/rapfi_live_test.cpp`, `docs/todo/LIVE-02-ext09-live-abort-on-failure.md`,

@@ -21,7 +21,7 @@ no library change. LIVE-02 before it; engine-profile planning (EP-07/09/10) fini
 - 2026-12-01: EP-07/EP-09/EP-10 owner approved; engine-profile planning closed (a `## Closed`
   note; status stays `approved` for the gate). harness-archive moved 78 done todos to
   `docs/archive/2026/` (backtick paths to them rewritten).
-- Owner: approve the Claude-drafted LIVE-03 features (LIVE-03-ours/audit/checks).
+- 2026-12-01: LIVE-03 features (LIVE-03-ours/audit/checks) owner approved.
 - Owner: rebuild `Lab/.../dev/rapfi/build-release` if it should be a live target (not this repo).
 - No todo is in the backlog.
 
