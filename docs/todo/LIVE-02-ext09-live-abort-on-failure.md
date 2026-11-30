@@ -53,4 +53,4 @@ Acceptance lives in `docs/features.json`: `LIVE-02-*` features, added with the o
 
 ## Links
 `tests/live/rapfi_live_test.cpp`, `include/gomo/engine/deadline_engine.hpp`,
-`docs/todo/EXT-09-rect-boards.md`, `docs/todo/DEAD-04-live-frozen-rapfi.md`.
+`docs/archive/2026/EXT-09-rect-boards.md`, `docs/archive/2026/DEAD-04-live-frozen-rapfi.md`.

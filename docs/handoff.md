@@ -18,8 +18,9 @@ is a stale 2026-10-08 build (same bytes as `pbrain-rapfi.bak-pre-caro`) that ans
 no library change. LIVE-02 before it; engine-profile planning (EP-07/09/10) finished before that.
 
 ## Next step
-- EP-07/EP-09/EP-10 approved by the owner (2026-12-01); next: close or archive the
-  engine-profile planning (harness-archive).
+- 2026-12-01: EP-07/EP-09/EP-10 owner approved; engine-profile planning closed (a `## Closed`
+  note; status stays `approved` for the gate). harness-archive moved 78 done todos to
+  `docs/archive/2026/` (backtick paths to them rewritten).
 - Owner: approve the Claude-drafted LIVE-03 features (LIVE-03-ours/audit/checks).
 - Owner: rebuild `Lab/.../dev/rapfi/build-release` if it should be a live target (not this repo).
 - No todo is in the backlog.

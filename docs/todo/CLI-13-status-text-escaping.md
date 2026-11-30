@@ -48,4 +48,4 @@ console rule beyond C1, for the owner to confirm); `kEngineNameMaxChars` = 64 co
 (an escape counts as its characters), a cut name ends with `…`; escaping is idempotent.
 
 ## Links
-`docs/todo/CLI-07-tui-console-cmdline-status.md`
+`docs/archive/2026/CLI-07-tui-console-cmdline-status.md`

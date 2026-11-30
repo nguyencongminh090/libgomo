@@ -60,4 +60,4 @@ built before rectangular boards (dev `gomocup.cpp` 2026-10-27 has `rectStart()`)
 
 ## Links
 `tests/live/rapfi_live_test.cpp`, `docs/todo/LIVE-02-ext09-live-abort-on-failure.md`,
-fix-log `LIVE-02-01-live-test-listener-dies-first`, `docs/todo/EXT-09-rect-boards.md`.
+fix-log `LIVE-02-01-live-test-listener-dies-first`, `docs/archive/2026/EXT-09-rect-boards.md`.

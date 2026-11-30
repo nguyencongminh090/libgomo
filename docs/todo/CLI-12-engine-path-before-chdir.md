@@ -44,4 +44,4 @@ engine that finds files next to argv[0] still works from the new cwd); the rewri
 when `workingDirectory` is set; no `lexically_normal` (wrong across symlinks).
 
 ## Links
-`features/gomo-cli/planning.md`, `docs/todo/CLI-02-command-parser.md`
+`features/gomo-cli/planning.md`, `docs/archive/2026/CLI-02-command-parser.md`

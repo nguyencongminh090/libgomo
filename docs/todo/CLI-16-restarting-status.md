@@ -47,4 +47,4 @@ restart merges into the first; `quit` before the frame cancels the mark; any eve
 frame runs the restart first; a failed deferred restart shows its error and skips `identify()`.
 
 ## Links
-`docs/todo/CLI-07-tui-console-cmdline-status.md`
+`docs/archive/2026/CLI-07-tui-console-cmdline-status.md`

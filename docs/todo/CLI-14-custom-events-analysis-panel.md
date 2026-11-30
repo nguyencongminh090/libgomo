@@ -42,4 +42,4 @@ escaped with `escapeControls`; the panel shows at most `kMaxCustomRows` = 4 rows
 `+N more`; the custom area appears only when there are rows and takes height from the table.
 
 ## Links
-`docs/todo/CLI-09-extension-file.md`, `features/gomo-cli/planning.md`
+`docs/archive/2026/CLI-09-extension-file.md`, `features/gomo-cli/planning.md`

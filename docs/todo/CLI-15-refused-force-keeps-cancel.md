@@ -41,4 +41,4 @@ stack, since the real window (force claimed, not yet flushed) cannot be hit on p
 test `Rig` gained a constructor taking an `EngineFactory` (the old one delegates to it).
 
 ## Links
-`docs/todo/CLI-05-fake-engine-session.md`
+`docs/archive/2026/CLI-05-fake-engine-session.md`

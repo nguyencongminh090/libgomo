@@ -44,4 +44,4 @@ refused unless Idle or NoAnswer), so the feature's "search" leg is covered by `c
 `Pending::position` is reused as the flag instead of a new member.
 
 ## Links
-`docs/todo/CLI-08-analysis-panel-yxanalz.md`
+`docs/archive/2026/CLI-08-analysis-panel-yxanalz.md`

@@ -141,3 +141,8 @@ written. Recorded in ADR-05 (`docs/adr/ADR-05-engine-profile.md`) beside ADR-02 
    GomocupEngine frames, EP-10 gomo-cli frames, doc text, standard-tag rendering and docs.
 
 ## Open questions
+
+## Closed
+2026-12-01: every todo of this planning (EP-01..EP-07, EP-09, EP-10) is done and owner approved;
+no work is left. The status stays `approved` because the harness gate (`GATE-L-NO-PLANNING`)
+needs it for the done todos that name this planning.
