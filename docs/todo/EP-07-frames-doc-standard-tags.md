@@ -72,6 +72,8 @@ Features in `docs/features.json` with `"todo": "EP-07"`, written when the todo s
   rule; documented in loader.hpp), G3 (gomo-cli now loads `frame`/`map`/`doc` lines instead of
   reporting them as unknown: `map` takes effect at once, `frame` waits for EP-10, `doc` is not
   shown yet, and its "(command, parse, rule, layout)" hint is stale; moved to EP-10).
+- **Owner review (2026-12-01): approved.** The todo, its decisions above and its Claude-written
+  features are accepted.
 
 ## Links
 `docs/design/engine-profile.md`, `docs/adr/ADR-05-engine-profile.md`,

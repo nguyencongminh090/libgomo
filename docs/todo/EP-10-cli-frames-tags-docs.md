@@ -73,6 +73,8 @@ Features in `docs/features.json` with `"todo": "EP-10"`, written when the todo s
   stale resetReports comment, README board-mark wording; added the PV case to the board test.
   Recorded: the unknown-head hint (above). Not tested: the analysisCurrent gate in Shell, frames
   on `openEngineLink` and after `engine restart` (both copy the options per generation).
+- **Owner review (2026-12-01): approved.** The todo, its decisions above and its Claude-written
+  features are accepted.
 
 ## Links
 `docs/design/engine-profile.md`, `apps/gomo-cli/README.md`, `docs/guide/developer-guide.tex`

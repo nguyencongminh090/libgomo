@@ -18,8 +18,8 @@ is a stale 2026-10-08 build (same bytes as `pbrain-rapfi.bak-pre-caro`) that ans
 no library change. LIVE-02 before it; engine-profile planning (EP-07/09/10) finished before that.
 
 ## Next step
-- Owner review of the EP-07/EP-09/EP-10 items below, then close or archive the engine-profile
-  planning (harness-archive).
+- EP-07/EP-09/EP-10 approved by the owner (2026-12-01); next: close or archive the
+  engine-profile planning (harness-archive).
 - Owner: approve the Claude-drafted LIVE-03 features (LIVE-03-ours/audit/checks).
 - Owner: rebuild `Lab/.../dev/rapfi/build-release` if it should be a live target (not this repo).
 - No todo is in the backlog.
@@ -33,10 +33,9 @@ no library change. LIVE-02 before it; engine-profile planning (EP-07/09/10) fini
   `RECTSTART`) reaches the caller only as DeadlineEngine's "engine did not answer" at about
   turnTime + 2 x grace (ERROR is a MessageEvent, GOMO-04); ext09_live waits 10 s, less than that
   11 s path, so it fails with a bare timeout instead of the ErrorEvent.
-- EP-07/09/10 features were written by Claude at todo start (as EP-03..EP-06); the owner has not
-  approved them yet (tracking-files rule). EP-09-tsan's checked_by filter was corrected before
-  it was first run. Owner decisions taken at EP-07 start: `map` head for the standard tags,
-  frame body lines as one `lines` string.
+- EP-07/09/10 features were written by Claude at todo start; owner approved them 2026-12-01.
+  Owner decisions taken at EP-07 start: `map` head for the standard tags, frame body lines as
+  one `lines` string.
 - EP-07 decisions: a map to the default (`map r custom:r`) is refused; a custom tag naming
   another rule or frame is refused, but a later `parse`/`frame` named like an earlier map's tag
   is not checked; `until=custom:<rule>` is not checked against a later map of that rule.

@@ -59,6 +59,8 @@ Features in `docs/features.json` with `"todo": "EP-09"`, written when the todo s
   Until command. Not changed: 5 (`onClosed` replays before `closed_` is set, so a replayed line
   that ends an Until with a queued command makes that command report "could not be sent"
   rather than "connection closed"; still one outcome).
+- **Owner review (2026-12-01): approved.** The todo, its decisions above and its Claude-written
+  features are accepted.
 
 ## Links
 `docs/design/engine-profile.md`, `docs/adr/ADR-05-engine-profile.md`,
