@@ -1,6 +1,7 @@
 # TODO
 
 ## Backlog
+- [ ] **LIVE-04.** Engine destructors close their transport - size M - [detail](docs/todo/LIVE-04-engine-destructor-closes-transport.md)
 
 ## Active
 

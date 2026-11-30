@@ -3360,6 +3360,46 @@
       ],
       "checked_by": "scripts/check-format.sh && node scripts/harness/harness-check.mjs",
       "passes": true
+    },
+    {
+      "id": "LIVE-04-unguarded",
+      "todo": "LIVE-04",
+      "description": "WHEN a GomocupEngine, a GtpEngine and a KataGomoEngine are each destroyed while a search is in flight and their transport is still open and started (no CloseOnUnwind, transport declared before the engine, sink before the engine) THEN the live04_ tests pass with no abort, in Debug and under tsan",
+      "steps": [
+        "ctest --preset default -R \"^live04_\" --no-tests=error --output-on-failure && ctest --preset tsan -R \"^live04_\" --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R \"^live04_\" --no-tests=error --output-on-failure && ctest --preset tsan -R \"^live04_\" --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "LIVE-04-docs",
+      "todo": "LIVE-04",
+      "description": "WHEN the three engine headers are read THEN each says its destructor closes the transport",
+      "steps": [
+        "for h in include/gomo/gomocup/gomocup_engine.hpp include/gomo/gtp/gtp_engine.hpp include/gomo/katagomo/katagomo_engine.hpp; do grep -q \"destructor closes the transport\" $h || exit 1; done"
+      ],
+      "checked_by": "for h in include/gomo/gomocup/gomocup_engine.hpp include/gomo/gtp/gtp_engine.hpp include/gomo/katagomo/katagomo_engine.hpp; do grep -q \"destructor closes the transport\" $h || exit 1; done",
+      "passes": false
+    },
+    {
+      "id": "LIVE-04-audit",
+      "todo": "LIVE-04",
+      "description": "WHEN the lifetime decision is looked up THEN an audit records option B+A and the rejected options",
+      "steps": [
+        "f=$(ls docs/audit/AUD-*engine-destructor-closes*.md) && grep -q \"^## Decision\" $f"
+      ],
+      "checked_by": "f=$(ls docs/audit/AUD-*engine-destructor-closes*.md) && grep -q \"^## Decision\" $f",
+      "passes": false
+    },
+    {
+      "id": "LIVE-04-suite",
+      "todo": "LIVE-04",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
     }
   ]
 }
