@@ -956,8 +956,12 @@ map board message text=lines
         earlier rule or frame once: to an \code{InfoEvent} field (\code{profile::infoFields}), a
         \code{MessageEvent}, or a custom tag. The standard tags \code{gomo.cell} (coord, label,
         value), \code{gomo.status} (key, value) and \code{gomo.progress} (done, total, text) are
-        ones a product renders without knowing the engine; gomo-cli marks cells on its board and
-        lists status and progress in its analysis panel.
+        ones a product renders without knowing the engine; gomo-cli marks a cell with the
+        label's first printable ASCII character (\code{!} when none) on an empty cell not taken by
+        the best move or the PV, only while the report is for the current position, and lists
+        status and progress in its analysis panel. Every other \code{gomo.} tag is reserved:
+        gomo-cli drops it, as it does a standard event missing a required field, so neither
+        shows as a raw custom row.
   \item \code{frame <name> open= close= [body=]} assembles a block of lines into one event with the
         String fields \code{open}, \code{lines} (the body joined by a newline) and \code{close}
         (\file{gomo/profile/frames.hpp}).
@@ -993,7 +997,7 @@ case is matched by no ctest filter.
 
 \subsection{Fakes, fixtures and live tests}
 
-The project provides four kinds of test support:
+The project provides five kinds of test support:
 
 \begin{itemize}
   \item \textbf{Fake transport.} Adapter tests use a \code{FakeTransport} that records written lines
@@ -1005,7 +1009,14 @@ The project provides four kinds of test support:
         source rather than captured says so in its header comment.
   \item \textbf{Live tests} need a real engine: set \code{GOMO\_RAPFI} to the
         \code{pbrain-rapfi} executable. Without it every live test prints \code{SKIPPED} and
-        ctest reports it as skipped, not passed.
+        ctest reports it as skipped, not passed. \code{live02\_abandon} needs no engine: it runs
+        the scripted \code{fake\_gomocup} (\code{-{}-silent}, never answers).
+  \item \textbf{Closing on a failed check.} A live case declares the transport before the
+        engine, so a thrown \code{REQUIRE} destroys the engine first and the reader thread then
+        calls a dead listener. Declare \code{test::CloseOnUnwind}
+        (\file{tests/support/close\_on\_unwind.hpp}) after the engine stack and the sinks: it
+        closes the transport only when the scope unwinds by an exception (fix-log
+        \code{LIVE-02-01}).
   \item \textbf{ThreadSanitizer.} Adapters, transports and \code{DeadlineEngine} are concurrent; run
         the \code{tsan} preset after touching any of them.
 \end{itemize}
@@ -1572,7 +1583,9 @@ gtp\_tests      & GtpEngine (fake transport) & gtp2\_*, gtp3\_*, gtp4\_message, 
 katagomo\_tests & KataGomoEngine (fake transport) & kata\_* \\
 deadline\_adapter\_tests & DeadlineEngine over GTP and KataGomo & dead2\_\{gtp, kata\} \\
 process\_tests  & ProcessTransport (POSIX) & proc\_* \\
-live\_tests     & GomocupEngine against real Rapfi & gomo2\_\{live, stop, close, deadline\} \\
+live\_tests     & GomocupEngine against real Rapfi; abandon against \code{fake\_gomocup} &
+                          gomo2\_\{live, stop, close, deadline\}, gomo7\_live, ext09\_live,
+                          ext10\_live, live02\_abandon \\
 smoke           & core links, one short game & smoke \\
 \bottomrule
 \end{tabularx}
@@ -1581,7 +1594,8 @@ smoke           & core links, one short game & smoke \\
 \noindent The \code{ext*} entries cover the extension points, one prefix per todo of the planning
 (\code{ext02} to \code{ext10}: custom event, parser, rules, layout, encoder, rectangular boards,
 \code{CommandPort}) in each adapter's executable, plus \code{ext09\_live} against Rapfi V3 (skipped
-without \code{GOMO\_RAPFI\_V3}).
+without \code{GOMO\_RAPFI\_V3}; the V3 binary must be a build that supports \code{RECTSTART},
+AUD-12) and \code{ext10\_live} against Rapfi V2 and V3.
 
 \noindent Plus three script checks registered as ctest entries: \code{ctest\_coverage},
 \code{style\_line\_length} and \code{style\_doc\_comments}.
@@ -1713,8 +1727,12 @@ What version 0.1.0 does not do, or has not verified against a real engine:
         right after its move; \code{Until} cannot complete a command whose success prints nothing;
         the default illegal-move check does not reject a move on a blocked cell;
         \code{BoardLayout} equality depends on the order of its cells, and duplicate walls are
-        accepted; the \code{tsan} preset does not build on g++~15 until a separate \code{-Werror}
-        failure is fixed.
+        accepted; the \code{tsan} preset builds on g++~15 only with two \code{-Wno-error} flags
+        (TSAN-01).
+  \item \textbf{A refused setup command looks like a timeout} (AUD-12). An engine that answers
+        a setup line such as \code{RECTSTART} with \code{ERROR} reports it as a
+        \code{MessageEvent}; the search then ends only through \code{DeadlineEngine}'s ``engine did
+        not answer'', at about \code{turnTime} plus twice the grace.
   \item \textbf{KataGomo \code{MESSAGE Visits ... Winrate ...} lines} are not an info shape the
         Gomocup parser knows; they arrive as \code{MessageEvent}, with no structured fields.
   \item \textbf{Candidate data has limits.} GTP \code{winrate} is from whatever perspective the
@@ -1741,7 +1759,7 @@ What version 0.1.0 does not do, or has not verified against a real engine:
   \item \file{docs/adr/ADR-02-\allowbreak extensible-engine-commands.md} --- why commands, rules, board
         layouts, parsers and encoders are extension points (planning:
         \file{features/\allowbreak extensible-\allowbreak engine-\allowbreak commands/\allowbreak planning.md}; Rapfi facts:
-        \file{docs/audit/AUD-08}).
+        \file{docs/audit/AUD-08}; a stale Rapfi V3 build: \file{docs/audit/AUD-12}).
   \item \file{docs/knowledge/} --- background notes (hexagonal style, adapter, strategy, SOLID,
         coupling and cohesion, testability).
   \item \file{docs/fix-log.md} --- root causes of past bugs and the checks that now catch them.
