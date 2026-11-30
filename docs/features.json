@@ -3308,7 +3308,7 @@
         "GOMO_RAPFI_V3=$(realpath ../../Lab/Rapfi_V3_PTR/dev/rapfi/build-release/pbrain-rapfi) ./build/default/tests/gomo_live_tests -tc='ext09_live*' 2>&1 | tee /dev/stderr | grep -c 'pure virtual' | grep -qx 0"
       ],
       "checked_by": "GOMO_RAPFI_V3=$(realpath ../../Lab/Rapfi_V3_PTR/dev/rapfi/build-release/pbrain-rapfi) ./build/default/tests/gomo_live_tests -tc='ext09_live*' 2>&1 | tee /dev/stderr | grep -c 'pure virtual' | grep -qx 0",
-      "passes": false
+      "passes": true
     },
     {
       "id": "LIVE-02-regression",
@@ -3319,7 +3319,7 @@
         "ctest --preset tsan -R '^live02_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R '^live02_' --no-tests=error --output-on-failure && ctest --preset tsan -R '^live02_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "LIVE-02-suite",
@@ -3329,7 +3329,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     }
   ]
 }

@@ -2,7 +2,7 @@
 id: LIVE-02-ext09-live-abort-on-failure
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-11-30
 supersedes: []
@@ -40,6 +40,16 @@ write the fix-log entry. A failed REQUIRE in a live case must leave a normal doc
 Acceptance lives in `docs/features.json`: `LIVE-02-*` features, added with the owner.
 
 ## Evidence
+- Reproduced 2026-11-30: ext09_live with the dev build-release binary printed "pure virtual method
+  called" and doctest reported `CRASHED: SIGABRT` after the line 289 REQUIRE.
+- Root cause and fix: fix-log `LIVE-02-01-live-test-listener-dies-first` (test layer; no library
+  change). The first guess in Traps was wrong (the watchdog is joined before its second deadline).
+- `live02_abandon` was red (SIGABRT) before the guard and green after.
+- All 12 live cases passed against V2 `Rapfi_V2/.../build/pbrain-rapfi` and V3
+  `gomoku-portal-ui-distribute/pbrain-rapfi` (GOMO_RAPFI, _V2, _V3 set).
+- Not done (out of scope): why the dev build-release binary does not answer on 15x10; and the
+  two lifetime contracts (`Transport::start`, `GomocupEngine`) that only fit with "close before
+  the engine dies" are not stated together in the library docs. Noted in the handoff.
 
 ## Links
 `tests/live/rapfi_live_test.cpp`, `include/gomo/engine/deadline_engine.hpp`,

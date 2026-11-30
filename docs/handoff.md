@@ -12,18 +12,22 @@ links: [EP-07-frames-doc-standard-tags, EP-09-gomocup-profile-frames, EP-10-cli-
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-Planning engine-profile is complete (2026-11-30). EP-07 was larger than M and was split at its
-start into EP-07 (loader heads `frame`, `map`, `doc`; `userFrames`/`frameEvent`), EP-09
-(GomocupEngine assembles profile frames, `gomocupProfileFrames`) and EP-10 (gomo-cli wires
-frames, shows `doc` in help, renders `gomo.cell`/`gomo.status`/`gomo.progress`; README, guide
-and PDF). All three done after reviewer passes; suite 353/353.
+LIVE-02 (2026-11-30): a failed live case no longer aborts. Test-layer fix: `test::CloseOnUnwind`
+(`tests/support/close_on_unwind.hpp`) in every live case; regression `live02_abandon` (fake
+engine, default and tsan). Fix-log `LIVE-02-01`. Before that, planning engine-profile finished
+(EP-07, EP-09, EP-10 done; owner review pending).
 
 ## Next step
-- Owner review of the EP-07/EP-09/EP-10 items below, then decide whether the engine-profile
-  planning is closed or archived (harness-archive).
+- Owner review of the EP-07/EP-09/EP-10 items below, then close or archive the engine-profile
+  planning (harness-archive).
 - No todo is in the backlog.
 
 ## Uncertain
+- LIVE-02: why the dev Rapfi V3 `build-release` binary gives no answer on 15x10 is still open
+  (not investigated; ext09_live still fails on it, now as a normal failure). The library docs
+  state "listener outlives transport" (`Transport::start`) and "transport outlives engine"
+  (`GomocupEngine`); together they only work if the transport is closed before the engine dies.
+  Saying so in the public docs, or an engine destructor that closes, is an owner decision.
 - EP-07/09/10 features were written by Claude at todo start (as EP-03..EP-06); the owner has not
   approved them yet (tracking-files rule). EP-09-tsan's checked_by filter was corrected before
   it was first run. Owner decisions taken at EP-07 start: `map` head for the standard tags,
@@ -71,9 +75,7 @@ and PDF). All three done after reviewer passes; suite 353/353.
   KataGomo not framed, `kTerminalSamples` kept, Setter as a factory). GtpEngine feeds its Framer
   under `mutex_` (library predicates only), against the Framer doc's advice. A Duration
   formatted in ms above INT_MAX does not parse back. The `INFO PV` frame wire format is unverified.
-- Live V3 checks use `Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi`; the dev
-  `build-release` binary fails `ext09_live` (no answer on 15x10), and the failed REQUIRE then
-  aborts with "pure virtual method called" (filed as LIVE-02, backlog).
+- Live V3 checks use `Rapfi_V3_PTR/dev/rapfi/gomoku-portal-ui-distribute/pbrain-rapfi`.
 - CLI-08: Rapfi shows live depth/score/PV only after `YXSHOWINFO`. Owner decision 2026-11-28:
   gomo-cli never sends it; the sample `rapfi.ext` (CLI-09) offers it as a user command (it puts
   V3 into GUI mode, where unknown commands get no reply). The Analysis panel is reached with

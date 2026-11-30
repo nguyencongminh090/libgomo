@@ -11,9 +11,11 @@
 #include <fstream>
 #include <iostream>
 #include <mutex>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
+#include "../support/close_on_unwind.hpp"
 #include "gomo/engine/blocking_search.hpp"
 #include "gomo/engine/deadline_engine.hpp"
 #include "gomo/gomocup/gomocup_engine.hpp"
@@ -133,8 +135,9 @@ pid_t childPid() {
 
 TEST_CASE("gomo2_live: a real search returns a legal move and info") {
     REQUIRE_RAPFI();
-    ProcessTransport t(rapfi());
-    GomocupEngine    engine(t);
+    ProcessTransport          t(rapfi());
+    GomocupEngine             engine(t);
+    const test::CloseOnUnwind closer(t);
     REQUIRE(engine.open());
     Limits lim;
     lim.turnTime = 1000ms;
@@ -156,8 +159,9 @@ TEST_CASE("gomo2_stop: stop() during a long search still yields a move") {
     REQUIRE(engine.open());
     Limits lim;
     lim.turnTime = 60'000ms;
-    Terminal sink;
-    auto     pos = threeMoves();
+    Terminal                  sink;
+    const test::CloseOnUnwind closer(t);
+    auto                      pos = threeMoves();
     REQUIRE(engine.startSearch(pos, lim, sink));
     std::this_thread::sleep_for(500ms);
     engine.stop();
@@ -180,7 +184,8 @@ TEST_CASE("gomo2_close: closing mid-search gives one error event and no process"
     REQUIRE(engine.open());
     Limits lim;
     lim.turnTime = 60'000ms;
-    Terminal sink;
+    Terminal                  sink;
+    const test::CloseOnUnwind closer(t);
     REQUIRE(engine.startSearch(threeMoves(), lim, sink));
     std::this_thread::sleep_for(300ms);
     t.close();
@@ -200,14 +205,16 @@ TEST_CASE("gomo2_deadline: a frozen engine times out, its late move is dropped, 
     ProcessTransport t(rapfi());
     GomocupEngine    engine(t);
     REQUIRE(engine.open());
-    DeadlineEngine guarded(engine, DeadlineEngine::Options{300ms});
-    const pid_t    child = childPid();
+    DeadlineEngine            guarded(engine, DeadlineEngine::Options{300ms});
+    Terminal                  first;
+    Terminal                  second;
+    const test::CloseOnUnwind closer(t);
+    const pid_t               child = childPid();
     REQUIRE(child > 0);
 
     Limits lim;
     lim.turnTime = 200ms;
-    Terminal first;
-    auto     pos = threeMoves();
+    auto pos     = threeMoves();
     REQUIRE(guarded.startSearch(pos, lim, first));
     REQUIRE(kill(child, SIGSTOP) == 0);  // frozen: reads nothing, answers nothing
     const bool timedOut = first.wait(5s);
@@ -218,7 +225,6 @@ TEST_CASE("gomo2_deadline: a frozen engine times out, its late move is dropped, 
         REQUIRE(std::holds_alternative<ErrorEvent>(first.events[0]));
         CHECK(std::get<ErrorEvent>(first.events[0]).message == "engine did not answer");
     }
-    Terminal second;
     CHECK(guarded.startSearch(pos, lim, second).error() == EngineError::Busy);
 
     REQUIRE(kill(child, SIGCONT) == 0);  // it now reads YXSTOP and sends the move it owes
@@ -276,7 +282,9 @@ TEST_CASE("ext09_live: Rapfi V3 plays on a 15x10 board after RECTSTART") {
     ProcessTransport t(o);
     GomocupEngine    engine(t);
     REQUIRE(engine.open());
-    DeadlineEngine guarded(engine, DeadlineEngine::Options{5000ms});
+    DeadlineEngine            guarded(engine, DeadlineEngine::Options{5000ms});
+    Terminal                  sink;
+    const test::CloseOnUnwind closer(t);
 
     auto pos = Position::create(15, 10);
     REQUIRE(pos);
@@ -284,7 +292,6 @@ TEST_CASE("ext09_live: Rapfi V3 plays on a 15x10 board after RECTSTART") {
     REQUIRE(pos->play({8, 4}));
     Limits lim;
     lim.turnTime = 1000ms;
-    Terminal sink;
     REQUIRE(guarded.startSearch(*pos, lim, sink));
     REQUIRE(sink.wait(10s));
     t.close();
@@ -329,14 +336,19 @@ void runForce(Gen gen, const ForceCase& c, bool expectAnalzMove, int rounds) {
     ProcessTransport t(o);
     GomocupEngine    engine(t);
     REQUIRE(engine.open());
-    DeadlineEngine guarded(engine, DeadlineEngine::Options{8000ms});
-    auto           pos = threeMoves();
+    DeadlineEngine            guarded(engine, DeadlineEngine::Options{8000ms});
+    const test::CloseOnUnwind closer(t);
+    auto                      pos = threeMoves();
 
     for (int round = 0; round < rounds; ++round) {
         CAPTURE(round);
-        Limits lim;
-        lim.turnTime = 60'000ms;
         Terminal oldSink;
+        Terminal cmdSink;
+        Terminal again;
+        // Inner guard: a throw in a round must close before this round's sinks die.
+        const test::CloseOnUnwind roundCloser(t);
+        Limits                    lim;
+        lim.turnTime = 60'000ms;
         REQUIRE(guarded.startSearch(pos, lim, oldSink));
         std::this_thread::sleep_for(500ms);
 
@@ -347,7 +359,6 @@ void runForce(Gen gen, const ForceCase& c, bool expectAnalzMove, int rounds) {
         } else {
             cmd.completion = Command::Search{};
         }
-        Terminal cmdSink;
         cmdSink.anyEvent = c.until;
         REQUIRE(guarded.execute(cmd, cmdSink, CommandOptions{true}));
 
@@ -372,8 +383,7 @@ void runForce(Gen gen, const ForceCase& c, bool expectAnalzMove, int rounds) {
 
         // The engine is free again and a new short search answers.
         Limits shortLim;
-        shortLim.turnTime = 500ms;
-        Terminal                         again;
+        shortLim.turnTime                        = 500ms;
         std::expected<void, EngineError> started = std::unexpected(EngineError::Busy);
         for (int i = 0; i < 100 && !started; ++i) {
             started = guarded.startSearch(pos, shortLim, again);
@@ -419,3 +429,28 @@ TEST_CASE("ext10_live: V3 force over a search with an Until ABOUT command") {
     REQUIRE_FORCE(Gen::V3, "GOMO_RAPFI_V3");
     runForce(Gen::V3, kAboutUntil, false, 3);
 }
+
+#ifdef GOMO_FAKE_GOMOCUP
+TEST_CASE("live02_abandon: a search abandoned by a throw closes the transport, no abort") {
+    // ext09_live's layout: the sink is declared last, so a throw destroys it first while the
+    // never-answering search still runs, and the engine before the transport (LIVE-02).
+    bool thrown = false;
+    try {
+        ProcessOptions o;
+        o.program = GOMO_FAKE_GOMOCUP;
+        o.args    = {"--silent"};
+        ProcessTransport t(o);
+        GomocupEngine    engine(t);
+        REQUIRE(engine.open());
+        DeadlineEngine guarded(engine, DeadlineEngine::Options{5000ms});
+        Limits         lim;
+        lim.turnTime = 1000ms;
+        Terminal                  sink;
+        const test::CloseOnUnwind closer(t);
+        REQUIRE(guarded.startSearch(threeMoves(), lim, sink));
+        CHECK_FALSE(sink.wait(100ms));
+        throw std::runtime_error("abandoned");  // stands in for a failed REQUIRE
+    } catch (const std::runtime_error&) { thrown = true; }
+    CHECK(thrown);
+}
+#endif

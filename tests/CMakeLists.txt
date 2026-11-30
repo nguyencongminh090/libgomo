@@ -197,6 +197,10 @@ if(UNIX)
   set_tests_properties(ext09_live PROPERTIES SKIP_REGULAR_EXPRESSION "SKIPPED")
   add_test(NAME ext10_live COMMAND gomo_live_tests "-tc=ext10_live*")
   set_tests_properties(ext10_live PROPERTIES SKIP_REGULAR_EXPRESSION "SKIPPED")
+  # LIVE-02: needs no real Rapfi; the scripted engine never answers.
+  add_dependencies(gomo_live_tests fake_gomocup)
+  target_compile_definitions(gomo_live_tests PRIVATE GOMO_FAKE_GOMOCUP="$<TARGET_FILE:fake_gomocup>")
+  add_test(NAME live02_abandon COMMAND gomo_live_tests "-tc=live02_abandon*")
 endif()
 
 foreach(group header vertex analyze total)

@@ -368,3 +368,35 @@ and its own test (`cli09_malformed`) keep the old text.
 ### Check that would have caught it
 `ep10_help intended difference: frame, map and doc lines now load in gomo-cli` now pins the full
 hint, and `ep06_batch` pins it on the real binary's stderr.
+
+## LIVE-02-01-live-test-listener-dies-first (2026-11-30, owner claude)
+
+### Symptom
+`ext09_live` against the dev Rapfi V3 `build-release` binary failed its `REQUIRE(sink.wait(10s))`
+(no answer on 15x10), then aborted with "pure virtual method called" and doctest reported
+`test case CRASHED: SIGABRT` instead of one failed assertion.
+
+### First fix
+None. The todo's first guess (the DeadlineEngine watchdog calling a destroyed `Terminal`) was
+wrong: `~DeadlineEngine` joins the watchdog at about 10 s, before its second deadline (about 11 s).
+
+### Real source
+The tests, not the library. Every live case declared `ProcessTransport t` before `GomocupEngine
+engine(t)` and closed `t` only at the end of the happy path. A thrown REQUIRE destroyed the engine
+(the transport's listener) first; `~ProcessTransport` then called `close()`, and its reader thread
+delivered `onClosed` to the dead engine: a pure virtual call. Any throwing REQUIRE before
+`t.close()` aborted the same way, in `gomo2_*`, `ext09_live` and `runForce` (`ext10_live`);
+`gomo7_live` was safe (its listener is declared before the transport). The library contracts
+(`Transport::start`: the listener outlives the transport; `GomocupEngine`: the transport outlives
+the engine) only hold together if the transport is closed before the engine dies.
+
+### Corrected fix
+`tests/support/close_on_unwind.hpp`: `test::CloseOnUnwind` closes the transport when its scope
+is left by an exception. Each live case declares its sinks after the engine stack and the guard
+after the sinks (before any lock on a sink), so the close reaches a live engine, relay and sink;
+`runForce` has a second guard per round for that round's sinks. Assertions are unchanged.
+
+### Check that would have caught it
+`live02_abandon` (default suite and tsan, `fake_gomocup --silent`, no real Rapfi): ext09's layout
+with a search that never answers, abandoned by a throw. Without the guard it aborts with SIGABRT
+(seen red before the fix); with it it passes.
