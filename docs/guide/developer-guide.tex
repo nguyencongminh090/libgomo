@@ -1011,14 +1011,16 @@ The project provides five kinds of test support:
         source rather than captured says so in its header comment.
   \item \textbf{Live tests} need a real engine: set \code{GOMO\_RAPFI} to the
         \code{pbrain-rapfi} executable. Without it every live test prints \code{SKIPPED} and
-        ctest reports it as skipped, not passed. \code{live02\_abandon} needs no engine: it runs
-        the scripted \code{fake\_gomocup} (\code{-{}-silent}, never answers).
-  \item \textbf{Closing on a failed check.} A live case declares the transport before the
-        engine, so a thrown \code{REQUIRE} destroys the engine first and the reader thread then
-        calls a dead listener. Declare \code{test::CloseOnUnwind}
-        (\file{tests/support/close\_on\_unwind.hpp}) after the engine stack and the sinks: it
-        closes the transport only when the scope unwinds by an exception (fix-log
-        \code{LIVE-02-01}).
+        ctest reports it as skipped, not passed. \code{live02\_abandon} and \code{live04\_*}
+        need no engine: they run the scripted \code{fake\_gomocup} (\code{-{}-silent}, never
+        answers).
+  \item \textbf{Closing on a failed check.} Since LIVE-04 an adapter's destructor closes its
+        transport, so a thrown \code{REQUIRE} no longer lets the reader thread call a destroyed
+        adapter. That close can still deliver a running search its \code{ErrorEvent}, so a sink
+        or decorator declared \emph{after} the adapter would already be gone. In such a case
+        declare \code{test::CloseOnUnwind} (\file{tests/support/close\_on\_unwind.hpp}) after the
+        engine stack and the sinks: it closes the transport only when the scope unwinds by an
+        exception (fix-log \code{LIVE-02-01}). The live Rapfi cases keep it.
   \item \textbf{ThreadSanitizer.} Adapters, transports and \code{DeadlineEngine} are concurrent; run
         the \code{tsan} preset after touching any of them.
 \end{itemize}
@@ -1210,7 +1212,8 @@ adapter suites check them.
         lock}. The sink may therefore call back into the port, for example to start the next
         search from inside the terminal event.
   \item \textbf{The sink must outlive the search} and must not block for long: it holds up reading
-        the engine's output.
+        the engine's output. With the built-in adapters it must also outlive the adapter, whose
+        destructor may deliver the closing \code{ErrorEvent} (Section~\ref{sec:adapters}).
   \item \textbf{\code{stop()} is a request.} It may be called from any thread and is harmless when
         no search runs. If the protocol cannot interrupt a search, the search runs to its own end;
         the terminal event still arrives.
@@ -1304,12 +1307,17 @@ reaches end of input or fails, and the destructor waits for that. Whoever owns t
 must close it.
 
 %======================================================================
-\section{Protocol adapters}
+\section{Protocol adapters}\label{sec:adapters}
 %======================================================================
 
 All three adapters share one shape: they implement \code{EnginePort} and \code{CommandPort},
 privately implement \code{TransportListener}, do not own the transport (it must outlive them),
-and need one call to \code{open()} before use. Each constructor takes the transport and two
+and need one call to \code{open()} before use. Once \code{open()} succeeded, the destructor
+closes the transport (LIVE-04, AUD-13), so the reader thread never calls into a destroyed
+adapter; an adapter never opened leaves its transport untouched. Two rules remain for the
+caller: sinks must outlive the adapter, because that close may deliver a running search its
+\code{"engine connection closed"} \code{ErrorEvent}; and do not destroy the adapter while
+holding a lock a sink callback takes, because \code{close()} may join the reader thread. Each constructor takes the transport and two
 optional hooks, a \code{LineParser} and a \code{RequestEncoder}; empty means the built-in one
 (Section~\ref{sec:own}). \code{setRules} only stores the rules; \code{startSearch} sends
 everything, including the full position, each time.
@@ -1585,9 +1593,18 @@ gtp\_tests      & GtpEngine (fake transport) & gtp2\_*, gtp3\_*, gtp4\_message, 
 katagomo\_tests & KataGomoEngine (fake transport) & kata\_* \\
 deadline\_adapter\_tests & DeadlineEngine over GTP and KataGomo & dead2\_\{gtp, kata\} \\
 process\_tests  & ProcessTransport (POSIX) & proc\_* \\
-live\_tests     & GomocupEngine against real Rapfi; abandon against \code{fake\_gomocup} &
+profile\_tests  & engine profile model, loader, shapes, completion, frames & ep02\_*, ep03\_*,
+                          ep04\_shapes, ep05\_completion, ep07\_* \\
+encode\_tests   & setter commands, \code{format(Value)}, encoders byte-identical to the old
+                          ones & gram09\_* \\
+cli\_tests      & gomo-cli (only when the app is built): parser, game, session, TUI, console,
+                          analysis, extension files, profile oracles & cli*, ep03\_oracle,
+                          ep04\_oracle, ep05\_oracle, ep06\_*, ep10\_*, gram08\_*, gram10\_* \\
+live\_tests     & GomocupEngine against real Rapfi; abandon and destructor close against
+                          \code{fake\_gomocup} &
                           gomo2\_\{live, stop, close, deadline\}, gomo7\_live, ext09\_live,
-                          ext10\_live, live02\_abandon \\
+                          ext10\_live, live02\_abandon,
+                          live04\_\{gomocup, gtp, katagomo, unopened\} \\
 smoke           & core links, one short game & smoke \\
 \bottomrule
 \end{tabularx}
