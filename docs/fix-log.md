@@ -400,3 +400,20 @@ after the sinks (before any lock on a sink), so the close reaches a live engine,
 `live02_abandon` (default suite and tsan, `fake_gomocup --silent`, no real Rapfi): ext09's layout
 with a search that never answers, abandoned by a throw. Without the guard it aborts with SIGABRT
 (seen red before the fix); with it it passes.
+
+## CORE-05-01-extension-points-tab-overlaps-label (2026-12-01, owner: codex)
+
+### Symptom
+The right edge of the extension points tab crossed its caption in the architecture PNG.
+
+### Real source
+The Draw.io folder shape allocated 200 diagram units to the tab, which was too narrow
+for its caption.
+
+### Corrected fix
+Widened the tab to 370 diagram units and regenerated the PNG with embedded source.
+
+### Check that would have caught it
+Export `docs/design/architecture.drawio` as a PNG at 125% with the diagram embedded.
+At native image size, verify the entire extension points caption sits inside the tab
+and its right edge clears the last character. The 2026-12-01 export clears it by 26 pixels.

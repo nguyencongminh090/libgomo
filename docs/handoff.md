@@ -12,6 +12,10 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-01 architecture diagram alignment corrected. The extension points caption fits
+inside its Draw.io tab in the regenerated PNG with embedded source. Smoke passed.
+The visual regression check is in fix-log entry CORE-05-01.
+
 2026-12-01 design refresh complete. The architecture, engine profile and gomo-cli designs
 describe the shipped profile integration, multi-protocol wiring and LIVE-04 teardown.
 All five Mermaid diagrams rendered, the Draw.io PNG was regenerated with its embedded
