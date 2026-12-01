@@ -16,6 +16,8 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit,calc}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={libgomo Developer and Contributor Guide},pdfauthor={libgomo project},
+  bookmarksdepth=2}
 
 \definecolor{codebg}{HTML}{F6F8FA}
 \definecolor{kw}{HTML}{0033B3}
@@ -56,6 +58,9 @@
 
 \newcommand{\code}[1]{\texttt{#1}}
 \newcommand{\file}[1]{\texttt{#1}}
+% Relative to the PDF's location in a checkout.
+\newcommand{\repoLink}[2]{\href{../../#1}{#2}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 \setlist{itemsep=2pt,topsep=4pt}
 \setlength{\parskip}{4pt}
@@ -63,20 +68,24 @@
 
 \title{\textbf{libgomo}\\[4pt]\large Developer and Contributor Guide}
 \author{libgomo project}
-\date{Version 0.1.0 \quad--\quad November 2026}
+\date{Version 0.1.0}
 
 \begin{document}
 \maketitle
 
+
 \begin{abstract}
-\noindent libgomo is a C++23 framework that connects applications to Gomoku engines. An application
-talks to one protocol-neutral interface, \code{EnginePort}; adapters translate it to the wire
-protocol an engine speaks (Gomocup, also called Piskvork, with Yixin extensions; GTP with KataGomo
-extensions; and KataGomo's \code{gom} mode) and parse the engine's text output into typed events.
-This guide starts with a first search, explains the architecture, gives step-by-step guides for
-using and extending the library, collects the reference facts, and describes how to contribute.
+\noindent libgomo is a C++23 library for connecting Gomoku applications to engines. Applications
+submit positions, rules and search limits through \code{EnginePort}. Protocol adapters send the
+request to the engine and deliver its output to an \code{EventSink} as typed events.
 \end{abstract}
 
+\noindent Run the \hyperref[sec:first]{first-search tutorial} to see the library in use. For an
+application build, see \hyperref[sec:integration]{Build and integrate libgomo}. For target
+dependencies and request flow, see \hyperref[sec:layers]{Architecture}. The
+\hyperref[sec:reference]{API reference} describes the types and adapter capabilities.
+
+\setcounter{tocdepth}{1}
 \tableofcontents
 \newpage
 
@@ -86,180 +95,425 @@ using and extending the library, collects the reference facts, and describes how
 %######################################################################
 
 %======================================================================
+
 \section{Overview}
-%======================================================================
 
-\subsection{What libgomo does}
+Choose a protocol adapter that matches the engine's interface. \code{GomocupEngine} speaks
+Gomocup (Piskvork) with Yixin extensions. \code{GtpEngine} speaks GTP with KataGomo's Gomoku
+extensions. \code{KataGomoEngine} speaks KataGomo's \code{gom} mode. Board shapes, search limits
+and interruption support vary by protocol. See Section~\ref{sec:adapters} for the capability
+matrix.
 
-libgomo is the protocol layer between an application (a GUI, a match runner, an analysis tool) and
-a Gomoku engine running as a separate process. Its priorities, in order:
+Pair the adapter with a transport. \code{ProcessTransport} starts a child process on POSIX.
+\code{StreamTransport} uses caller-supplied C++ streams. The library provides a blocking search
+helper, a deadline decorator and hooks for custom input and output formats. The application owns
+the game state and decides how to use the events. For the terminal application bundled with the
+checkout, see the \repoLink{apps/gomo-cli/README.md}{gomo-cli guide}
+(\file{apps/gomo-cli/README.md}).
 
-\begin{enumerate}
-  \item \textbf{Low coupling.} The application never sees protocol text. The core knows no
-        protocol, no process and no I/O.
-  \item \textbf{Multiple protocols.} One interface over several wire protocols.
-  \item \textbf{Open for extension.} A new protocol is a new adapter; the core and existing
-        adapters do not change (open--closed and dependency-inversion principles).
-  \item \textbf{Tolerant parsing.} Engine output varies from terse to detailed. Parsers are pure
-        and total: a line they do not understand is kept as an \code{UnparsedEvent}, never dropped.
-\end{enumerate}
+\section{Your first search}\label{sec:first}
 
-\noindent Out of scope: a GUI, a game loop or referee, a tournament manager, and any engine
-implementation. Engine-specific commands with no cross-protocol meaning go through the typed
-\code{CommandPort} (Section~\ref{sec:own}) or the raw escape hatch \code{EnginePort::sendRaw}.
+From the repository root on a POSIX system, configure and build the search example and the test
+engine. You need CMake 3.25 or later, Ninja and a C++23 compiler with a matching standard library.
+The \code{default} preset enables examples.
 
-\subsection{Status}
+\begin{lstlisting}[style=sh]
+cmake --preset default
+cmake --build --preset default --target gomo_example_search fake_gomocup
+./build/default/examples/gomo_example_search ./build/default/tests/fake_gomocup
+\end{lstlisting}
 
-Version 0.1.0 contains:
+The test engine reports one depth and one best move. The program exits with status zero.
 
-\begin{itemize}
-  \item \textbf{Adapters:} Gomocup (with Yixin extensions), GTP (with KataGomo
-        extensions) and KataGomo \code{gom} mode. How far each was tested against a real engine
-        is stated in Section~\ref{sec:limits}.
-  \item \textbf{Transports:} a POSIX child-process transport and a stream transport.
-  \item \textbf{Helpers:} a blocking \code{search()} call and a \code{DeadlineEngine} decorator.
-\end{itemize}
+\begin{lstlisting}[style=sh]
+depth 1
+best move 9,7
+\end{lstlisting}
 
-\subsection{How this guide is organised}
+Open \repoLink{examples/search.cpp}{\file{examples/search.cpp}}. In \code{main}, the example
+creates a \code{ProcessTransport} with the engine executable and arguments. It constructs a
+\code{GomocupEngine} and calls \code{open()} to start the transport.
 
-The parts follow what a reader is trying to do:
+The example plays two stones on a 15-by-15 board and calls \code{gomo::search()}. This call
+collects events until the terminal result. The program prints the reported depth and the
+best move's zero-based coordinates, then closes the transport.
+
+\section{Try the other examples}\label{sec:examples}
+
+Build the remaining examples. Keep running the commands from the repository root.
+
+\begin{lstlisting}[style=sh]
+cmake --build --preset default --target \
+  gomo_example_stop gomo_example_custom_parser gomo_example_deadline
+fake=./build/default/tests/fake_gomocup
+\end{lstlisting}
+
+\subsection{An asynchronous search with a custom sink}
+
+\begin{lstlisting}[style=sh]
+./build/default/examples/gomo_example_stop "$fake" --think
+\end{lstlisting}
+
+Expect \code{stopping} followed by \code{stopped, best move 9,7}.
+
+The sink in \repoLink{examples/stop.cpp}{\file{examples/stop.cpp}} records progress and
+completion under a mutex. The main thread calls \code{startSearch()} and waits for
+progress, completion or 500\,ms before calling \code{stop()}. The test engine waits for
+\code{YXSTOP} before answering. The main thread then waits for the terminal event.
+
+\subsection{Parse a custom line}
+
+\begin{lstlisting}[style=sh]
+./build/default/examples/gomo_example_custom_parser "$fake" \
+  --replay tests/fixtures/examples/vcf-line.txt
+\end{lstlisting}
+
+The program prints the custom event and the best move.
+
+\begin{lstlisting}[style=sh]
+custom event vcf: move=7,7 depth=9
+best move 7,7
+\end{lstlisting}
+
+\repoLink{examples/custom_parser.cpp}{\file{examples/custom\_parser.cpp}} uses
+\code{parse::chainParsers} to read the fixture's custom line into a typed \code{CustomEvent}.
+The built-in parser handles the other lines, including the final move.
+
+\subsection{A blocking search with a deadline}\label{sec:howto-search}
+
+\begin{lstlisting}[style=sh]
+./build/default/examples/gomo_example_deadline "$fake" --silent
+\end{lstlisting}
+
+Expect \code{engine error: engine did not answer}. This example reports the expected timeout
+and exits with status zero. In \repoLink{examples/deadline.cpp}{\file{examples/deadline.cpp}},
+a \code{DeadlineEngine} wraps the adapter. The search asks for 500\,ms of engine time and the
+decorator waits an additional 300\,ms before requesting a stop. The silent test engine also
+ignores that request, so after another 300\,ms the decorator delivers the terminal error.
+Omit \code{-{}-silent} to see a normal result, \code{best move 8,7}.
+
+%######################################################################
+\part{Build and integration}
+%######################################################################
+
+\section{Build and integrate libgomo}\label{sec:integration}
+
+\subsection{Requirements and platforms}
+
+Use CMake 3.25 or later and a compiler and standard library with C++23 support, including
+\code{std::expected} and \code{std::format}. The project is tested with GCC 15. The presets use
+Ninja. Tests use the vendored doctest, and the optional terminal application uses vendored FTXUI.
+Use a POSIX system for the tutorial, process transport, CLI and process-based tests.
+CMake builds \code{gomo::process} only on \code{UNIX}. The core, stream transport, parsers,
+profiles, adapters and engine helpers build independently of the process transport. The
+\code{tsan} preset requires a toolchain and platform with ThreadSanitizer support.
+
+\subsection{Build and test a checkout}
+
+Run these commands from the repository root.
+
+\begin{lstlisting}[style=sh]
+cmake --preset default
+cmake --build --preset default
+ctest --preset default
+\end{lstlisting}
 
 \begin{center}
 \small
-\begin{tabularx}{\textwidth}{@{}l X@{}}
+\begin{tabularx}{\textwidth}{@{}l l X@{}}
 \toprule
-\textbf{Part} & \textbf{Read it to\ldots} \\
+\textbf{Preset} & \textbf{Build directory} & \textbf{Configuration} \\
 \midrule
-Getting started & build the project and run a first search. \\
-Explanation     & understand the architecture and why it is shaped this way. \\
-How-to guides   & do a task: use the library, add an adapter, a transport or an event, write a
-                  test. \\
-Reference       & look up a type, a contract, a protocol mapping or a test group. \\
-Contributing    & follow the coding style and the work process; see what is not done yet. \\
+\code{default} & \file{build/default} & Debug with warnings as errors \\
+\code{release} & \file{build/release} & Optimised Release with warnings as errors \\
+\code{tsan}    & \file{build/tsan} & RelWithDebInfo with ThreadSanitizer and selected
+                                     compiler warning exceptions \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-\subsection{Repository layout}
+Use the same preset name in all three commands to build and test Release or ThreadSanitizer.
+The presets request the CLI and examples where their platform dependencies are available.
+For a focused check of smoke, examples and installed package consumption, run the following
+after the full build.
 
-The top-level folders and what each holds:
+\begin{lstlisting}[style=sh]
+ctest --preset default -R '^(smoke|example_|dist01_install_consumer$)' \
+  --no-tests=error --output-on-failure
+\end{lstlisting}
+
+\subsection{Install the library}
+
+From the repository root, install the built targets into a prefix of your choice. The absolute
+paths below assume a POSIX shell. Keep the shell variables for the consumer steps.
+
+\begin{lstlisting}[style=sh]
+checkout="$PWD"
+prefix="$checkout/build/local-install"
+cmake --install build/default --prefix "$prefix"
+\end{lstlisting}
+
+The prefix contains public headers, static libraries and the \code{libgomo} CMake config package.
+\code{find\_package} reads that config, resolves \code{Threads} and loads the installed libraries
+as imported targets. Those targets carry the include directories, C++23 requirement and
+transitive link dependencies. See the
+\href{https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html}
+     {CMake Importing and Exporting Guide}.
+
+\subsection{Use the installed package in another project}
+
+Create a separate consumer directory and copy the tutorial's source file.
+
+\begin{lstlisting}[style=sh]
+consumer="$(mktemp -d)"
+cp "$checkout/examples/search.cpp" "$consumer/main.cpp"
+cd "$consumer"
+\end{lstlisting}
+
+Save the following as \file{CMakeLists.txt}.
+
+\begin{lstlisting}[style=sh]
+cmake_minimum_required(VERSION 3.25)
+project(libgomo_consumer LANGUAGES CXX)
+
+find_package(libgomo CONFIG REQUIRED)
+
+add_executable(first_search main.cpp)
+target_link_libraries(first_search PRIVATE gomo::gomocup gomo::process gomo::engine)
+\end{lstlisting}
+
+Point CMake at the install prefix and run the resulting program against the test engine from
+the checkout.
+
+\begin{lstlisting}[style=sh]
+cmake -S . -B build-installed -G Ninja -DCMAKE_PREFIX_PATH="$prefix"
+cmake --build build-installed
+./build-installed/first_search "$checkout/build/default/tests/fake_gomocup"
+\end{lstlisting}
+
+Expect \code{depth 1} and \code{best move 9,7}.
+
+\subsection{Embed a source checkout}
+
+In the same consumer directory, replace \file{CMakeLists.txt} with this version. The link targets
+are the same. Here \code{add\_subdirectory} makes them available as aliases for targets built
+from the checkout. The default source configuration leaves the CLI and examples disabled.
+
+\begin{lstlisting}[style=sh]
+cmake_minimum_required(VERSION 3.25)
+project(libgomo_consumer LANGUAGES CXX)
+
+add_subdirectory("${LIBGOMO_SOURCE_DIR}" libgomo-build)
+
+add_executable(first_search main.cpp)
+target_link_libraries(first_search PRIVATE gomo::gomocup gomo::process gomo::engine)
+\end{lstlisting}
+
+Configure a new build directory and run the same test engine.
+
+\begin{lstlisting}[style=sh]
+cmake -S . -B build-embedded -G Ninja -DLIBGOMO_SOURCE_DIR="$checkout"
+cmake --build build-embedded --target first_search
+./build-embedded/first_search "$checkout/build/default/tests/fake_gomocup"
+\end{lstlisting}
+
+Expect the same depth and best move as in the installed-package build.
+
+
+\section{Own the engine stack}\label{sec:lifetime}
+
+Create the transport first, then the adapter and any \code{DeadlineEngine} that wraps it.
+Call \code{open()} on the concrete adapter before submitting work through \code{EnginePort}.
+Keep the transport alive through adapter destruction and the adapter alive through decorator
+destruction. Use a fresh transport and adapter to reconnect.
+
+\begin{enumerate}
+  \item Check \code{setRules()} and \code{startSearch()} before waiting for events. A successful
+        start gives the adapter a borrowed sink. Keep it alive until the terminal callback returns.
+  \item Synchronise shared state in the sink and copy any event you queue for another thread.
+        Normal callbacks come from the transport's reader thread. The deadline error may arrive
+        on the watchdog thread. Have the callback record or enqueue the result and return
+        promptly, so it can finish before shutdown.
+  \item Close the transport from the owning thread while the adapter, decorator and active
+        sinks are still alive. Closing can deliver a terminal connection error. Wait for
+        delivery to finish and destroy the decorator, which joins its watchdog, before
+        releasing any sink it could still call. Keep callback locks free during shutdown.
+\end{enumerate}
+
+A built-in adapter closes the transport it successfully opened when it is destroyed. Explicit
+shutdown lets an application keep dependent callbacks and decorators alive through that close.
+For close behaviour and stream ownership, see Section~\ref{sec:transports}.
+
+Use \code{gomo::search()} to collect one result on a calling thread. For a GUI or server that
+needs intermediate results, call \code{startSearch()} and consume \code{InfoEvent},
+\code{MessageEvent}, \code{UnparsedEvent} and \code{CustomEvent} as they arrive. Use
+\code{isTerminal()} to identify completion. Treat progress fields as optional and distinguish
+search-wide statistics from per-candidate fields (Section~\ref{sec:candidates}).
+
+\section{Extending libgomo}
+%======================================================================
+
+
+\subsection{Adding a protocol adapter}
+
+Implement \code{EnginePort} in a new module. Use \code{Transport} to exchange lines and
+implement \code{TransportListener} to receive them. Add \code{CommandPort} if the protocol
+supports engine-specific commands. The
+\repoLink{docs/design/architecture.md}{architecture design} describes the boundaries.
+
+\begin{enumerate}
+  \item Capture engine transcripts under \file{tests/fixtures/<protocol>/}. Label fixtures derived
+        from protocol documentation or source.
+  \item Build a parser over \code{std::string\_view}. Reuse typed tokens and line shapes where
+        they fit. Use a framer for replies that span multiple lines. Preserve unrecognised
+        analysis as \code{UnparsedEvent}.
+  \item Validate the request and encode its lines before writing. Track one active search and
+        deliver exactly one terminal event for it. When the transport closes during a search,
+        finish it with an \code{ErrorEvent}. Release the adapter's state lock before invoking
+        the caller's sink.
+  \item In the root \file{CMakeLists.txt}, create the static library and call
+        \code{gomo\_configure\_library}. This sets up the alias, export, public usage requirements
+        and warnings. Keep the adapter independent of other adapters.
+  \item Verify the wire script, event delivery and shutdown with a fake transport. Register the
+        checks in \file{tests/CMakeLists.txt} and check how the adapter behaves when wrapped in
+        \code{DeadlineEngine}.
+\end{enumerate}
+
+A new protocol requires an approved plan. See Section~\ref{sec:process}.
+
+\subsection{Adding a transport}
+
+Implement \code{Transport}: deliver lines on your own reader thread, serialise listener calls,
+call \code{onClosed} exactly once, reject lines containing a newline, bound the line length, and keep
+\code{close()} idempotent. Keep protocol and engine names out of
+\file{include/gomo/transport/} (checked by \file{scripts/check-core-deps.sh}). A Windows process
+transport would be a new module next to \code{gomo\_process}.
+
+
+\subsection{Adding an event or a core field}
+
+Use \code{CustomEvent} for data specific to an engine or application. For a proposed core
+addition, review every adapter and consumer of \code{SearchEvent}, including the blocking
+helper. The function \code{isTerminal()} classifies variants in \file{core/search\_event.hpp}.
+Add an explicit non-terminal case for any new progress event. Follow the planning process in
+Section~\ref{sec:process} for changes to the public contract.
+
+
+\section{Write your own commands, rules and board layouts}\label{sec:own}
+
+Use the adapter's hooks when an engine speaks a supported protocol with additional output or
+commands. A profile (Section~\ref{sec:profile}) can describe many of these extensions in text.
+
+\subsection{Step 1: read a new output line}
+
+A \code{parse::LineParser} maps a line to a \code{SearchEvent}. Give application-specific output a
+\code{CustomEvent} with a tag and typed fields. Return \code{UnparsedEvent} for lines outside
+your format so \code{parse::chainParsers(custom, parse::parseGomocupLine)} can pass them to the
+built-in parser. The custom parser in Section~\ref{sec:examples} uses this pattern.
+
+The parser runs on the reader thread. Keep it short and preserve the adapter's ability to
+recognise terminal output, including moves. GTP handles reply headers and framing itself.
+See the adapter's constructor contract before supplying a hook.
+
+\subsection{Encode a search, rules and board layout}
+
+A \code{RequestEncoder} builds the complete wire script for a \code{SearchRequest}, including
+its rules, position and limits. Use \code{Rules::extensions} for extra rule values and
+\code{BoardLayout} for blocked cells, portals or toroidal topology. The default encoders
+refuse extensions or layouts they cannot express. With a custom encoder, \code{supports()}
+accepts valid rules and the encoder decides which requests the engine can handle. Return
+\code{EngineError::Unsupported} to refuse before writing. The encoder runs under the adapter's
+lock, so keep it pure and free of calls back into the adapter.
+
+For Gomocup, \code{encode::boardBlock} builds a block with a header such as \code{BOARD}, moves,
+optional extra lines and a trailing \code{DONE}. The owner field is 1 for the side to move and
+2 for the other side. Use GTP commands without numeric IDs in a custom GTP script. The adapter
+adds the IDs and expects one reply per command, with the move requested by the final command.
+
+\subsection{Send a typed command}
+
+Use \code{CommandPort::execute} for engine-specific settings and operations. Build wire lines
+from \code{Command::name}, typed \code{args}, an optional \code{block} and \code{terminator},
+or supply the initial lines in \code{Command::lines}. \code{commandLines()} shows the result.
 
 \begin{center}
 \small
 \begin{tabularx}{\textwidth}{@{}>{\ttfamily}l X@{}}
 \toprule
-\normalfont\textbf{Path} & \textbf{Contents} \\
+\normalfont\textbf{Completion} & \textbf{Behaviour} \\
 \midrule
-include/gomo/<module>/ & Public headers, one folder per module (Section~\ref{sec:layers}). \\
-src/<module>/            & Implementations. \\
-tests/                   & doctest suites per module, fixtures, smoke and live tests. \\
-tests/fixtures/          & Recorded or source-derived engine output (Gomocup, GTP). \\
-third\_party/doctest/    & Vendored doctest 2.4.11 (never edited). \\
-scripts/                 & Architecture and style checks; \file{scripts/harness/} work tracker. \\
-docs/                    & Todos, audits, fix-log, handoff, templates, knowledge notes, this guide. \\
-features/<slug>/         & Planning documents for large (size~L) features. \\
-.claude/                 & Agent rules, the reviewer agent, skills. \\
-CLAUDE.md, AGENTS.md     & Short instructions for contributors and coding agents. \\
+None   & Completes when the lines are written. A queued write failure can reach the sink. \\
+Search & Completes on a terminal search event. \\
+Until  & Completes when the predicate accepts an event. The sink also receives that event.
+         A connection close ends the command with an error. \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-%======================================================================
-\section{Building and testing}
-%======================================================================
+Commands share the adapter's busy state with searches. \code{CommandOptions::force} requests
+a stop where supported and queues one command until the active work completes. Use
+\code{canExecute()} to check whether the adapter supports the command. GTP accepts \code{None}
+and expects one reply per command line. Commands have no automatic deadline. For \code{Until}, use a reply the
+engine reliably sends and arrange to close the connection if completion stalls. The
+\code{sendRaw()} escape hatch writes a single line without a command completion policy.
 
-\subsection{Toolchain}
+\subsection{Describe an engine with a profile}\label{sec:profile}
 
-CMake $\geq$ 3.25, Ninja, and a C++23 compiler (checked with GCC 15; the code uses
-\code{std::expected}, \code{std::format} and designated initialisers). The process transport is
-POSIX-only and is built only when \code{UNIX} is set. Tests use the vendored doctest; nothing has to
-be installed besides the toolchain. Node.js is needed only for the harness scripts.
+The \code{gomo::profile} target provides a protocol-neutral model for commands and output
+formats. Read the input text in your application and pass it to \code{profile::load()}.
+Check \code{LoadResult::errors} and decide how to handle \code{unknown} lines. The loader
+reports rejected lines and retains valid definitions. The application controls file I/O,
+argument input and event presentation.
 
-\subsection{Commands}
-
-All commands run from the repository root.
-
-\begin{lstlisting}[style=sh]
-# Configure and build (Debug, Ninja, warnings are errors)
-cmake --preset default && cmake --build --preset default
-
-# Run every test (unit, parser, adapter, process, style and coverage checks)
-ctest --preset default
-
-# Smoke test: the core links and a short game behaves
-ctest --preset default -R smoke
-
-# One doctest case, directly
-./build/default/tests/gomo_core_tests -tc="<test case name>"
-
-# Architecture check: the core stays protocol- and I/O-free
-scripts/check-core-deps.sh
-
-# ThreadSanitizer build
-cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan
-
-# Live tests against a real Rapfi engine (skipped without the variable)
-GOMO_RAPFI=/path/to/pbrain-rapfi ctest --preset default -R gomo2_
-
-# Work-tracking harness: lint the docs, print one todo
-node scripts/harness/harness-check.mjs
-node scripts/harness/harness-track.mjs <CODE>
+\begin{lstlisting}
+command inspect name=INSPECT args=coord until=custom:gomo.cell|error
+doc inspect Inspect one board cell
+parse cell regex="^MESSAGE CELL (\d+,\d+) (\w+)$" fields=at:coord,what:string
+map cell custom:gomo.cell coord=at label=what
+frame report open="^MESSAGE REPORT$" close="^MESSAGE END$"
+map report message text=lines
 \end{lstlisting}
 
-\subsection{Presets}
-
-\file{CMakePresets.json} defines two configurations:
-
-\begin{center}
-\small
-\begin{tabular}{@{}lll@{}}
-\toprule
-\textbf{Preset} & \textbf{Build dir} & \textbf{Settings} \\
-\midrule
-\code{default} & \file{build/default} & Debug, \code{GOMO\_WARNINGS\_AS\_ERRORS=ON} \\
-\code{tsan}    & \file{build/tsan}    & RelWithDebInfo, \code{-fsanitize=thread}, warnings as errors \\
-\bottomrule
-\end{tabular}
-\end{center}
-
-\noindent Every target is compiled with \code{-Wall -Wextra -Wpedantic -Wconversion -Wshadow}
-(\code{/W4} on MSVC) through the CMake function \code{gomo\_enable\_warnings}. Call it for every
-new target, including test executables.
-
-
-%======================================================================
-\section{Your first search}\label{sec:first}
-%======================================================================
-
-This tutorial builds a small program that asks a Gomocup engine for a move. You need POSIX and a
-Gomocup engine executable such as Rapfi's \file{pbrain-rapfi}. Start in an empty directory next to
-a checkout of libgomo.
+This illustrative profile expects an engine that accepts \code{INSPECT} and reports a
+\code{MESSAGE CELL} line. \code{parse} captures typed fields from one line. \code{frame}
+collects lines between an opening pattern and a closing pattern, exposing \code{open},
+\code{lines} and \code{close} as strings. \code{map} directs a rule or frame to a custom tag,
+an \code{InfoEvent} or a \code{MessageEvent}. The standard tags \code{gomo.cell},
+\code{gomo.status} and \code{gomo.progress} give applications shared field conventions.
+\code{doc} provides a help line for the command.
 
 \begin{enumerate}
-  \item \textbf{Check the library.} From the libgomo root run
-        \code{cmake --preset default \&\& cmake --build --preset default \&\& ctest --preset default
-        -R smoke}. Expect \code{100\% tests passed}.
-  \item \textbf{Create the project.} Write \file{CMakeLists.txt} and substitute your checkout path.
-\begin{lstlisting}[style=sh]
-cmake_minimum_required(VERSION 3.25)
-project(first_search LANGUAGES CXX)
-add_subdirectory("/path/to/libgomo" gomo)
-add_executable(first_search main.cpp)
-target_link_libraries(first_search PRIVATE gomo::gomocup gomo::process gomo::engine)
-\end{lstlisting}
-  \item \textbf{Write the program.} Copy the first listing of Section~\ref{sec:howto-search} into
-        \file{main.cpp}.
-  \item \textbf{Build and run.} \code{cmake -S . -B build -G Ninja \&\& cmake --build build}, then
-        \code{./build/first\_search /path/to/pbrain-rapfi}. Expect lines of the form
-        \code{depth 16} followed by \code{best move 8,5} (the numbers depend on the engine),
-        and exit status 0.
+  \item For Gomocup, call \code{dropGomocupTerminalShapes()} and surface its diagnostics.
+        Compile the remaining rules with \code{gomocupProfileParser()} and chain the result
+        before \code{parse::parseGomocupLine}. Compile frames with \code{gomocupProfileFrames()}
+        and pass them as the fourth argument to \code{GomocupEngine}. Check both compilation
+        results. The adapter guards move, swap and error lines from being claimed by a frame
+        and replays an interrupted frame as individual lines.
+  \item Find the named \code{profile::CommandDef}. Pass typed \code{Value} arguments and the
+        current \code{SearchRequest} to \code{encode::profileCommand()}. That function validates
+        arguments and returns a command with \code{Command::None} completion.
+  \item If the definition has an \code{until} clause, set the command's completion predicate.
+        \begin{lstlisting}
+command.completion = profile::completion(*def.until, isErrorReply);
+        \end{lstlisting}
+        The predicate accepts terminal events and the configured custom tags or reply tokens.
+        When \code{error} is enabled it also accepts events recognised by the caller's
+        \code{isErrorReply} callback. For Gomocup this can identify a wire \code{ERROR}
+        delivered as a \code{MessageEvent}. Keep the predicate safe to call from the reader
+        thread. For a mapped custom event, use the resulting tag in \code{until}.
+  \item Pass the command and a sink to \code{CommandPort::execute()}. Set the
+        \code{CommandOptions::force} flag from the definition to honour forced execution.
+        Check for refusal and keep the sink alive through completion.
 \end{enumerate}
 
-\noindent You have used three of the library's pieces: a transport (\code{ProcessTransport}), an
-adapter (\code{GomocupEngine}) and a helper (\code{search()}). Section~\ref{sec:layers} explains
-how they fit together, and Section~\ref{sec:howto-search} explains the program line by line.
+Profile line rules also work through other adapters' parser hooks. Gomocup provides profile frame
+assembly and command encoding.
+See the \repoLink{docs/design/engine-profile.md}{engine profile design} for the interfaces
+and the \repoLink{apps/gomo-cli/README.md}{gomo-cli guide} for the extension-file syntax.
+The repository paths for both documents appear in Further reading.
 
 %######################################################################
+
 \part{Explanation}
 %######################################################################
 
@@ -267,116 +521,86 @@ how they fit together, and Section~\ref{sec:howto-search} explains the program l
 \section{Architecture}\label{sec:layers}
 %======================================================================
 
-\subsection{Style: ports and adapters}
 
-libgomo follows the hexagonal (ports and adapters) style. The decision and the rejected
-alternatives are recorded in \file{features/engine-protocol-port/planning.md}. Read that planning
-for the rationale only: some of its protocol mapping rows are stale (GTP now sends bare rule
-commands and the full move list, Gomocup sends lower-case \code{INFO} keys), and the code decides
-the wire format. In short:
+\subsection{Ports and adapters}
 
-\begin{itemize}
-  \item The \textbf{core} owns a neutral model: a \code{Position} (board size plus ordered moves),
-        \code{Rules}, \code{Limits}, and the \code{SearchEvent} variant.
-  \item \textbf{Two ports} cut the system: \code{EnginePort} (what an application calls) and
-        \code{Transport} (a line-oriented text channel to an engine). \code{CommandPort} is an
-        optional companion of \code{EnginePort} for engine-specific commands.
-  \item \textbf{Adapters} sit between them: each implements \code{EnginePort} for one protocol and
-        talks to the engine through a \code{Transport}.
-  \item \textbf{Parsing} is a separate, pure step: one line of text in, one \code{SearchEvent} out.
-        Parsers can be tested on recorded text without spawning anything. An application can
-        add its own (\code{LineParser}).
-  \item \textbf{Threads} live only in transports and in the \code{engine} helpers, never in the
-        core.
-\end{itemize}
+The core defines the application-facing \code{EnginePort}, \code{CommandPort} and
+\code{EventSink} interfaces alongside the types they exchange. The \code{Transport} port
+supplies a bidirectional line channel. An adapter implements the application-facing ports and
+listens to a transport, so the calling application can change protocols by wiring in a
+different adapter. Parsing and framing turn engine text into events without starting a process.
+The optional profile layer compiles user-supplied rules and command definitions from text.
 
 \subsection{Modules and dependencies}
 
-Each module is one static library with an alias target \code{gomo::<module>};
-Figure~\ref{fig:modules} shows which links which.
+Each module is a static library. The checkout defines a \code{gomo::<module>} CMake alias,
+and the installed package exports an imported target of the same name.
+Figure~\ref{fig:modules} shows the dependency paths. The table lists all direct public links.
 
 \begin{figure}[tbp]
 \centering
 \begin{tikzpicture}[pg figure]
-  % Row 1: the adapters (grouped) and the process transport (a helper).
-  \node[pg mod=layeradapter] (gomocup) at (0,0)   {gomocup};
-  \node[pg mod=layeradapter] (gtp)     at (2.8,0) {gtp};
-  \node[pg mod=layeradapter] (kata)    at (5.6,0) {katagomo};
-  \node[pg group, fit=(gomocup)(kata), label={[pg note]above:adapters}] (adapters) {};
-  \node[pg mod=layerhelper]  (process) at (10.2,0) {process};
-  \node[pg note, right=0.35cm of process] {built only\\if \code{UNIX}};
-  % Row 2: parse, transport and the engine helpers.
-  \node[pg mod=layerio]      (parse)     at (1.4,-2.2)  {parse};
-  \node[pg mod=layerio]      (transport) at (5.6,-2.2)  {transport};
-  \node[pg mod=layerhelper]  (engine)    at (10.2,-2.2) {engine};
-  % Row 3: the core and the system thread library.
-  \node[pg mod=layercore]    (core)    at (3.5,-4.4) {core};
-  \node[pg ext]              (threads) at (7.9,-4.4) {Threads (system)};
-  \node[pg group, fit=(process)(engine), label={[pg note]above:engine and process helpers}]
-    (helpers) {};
+  \node[pg mod=layeradapter] (gomocup) at (0,0)    {gomocup};
+  \node[pg mod=layeradapter] (gtp)     at (2.6,0)  {gtp};
+  \node[pg mod=layeradapter] (kata)    at (5.2,0)  {katagomo};
+  \node[pg group, fit=(gomocup)(kata), label={[pg note]above:protocol adapters}] (adapters) {};
+  \node[pg mod=layerhelper]  (process) at (8.8,0)  {process};
+  \node[pg mod=layerhelper]  (engine)  at (12,0)   {engine};
+  \node[pg mod=layerhelper]  (profile) at (0,-2.2)   {profile};
+  \node[pg mod=layerio]      (parse)   at (3.6,-2.2) {parse};
+  \node[pg mod=layerio]      (transport) at (8.8,-2.2) {transport};
+  \node[pg mod=layercore]    (core)    at (3.6,-4.4) {core};
+  \node[pg ext]              (threads) at (8.8,-4.4) {Threads (system)};
 
-  \draw[pg arrow] (adapters.south -| parse)     -- (parse);
-  \draw[pg arrow] (adapters.south -| transport) -- (transport);
-  \draw[pg arrow] (adapters.west) -- ++(-0.5,0) |- (core.west);
+  \draw[pg arrow] (gomocup) -- node[pg note, right]{Gomocup only} (profile);
+  \draw[pg arrow] (adapters.south -| parse) -- (parse);
+  \draw[pg arrow] (adapters.south east) -- ++(.6,0) |- (transport.west);
+  \draw[pg arrow] (profile) -- (parse);
   \draw[pg arrow] (process) -- (transport);
   \draw[pg arrow] (parse) -- (core);
   \draw[pg arrow] (transport) -- (threads);
-  \draw[pg arrow] (engine) -- (threads);
-  \draw[pg arrow] (engine.south) -- ++(0,-2.9) -| (core.south);
+  \draw[pg arrow] (engine.south) |- (threads.east);
+  \draw[pg arrow] (engine.east) -- ++(.4,0) |- (3.6,-5.4) -- (core.south);
 \end{tikzpicture}
-\caption{Module dependencies: an arrow points from a target to a target it links
-  (\code{target\_link\_libraries} in the root \file{CMakeLists.txt}). The arrows leaving the
-  dashed adapters box hold for each of the three adapters. The core links nothing, and the
-  transport does not link the core. The dashed boxes group the adapters and the engine and process
-  helpers; the box shade repeats the layer (core, adapters, parse and transport, helpers) and
-  carries nothing else.}
+\caption{Arrows point to dependencies. All three adapters link parse and transport.
+  Gomocup also links profile. The table includes the direct links to core that are also
+  reachable through other targets.}
 \label{fig:modules}
 \end{figure}
 
 \begin{center}
 \small
-\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l >{\ttfamily}l X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l l X@{}}
 \toprule
-\normalfont\textbf{Target} & \normalfont\textbf{Links} & \textbf{Role} \\
+\normalfont\textbf{Target} & \textbf{Direct links} & \textbf{Role} \\
 \midrule
-gomo\_core      & --- & Neutral types and the \code{EnginePort} / \code{CommandPort} /
-                          \code{EventSink} interfaces. No I/O, no threads, no protocol names. \\
-gomo\_transport & Threads & \code{Transport} port and \code{StreamTransport}. Protocol-blind;
-                          independent of the core. \\
-gomo\_parse     & core & Pure text-to-event parsers (Gomocup, GTP) and the \code{LineParser} hook. \\
-gomo\_engine    & core, Threads & Blocking \code{search()} and \code{DeadlineEngine}; works
-                          with any adapter. \\
-gomo\_gomocup   & core, parse, transport & Gomocup adapter and its \code{gomo::encode} builders. \\
-gomo\_gtp       & core, parse, transport & GTP adapter (KataGomo extensions) and builders. \\
-gomo\_katagomo  & core, parse, transport & KataGomo \code{gom} mode adapter and builders. \\
-gomo\_process   & transport & \code{ProcessTransport}: spawns the engine (POSIX only). \\
+gomo::core      & --- & Protocol-neutral types and application-facing ports. \\
+gomo::transport & \code{Threads::Threads} & Line transport port and \code{StreamTransport}. \\
+gomo::parse     & core & Text parsers, framing and the \code{LineParser} hook. \\
+gomo::profile   & core, parse & Text loader, typed event mappings and command completion. \\
+gomo::engine    & core, \code{Threads::Threads} & Blocking \code{search()} and deadline decorator. \\
+gomo::gomocup   & core, parse, profile, transport & Gomocup adapter and wire encoders. \\
+gomo::gtp       & core, parse, transport & GTP adapter and wire encoders. \\
+gomo::katagomo  & core, parse, transport & KataGomo \code{gom} adapter and wire encoders. \\
+gomo::process   & transport & POSIX child-process transport. \\
 \bottomrule
 \end{tabularx}
 \end{center}
 
-\subsection{Rules that are enforced}
 
-\file{scripts/check-core-deps.sh} checks the first two rules; review and the sizing rules
-(Section~\ref{sec:process}) hold the other two.
+\subsection{Dependency boundaries}
 
-\begin{enumerate}
-  \item \textbf{The core is protocol- and I/O-free.} \file{include/gomo/core/} and
-        \file{src/core/} include no stream, thread, process, signal or filesystem header, and no
-        header whose path names a protocol or engine (\code{gomocup}, \code{gtp}, \code{rapfi},
-        \code{katagomo}, \code{transport}, \code{adapter}, \ldots). Checked by
-        \file{scripts/check-core-deps.sh}.
-  \item \textbf{The transport port is protocol-blind.} \file{include/gomo/transport/} never
-        mentions a protocol or engine name. Same script.
-  \item \textbf{Adapters never depend on each other.} A new protocol adds a module; it does not edit
-        an existing one.
-  \item \textbf{Moving a module boundary or adding a cross-layer dependency is a size~L change}: it
-        needs an approved planning, then an ADR (Section~\ref{sec:process}).
-\end{enumerate}
+\file{scripts/check-core-deps.sh} checks for I/O, thread and protocol dependencies in the core
+and protocol names in the transport port. Adapters depend on the ports and may share parsing
+components. The profile module is also protocol-neutral and I/O-free. Protocol-specific
+profile guards and command encoding live in the Gomocup adapter.
 
 \subsection{Data flow of one search}
 
-Figure~\ref{fig:search-flow} follows one Gomocup search from the call to the move, with time
-running down.
+Figure~\ref{fig:search-flow} follows a Gomocup search on an empty board. The application passes a
+position, limits and a sink to \code{EnginePort::startSearch}. The adapter encodes the request
+and writes it through the transport. It parses the response into an \code{InfoEvent} for depth
+and a terminal \code{BestMoveEvent} for the move.
 
 \begin{figure}[tbp]
 \centering
@@ -390,7 +614,7 @@ running down.
   \draw[pg arrow] (0,-1.0) -- node[pg label,above]{startSearch(pos, limits, sink)} (4.5,-1.0);
   \draw[pg arrow] (4.5,-1.5) -- node[pg label,above]{writeLine(line) per line} (9.0,-1.5);
   \draw[pg arrow] (9.0,-1.9) -- node[pg label,above]{START 15, INFO ..., BEGIN} (13.5,-1.9);
-  \draw[pg arrow, dashed] (4.5,-2.4) -- node[pg label,above]{returns at once} (0,-2.4);
+  \draw[pg arrow, dashed] (4.5,-2.4) -- node[pg label,above]{returns after writing} (0,-2.4);
   \draw[pg arrow] (13.5,-3.2) -- node[pg label,above]{MESSAGE depth 5 ev 12} (9.0,-3.2);
   \draw[pg arrow] (9.0,-3.6) -- node[pg label,above]{onLine(line), reader thread} (4.5,-3.6);
   \node[pg note, fill=white, draw, anchor=west] at (4.6,-4.0) {parse};
@@ -403,643 +627,37 @@ running down.
 \end{tikzpicture}
 \caption{One Gomocup search. \code{startSearch} writes one line per request line through
   \code{Transport::writeLine} (\code{START}, the \code{INFO} lines, then \code{BEGIN} or
-  \code{BOARD}~\ldots~\code{DONE}) and returns before the engine answers. Every later step runs on
+  \code{BOARD}~\ldots~\code{DONE}) without waiting for an answer. In this example output arrives on
   the transport's reader thread: \code{TransportListener::onLine}, the parser, and
   \code{EventSink::onEvent}. Dotted boxes are outside libgomo.}
 \label{fig:search-flow}
 \end{figure}
 
-\noindent \code{startSearch} writes the request and returns. The transport's reader thread delivers
-each line to the adapter (\code{TransportListener::onLine}); the adapter parses it, checks it against
-the position, and forwards a \code{SearchEvent} to the caller's \code{EventSink}. The search ends with
-exactly one terminal event.
-
-
 \subsection{Why deadlines live in a decorator}\label{sec:why-deadline}
 
-An engine can stop answering. Something must then end the search, and it must also stop a late
-answer from being read as the reply to the next search. Gomocup has no request ids, and Rapfi
-ignores synchronising commands while it thinks, so after a timeout the only safe state is
-``this engine still owes an answer''.
+\code{DeadlineEngine} applies the same timeout policy to any \code{EnginePort}. The adapter
+still owns the wire protocol and the decorator owns the watchdog and timeout state.
 
-Two places could own that logic. Putting it in each adapter would repeat a timer, a thread and the
-owed-answer state three times, and would give the core's one-search-at-a-time rule a different
-timeout story per protocol. libgomo instead wraps any \code{EnginePort} in \code{DeadlineEngine},
-so the adapters stay free of timers and threads and every protocol gets the same behaviour
-(\file{docs/audit/AUD-03}, which supersedes AUD-01). The price is one more object to create and a
-destruction order to respect (Section~\ref{sec:deadline}).
-
-%######################################################################
-\part{How-to guides}
+A caller can receive a timeout before the engine has finished. The decorator keeps that search
+associated with the engine until its terminal event arrives, so late output cannot be mistaken
+for the next search's result. While waiting for the engine, the decorator reports \code{Busy}.
+Closing the transport ends the exchange if the engine remains silent.
+Section~\ref{sec:deadline} describes the timeout and callback sequence.
 %######################################################################
 
-%======================================================================
-\section{Using the library}
-%======================================================================
-
-\subsection{Linking}
-
-libgomo has no install step yet: add the checkout with \code{add\_subdirectory}, then link the
-alias targets you need. Include directories and C++23 come with them.
-
-\begin{lstlisting}[style=sh]
-add_subdirectory("/path/to/libgomo" gomo)
-target_link_libraries(my_app PRIVATE gomo::gomocup gomo::process gomo::engine)
-\end{lstlisting}
-
-\subsection{A blocking search with a deadline}\label{sec:howto-search}
-
-This program runs one search with a deadline. It starts the engine as a child process, speaks
-Gomocup to it, and wraps the adapter in \code{DeadlineEngine}. It is the program of
-Section~\ref{sec:first} and was compiled and run against a real Rapfi.
-
-\begin{lstlisting}
-#include <chrono>
-#include <cstdio>
-#include <variant>
-
-#include "gomo/engine/blocking_search.hpp"
-#include "gomo/engine/deadline_engine.hpp"
-#include "gomo/gomocup/gomocup_engine.hpp"
-#include "gomo/process/process_transport.hpp"
-
-using namespace gomo;
-using namespace std::chrono_literals;
-
-// Plays one search on a 15x15 Renju board and prints the result.
-int playOne(EnginePort& engine) {
-    if (!engine.setRules(Rules{.board = BoardRule::Renju})) return 1;
-
-    auto position = Position::create(15, 15);
-    if (!position || !position->play({7, 7}) || !position->play({8, 7})) return 1;
-
-    auto outcome = search(engine, *position, Limits{.turnTime = 1000ms});
-    if (!outcome) {
-        std::fprintf(stderr, "search refused: %d\n", static_cast<int>(outcome.error()));
-        return 1;
-    }
-    for (const InfoEvent& info : outcome->info) {
-        if (info.depth) std::printf("depth %d\n", *info.depth);
-    }
-    if (auto* best = std::get_if<BestMoveEvent>(&outcome->terminal)) {
-        std::printf("best move %d,%d\n", best->coord.x, best->coord.y);
-        return 0;
-    }
-    if (auto* error = std::get_if<ErrorEvent>(&outcome->terminal)) {
-        std::fprintf(stderr, "engine error: %s\n", error->message.c_str());
-    }
-    return 1;
-}
-
-int main(int argc, char** argv) {
-    if (argc < 2) return 2;
-    ProcessTransport transport{ProcessOptions{.program = argv[1]}};
-    GomocupEngine    gomocup{transport};
-    DeadlineEngine   engine{gomocup};  // gives every search a turnTime + grace deadline
-
-    const int rc = gomocup.open() ? playOne(engine) : 1;
-    // Close before the locals are destroyed (in reverse order): DeadlineEngine must not
-    // outlive the stream of events from the reader thread.
-    transport.close();
-    return rc;
-}
-\end{lstlisting}
-
-\noindent Points to notice:
-\begin{itemize}
-  \item \code{playOne} takes an \code{EnginePort\&}, so it works unchanged with \code{GtpEngine}
-        or \code{KataGomoEngine}.
-  \item Call \code{open()} on the adapter, not on the decorator: \code{open()} is not part of the
-        port.
-  \item \textbf{Close the transport before the end of scope.} Locals are destroyed in reverse
-        order, so the decorator goes first. \code{transport.close()} stops event delivery and
-        reaps the child, so no event reaches the destroyed decorator. The adapter's destructor
-        also closes a transport it opened (LIVE-04), but that runs after the decorator and any
-        sink declared later are gone, so it only protects the adapter itself.
-\end{itemize}
-
-\subsection{An asynchronous search with a custom sink}
-
-For a GUI or an analysis view, implement \code{EventSink} and react to events as they arrive.
-This program streams KataGomo analysis through \code{GtpEngine}. Link \code{gomo::gtp} and
-\code{gomo::process} when building it. The example was run against a fake GTP engine.
-
-\begin{lstlisting}
-#include <chrono>
-#include <condition_variable>
-#include <cstdio>
-#include <mutex>
-#include <type_traits>
-#include <variant>
-
-#include "gomo/gtp/gtp_engine.hpp"
-#include "gomo/process/process_transport.hpp"
-
-using namespace gomo;
-using namespace std::chrono_literals;
-
-// Prints progress as it arrives and wakes waitDone() on the terminal event.
-class PrintingSink final : public EventSink {
-public:
-    void onEvent(const SearchEvent& event) override {  // runs on the reader thread
-        std::visit(
-            [&](const auto& e) {
-                using T = std::decay_t<decltype(e)>;
-                if constexpr (std::is_same_v<T, InfoEvent>) {
-                    for (const Candidate& c : e.candidates) {  // one GTP line = one snapshot
-                        if (c.move && c.visits) {
-                            std::printf("%d,%d visits %lld\n", c.move->x, c.move->y,
-                                        static_cast<long long>(*c.visits));
-                        }
-                    }
-                } else if constexpr (std::is_same_v<T, MessageEvent>) {
-                    std::printf("engine says: %s\n", e.text.c_str());
-                } else if constexpr (std::is_same_v<T, UnparsedEvent>) {
-                    std::printf("unparsed: %s\n", e.line.c_str());
-                } else {
-                    if constexpr (std::is_same_v<T, BestMoveEvent>) {
-                        std::printf("best move %d,%d\n", e.coord.x, e.coord.y);
-                    }
-                    std::lock_guard lock(mutex_);
-                    done_ = true;
-                    cv_.notify_all();
-                }
-            },
-            event);
-    }
-
-    void waitDone() {
-        std::unique_lock lock(mutex_);
-        cv_.wait(lock, [&] { return done_; });
-    }
-
-private:
-    std::mutex              mutex_;
-    std::condition_variable cv_;
-    bool                    done_{false};
-};
-
-int main(int argc, char** argv) {
-    if (argc < 2) return 2;
-    ProcessTransport transport{ProcessOptions{.program = argv[1], .args = {"gtp"}}};
-    // A real KataGomo also needs its -model and -config arguments here.
-    GtpEngine        engine{transport};
-    PrintingSink     sink;  // declared after the engine, so it is destroyed first: close first
-
-    int  rc       = 1;
-    auto position = Position::create(15, 15);
-    if (engine.open() && position) {
-        engine.setAnalyze(200ms);  // stream kata-genmove_analyze info lines
-        if (engine.startSearch(*position, Limits{.maxNodes = 400}, sink)) {
-            sink.waitDone();
-            rc = 0;
-        }
-    }
-    transport.close();
-    return rc;
-}
-\end{lstlisting}
-
-\subsection{Practical rules for applications}
-
-Follow these rules in any application built on the port:
-
-\begin{itemize}
-  \item Check \code{supports(rules)} or the result of \code{setRules} before a game; an
-        unsupported request sends nothing.
-  \item Treat \code{InfoEvent} and \code{Candidate} fields as optional. Engines print different
-        subsets.
-  \item Read the summary for ``how is the search going'' and \code{candidates} for per-move
-        analysis. Do not take \code{nodes} as one move's visits, or a candidate's
-        \code{visits} as the search total (Section~\ref{sec:candidates}).
-  \item Keep \code{UnparsedEvent} and \code{MessageEvent} visible in logs: they are how a new engine
-        output format shows up.
-  \item Give every search a \code{turnTime}, and wrap the adapter in \code{DeadlineEngine} unless
-        you trust the engine to answer.
-  \item Return from \code{onEvent} quickly; hand the event to your own queue or thread.
-  \item Use \code{sendRaw} for a one-off engine-only line (Rapfi database commands, KataGomo
-        \code{kata-set-param} keys). Nothing about the reply is promised; on GTP it never ends a
-        search (Section~\ref{sec:limits}). For a command you send often, or whose reply you need,
-        use \code{CommandPort} (Section~\ref{sec:own}).
-\end{itemize}
-
-%======================================================================
-\section{Extending libgomo}
-%======================================================================
-
-\subsection{Adding a protocol adapter}
-
-A new protocol is a new module; the core and existing adapters do not change.
-
-\begin{enumerate}
-  \item \textbf{Size it.} A new protocol touches a protocol and a public interface: it is a size~L
-        change and starts with a planning in \file{features/<slug>/planning.md}
-        (Section~\ref{sec:process}).
-  \item \textbf{Collect evidence.} Capture real engine transcripts (or, if impossible, derive them
-        from the engine's source and label the fixture as source-derived) into
-        \file{tests/fixtures/<protocol>/}.
-  \item \textbf{Write the parser} in \file{src/parse/} with its header in
-        \file{include/gomo/parse/}: pure, total, \code{std::string\_view} and
-        \code{std::from\_chars}, no \code{std::regex}. Unknown input becomes \code{UnparsedEvent}.
-        Reuse an existing parser if the output format matches (as \code{KataGomoEngine} reuses the
-        Gomocup parser).
-  \item \textbf{Write the adapter} in \file{include/gomo/<protocol>/} and \file{src/<protocol>/},
-        following the shared pattern below.
-  \item \textbf{Add the CMake target} \code{gomo\_<protocol>} with alias
-        \code{gomo::<protocol>}, linking only \code{gomo::core}, \code{gomo::parse} and
-        \code{gomo::transport}; call \code{gomo\_enable\_warnings}.
-  \item \textbf{Test} with a fake transport (Section~\ref{sec:testing}), register every test group in
-        \file{tests/CMakeLists.txt}, and add a \code{DeadlineEngine} test over the new adapter.
-\end{enumerate}
-
-\noindent The adapter pattern every existing adapter follows:
-
-\begin{lstlisting}
-class MyEngine final : public EnginePort, private TransportListener {
-public:
-    explicit MyEngine(Transport& transport) : transport_(transport) {}
-    std::expected<void, EngineError> open() {
-        if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
-        return {};
-    }
-    std::expected<void, EngineError> startSearch(const Position& position, const Limits& limits,
-                                                 EventSink& sink) override {
-        // 1. Reject what the protocol cannot express, before anything is sent.
-        // 2. Under the lock: NotReady if closed_, Busy if sink_; build every line;
-        //    set sink_ = &sink and remember the position.
-        // 3. Outside the lock: write the lines. On failure, if sink_ is gone the search
-        //    already ended (closed mid-start): return success. Else clear sink_, return
-        //    TransportFailed.
-    }
-
-private:
-    void onLine(std::string_view line) override {
-        SearchEvent event = parse::parseMyLine(line);
-        EventSink*  sink  = nullptr;
-        {
-            std::lock_guard lock(mutex_);
-            sink = sink_;
-            if (!sink) return;              // nothing is running: drop the line
-            // Check a best move against position_ (on the board, not occupied).
-            if (isTerminal(event)) sink_ = nullptr;  // exactly one terminal event
-        }
-        sink->onEvent(event);               // never call the sink under the lock
-    }
-    void onClosed(CloseReason) override {
-        // Under the lock: closed_ = true, take and clear sink_.
-        // Outside it: sink->onEvent(ErrorEvent{"engine connection closed"}) if one was running.
-    }
-
-    Transport&              transport_;
-    std::mutex              mutex_;
-    Rules                   rules_{};
-    bool                    closed_{false};
-    EventSink*              sink_{nullptr};  // non-null while a search runs
-    std::optional<Position> position_;
-};
-\end{lstlisting}
-
-\noindent Keep timers and threads out of the adapter; \code{DeadlineEngine} owns deadlines
-(Section~\ref{sec:why-deadline}).
-
-\subsection{Adding a transport}
-
-Implement \code{Transport}: deliver lines on your own reader thread, serialise listener calls,
-call \code{onClosed} exactly once, reject lines containing a newline, bound the line length, and keep
-\code{close()} idempotent. Keep protocol and engine names out of
-\file{include/gomo/transport/} (checked by \file{scripts/check-core-deps.sh}). A Windows process
-transport would be a new module next to \code{gomo\_process}.
-
-\subsection{Adding an event or a core field}
-
-Changing \code{SearchEvent}, \code{EnginePort} or any core type changes a public interface used by
-every adapter and application: it is size~L. Precedent: \code{MessageEvent} and \code{ResignEvent}
-were added under the planning \file{features/core-message-resign-events/planning.md};
-\code{InfoEvent::candidates} under \file{features/detailed-search-analysis/planning.md}, recorded
-in ADR-01. The terminal test is one function, \code{isTerminal(const SearchEvent\&)} in
-\file{search\_event.hpp}: Info, Message, Unparsed and Custom do not end a search, every other
-type does. A new type is terminal unless you add it to that function, so decide there first
-(\file{docs/adr/ADR-02-\allowbreak extensible-engine-commands.md}). For output only one application understands,
-do not add a type: use \code{CustomEvent} from a \code{LineParser} (Section~\ref{sec:own}). Keep
-the variant protocol-neutral, and update every adapter, both parsers and \code{search()} in the
-same planning.
-
-%======================================================================
-\section{Write your own commands, rules and board layouts}\label{sec:own}
-%======================================================================
-
-An engine often has more than the three adapters know: its own output lines, its own rules, walls
-on the board, commands that start an analysis. libgomo does not ship these. It gives you five
-places to plug them in, and every one is opt-in: set nothing and the adapters behave as before.
-The decision and the rejected options are in \file{docs/adr/ADR-02-\allowbreak extensible-engine-commands.md}.
-
-\begin{center}
-\small
-\begin{tabularx}{\textwidth}{@{}X >{\ttfamily}l X@{}}
-\toprule
-\textbf{You want to\ldots} & \normalfont\textbf{Use} & \textbf{Where it goes} \\
-\midrule
-read an output line the parser does not know & LineParser & adapter constructor \\
-send a different script for a search (new \code{INFO} lines, another position command) &
-  RequestEncoder & adapter constructor \\
-ask for a rule the enums lack (Caro) & Rules::extensions & \code{setRules}; read by your encoder \\
-describe walls, a torus or portals & BoardLayout & \code{Position::create}; read by your encoder \\
-send a command outside a search (an option, an analysis) & CommandPort & \code{execute} on the
-  adapter \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\noindent The example below drives a made-up Rapfi-like engine (the ``fake Rapfi''). Its lines are
-invented for the guide; the commands follow what \file{docs/audit/AUD-08} read in Rapfi's source.
-The code was compiled and run against a fake transport.
-
-\subsection{Step 1: read a new output line}
-
-A \code{LineParser} turns one line into one \code{SearchEvent}. Return \code{UnparsedEvent} for any
-line that is not yours, and chain your parser before the default one with
-\code{parse::chainParsers}. Output only your application understands goes in a
-\code{CustomEvent}: a tag and an ordered list of typed fields. It never ends a search.
-
-\begin{lstlisting}
-// Reads the fake engine's `VC win 7,7 depth 9` line; anything else stays Unparsed.
-SearchEvent parseVcLine(std::string_view line) {
-    const std::string text{line};  // sscanf needs a terminated string
-    int               x = 0, y = 0, depth = 0;
-    if (std::sscanf(text.c_str(), "VC win %d,%d depth %d", &x, &y, &depth) != 3) {
-        return UnparsedEvent{text};
-    }
-    return CustomEvent{.tag    = "vc-win",
-                       .fields = {{"move", Coord{x, y}}, {"depth", std::int64_t{depth}}}};
-}
-\end{lstlisting}
-
-\noindent The parser runs on the transport's reader thread, outside the adapter's lock: it must
-not block. It must also never turn a line that ends a search (a move, \code{SWAP}, a fatal
-\code{ERROR}) into a non-terminal event, because the adapter trusts \code{isTerminal} of what you
-return. On GTP your parser sees the body lines of a reply and free text, not the reply header, and
-only a reply ends the search: a parser that swallows the final \code{play X} of an analyze reply
-loses the move.
-
-\subsection{Step 2: send your own script}
-
-A \code{RequestEncoder} turns a \code{SearchRequest} (\code{rules}, \code{position},
-\code{limits}) into the full list of lines for one \code{startSearch}. You can write every line
-yourself, or call the default builder and edit its result. The default builders refuse
-\code{Rules::extensions} and a non-default \code{BoardLayout} with \code{Unsupported}, so the
-encoder below hands the default a plain request and adds the extras itself:
-
-\begin{lstlisting}
-// Sends Caro, torus, walls and portals the way the fake engine wants them.
-EncodedRequest fakeRapfiRequest(const SearchRequest& request) {
-    // Let the default script write START, the INFO limits and rule; it refuses what it does not
-    // know (extensions, layout), so give it a plain request on an empty board.
-    auto empty = Position::create(request.position.width(), request.position.height());
-    if (!empty) return std::unexpected(EngineError::Unsupported);
-    SearchRequest plain{.rules = request.rules, .position = *empty, .limits = request.limits};
-    plain.rules.extensions.clear();
-
-    EncodedRequest script = encode::defaultGomocupRequest(plain);
-    if (!script) return script;
-    script->pop_back();  // the default ends in BEGIN: we send a position block instead
-
-    const BoardLayout& layout = request.position.layout();
-    if (request.rules.extensions.contains("caro")) script->push_back("INFO RULE 8");
-    if (layout.torus) script->push_back("INFO TORUS 1");
-    for (const auto& [a, b] : layout.portals) {
-        script->push_back(std::format("INFO YXPORTAL {},{} {},{}", a.x, a.y, b.x, b.y));
-    }
-    // A position block replaces the walls, so INFO WALL lines would be wiped: the walls go in
-    // the block itself, as `x,y,3` entries.
-    std::vector<std::string> walls;
-    for (const Coord& c : layout.blocked) walls.push_back(std::format("{},{},3", c.x, c.y));
-    auto block = encode::boardBlock("BOARD", request.position.moves(), walls);
-    script->insert(script->end(), block.begin(), block.end());
-    return script;
-}
-\end{lstlisting}
-
-\noindent \code{encode::boardBlock(command, moves, extra)} writes \code{command}, one
-\code{x,y,c} line per move (\code{c} is 1 for the side that moves next, 2 for the other side), the
-\code{extra} lines as given, and \code{DONE}. Pass \code{"YXBOARD"} instead of \code{"BOARD"} for
-a block that only sets the position and starts no search. Every block, \code{YXBOARD} too, replaces
-the engine's walls with its own \code{c=3} entries, so walls belong in the block. Rules for an encoder:
-
-\begin{itemize}
-  \item It runs under the adapter's lock. It must be pure, must not block and must not call back
-        into the adapter.
-  \item Return an error (normally \code{EngineError::Unsupported}) to refuse; then nothing is
-        sent.
-  \item With an encoder set, \code{supports(rules)} accepts any valid rules: only your encoder
-        knows what it can send, and it refuses in \code{startSearch}.
-  \item \code{GtpEngine} wants one command per line, no id, one reply each; the last line asks for
-        the move. \code{KataGomoEngine} takes any script.
-\end{itemize}
-
-\subsection{Step 3: ask for a rule and a layout}
-
-Neither type needs code in the library. A rule the enums lack goes in \code{Rules::extensions},
-board structure in a \code{BoardLayout}; the encoder above reads both.
-
-\begin{lstlisting}
-Rules rules{.board = BoardRule::Freestyle, .extensions = {{"caro", true}}};
-auto  position = Position::create(15, 15, BoardLayout{.torus   = true,
-                                                      .blocked = {{3, 3}},
-                                                      .portals = {{{1, 1}, {12, 12}}}});
-if (!position) return 1;       // OutOfBounds: a wall or portal end is off the board
-if (auto ok = position->play({3, 3}); !ok) { /* PositionError::Blocked */ }
-if (auto ok = position->play({7, 7}); !ok) return 1;  // walls are not moves: sideToMove() holds
-\end{lstlisting}
-
-\noindent The core stores the layout as data and checks only that every cell is on the board.
-Whether the engine can play it (torus size, portals on a rectangle) is the engine's call: it
-answers with \code{ERROR}. Without your encoder, \code{setRules} refuses the extension and
-\code{startSearch} refuses the layout with \code{Unsupported}, and nothing is sent.
-
-\subsection{Step 4: send a command}
-
-\code{CommandPort} sits beside \code{EnginePort}; \code{GomocupEngine}, \code{KataGomoEngine} and
-\code{DeadlineEngine} implement it. A \code{Command} is data, and its \code{completion} says how
-the adapter knows it is finished:
-
-\begin{center}
-\small
-\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l X@{}}
-\toprule
-\normalfont\textbf{Completion} & \textbf{Meaning} \\
-\midrule
-None   & Done once the lines are written. The sink gets no event. \\
-Search & A search: ends with its terminal event; Busy until then. \\
-Until  & Ends at the first event for which \code{done(event)} is true; that event still reaches
-         the sink. \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-\begin{lstlisting}
-// Fire and forget: INFO VCTHREAD 2
-Command vcThread{.name = "INFO", .args = {std::string{"VCTHREAD"}, std::int64_t{2}}};
-
-// A multi-line analysis: YXANALZ, one x,y per line, DONE. It runs as a search.
-Command analyze{.name       = "YXANALZ",
-                .block      = {Coord{7, 7}, Coord{8, 8}},
-                .terminator = "DONE",
-                .completion = Command::Search{}};
-
-if (!engine.execute(vcThread, sink)) { /* Busy, NotReady, Unsupported, TransportFailed */ }
-auto sent = engine.execute(analyze, sink, CommandOptions{.force = true});
-\end{lstlisting}
-
-\noindent \code{commandLines(command)} gives the exact lines (\code{YXANALZ}, \code{7,7},
-\code{8,8}, \code{DONE}); \code{format(Value)} is how each argument and block element is written.
-Without \code{force}, \code{execute} returns \code{Busy} while a search or a \code{Search} or
-\code{Until} command runs, and sends nothing. With \code{force} the adapter stops the running work
-(\code{YXSTOP} for Gomocup), queues the command, and returns at once. Rapfi silently drops every
-command but \code{STOP} while it thinks, so the command is written only after the old terminal
-event has reached its own sink; the old output is not lost. One command can wait; a second
-\code{force} returns \code{Busy}.
-
-\subsection{Step 5: wire it together}
-
-\begin{lstlisting}
-ProcessTransport transport{ProcessOptions{.program = "fake-rapfi"}};
-GomocupEngine    gomocup{transport, parse::chainParsers(parseVcLine, parse::parseGomocupLine),
-                         fakeRapfiRequest};
-DeadlineEngine   engine{gomocup};  // forwards execute() to gomocup, adds search deadlines
-\end{lstlisting}
-
-\noindent Call \code{open()} on the adapter, then \code{setRules}, \code{startSearch} and
-\code{execute} on \code{engine}; \code{DeadlineEngine} is both an \code{EnginePort} and a
-\code{CommandPort}. In your sink, test for \code{CustomEvent} with \code{std::get\_if} like any
-other event type.
-
-\subsection{Limits to know}
-
-\begin{itemize}
-  \item \textbf{Completion by \code{Until} can wait forever.} Rapfi has no terminator line for a
-        one-shot reply: it is a fixed number of lines, one \code{OK} or \code{ERROR}, or nothing.
-        Use \code{None} for a silent command, or bound the wait with \code{DeadlineEngine}.
-  \item \textbf{A command has no deadline} (it has no \code{Limits}). Bound a \code{Search}
-        command with \code{stop()}, or use \code{Until}.
-  \item \textbf{Rapfi V3 can drop a command sent right after its move}, and leaves its arguments
-        in the input, where they run as commands. V2 and V3 also differ: \code{YXANALZ} exists
-        only in V2, and a list with no valid move ends with a bare \code{ERROR}, which does not
-        end a \code{Search} (use \code{Until}). Choose the commands for your engine version.
-  \item \textbf{GTP supports \code{None} only.} \code{GtpEngine::canExecute} is false for
-        \code{Search}, \code{Until}, a \code{block} or a \code{terminator}. With \code{force}
-        during a search it waits for the natural end: \code{stop()} cannot interrupt
-        \code{genmove}.
-  \item \textbf{Non-square boards.} \code{GomocupEngine}'s default script sends
-        \code{RECTSTART w,h}; an engine that does not know it prints \code{ERROR}, which does not
-        end a search, so wrap the adapter in \code{DeadlineEngine}. \code{KataGomoEngine} refuses
-        them.
-\end{itemize}
-
-\subsection{Describe the engine as data: a profile}\label{sec:profile}
-
-Steps 1 and 4 can also come from text instead of C++. \code{gomo::profile} (ADR-05) holds an
-engine's commands, output shapes and frames as plain structs; \code{profile::load} reads them from
-a string in the gomo-cli extension syntax (\file{gomo/profile/loader.hpp}). File reading stays
-with your application.
-
-\begin{lstlisting}
-command vcn name=YXVCN args=int setup=position until=terminal|error
-doc vcn VCN search, depth 2..4
-parse cell regex="^MESSAGE CELL (\d+,\d+) (\w+)$" fields=at:coord,what:string
-map cell custom:gomo.cell coord=at label=what
-frame board open="^MESSAGE BOARD$" close="^MESSAGE END$"
-map board message text=lines
-\end{lstlisting}
-
-\begin{itemize}
-  \item \code{command} and \code{parse} are the extension heads; \code{doc} adds a help line to an
-        earlier command (\code{CommandDef::doc}, for help, completion or a form).
-  \item \code{map <rule-or-frame> info|message|custom:<tag> [<to>=<from>...]} re-targets an
-        earlier rule or frame once: to an \code{InfoEvent} field (\code{profile::infoFields}), a
-        \code{MessageEvent}, or a custom tag. The standard tags \code{gomo.cell} (coord, label,
-        value), \code{gomo.status} (key, value) and \code{gomo.progress} (done, total, text) are
-        ones a product renders without knowing the engine; gomo-cli marks a cell with the
-        label's first printable ASCII character (\code{!} when none) on an empty cell not taken by
-        the best move or the PV, only while the report is for the current position, and lists
-        status and progress in its analysis panel. Every other \code{gomo.} tag is reserved:
-        gomo-cli drops it, as it does a standard event missing a required field, so neither
-        shows as a raw custom row.
-  \item \code{frame <name> open= close= [body=]} assembles a block of lines into one event with the
-        String fields \code{open}, \code{lines} (the body joined by a newline) and \code{close}
-        (\file{gomo/profile/frames.hpp}).
-\end{itemize}
-
-\noindent On the Gomocup side, \code{gomocupProfileParser} gives the shapes to the parser seam
-behind a terminal guard, \code{gomocupProfileFrames} gives the frames to \code{GomocupEngine}'s
-fourth constructor argument, and \code{encode::profileCommand} builds a command's lines. A frame
-never claims a move, \code{SWAP} or \code{ERROR}: such a line cuts the frame short, and its lines
-reach the same sink one by one before the move. Frames are Gomocup only; GTP and KataGomo return
-\code{Unsupported} for profile commands.
-
-%======================================================================
-\section{Writing and registering tests}\label{sec:testing}
-%======================================================================
-
-\subsection{Naming and registering test cases}
-
-A test case name starts with \code{<group>\_<behaviour>:} followed by the behaviour in words, e.g.\
-\code{TEST\_CASE("gomo\_stop: YXSTOP is sent and the following move is delivered")}. Each ctest entry
-selects cases by that prefix:
-
-\begin{lstlisting}[style=sh]
-foreach(group sequence rules events warning stop closed rect deadline)
-  add_test(NAME gomo_${group} COMMAND gomo_gomocup_tests "-tc=gomo_${group}*")
-endforeach()
-\end{lstlisting}
-
-\noindent \textbf{A new prefix needs its own \code{add\_test}}, or the case is built and silently never
-run. This happened once (fix-log entry \code{GTP-04-01}); since then
-\file{scripts/check-ctest-coverage.sh} (ctest entry \code{ctest\_coverage}) fails when any doctest
-case is matched by no ctest filter.
-
-\subsection{Fakes, fixtures and live tests}
-
-The project provides five kinds of test support:
-
-\begin{itemize}
-  \item \textbf{Fake transport.} Adapter tests use a \code{FakeTransport} that records written lines
-        and lets the test ``play the engine'' by calling \code{listener->onLine(...)} and
-        \code{onClosed(...)} directly, so the test checks the exact protocol text without a
-        process.
-  \item \textbf{Fixtures.} \file{tests/fixtures/gomocup/} holds Rapfi output in its brief, normal and
-        UCI-like formats; \file{tests/fixtures/gtp/} holds analysis lines. A fixture derived from
-        source rather than captured says so in its header comment.
-  \item \textbf{Live tests} need a real engine: set \code{GOMO\_RAPFI} to the
-        \code{pbrain-rapfi} executable. Without it every live test prints \code{SKIPPED} and
-        ctest reports it as skipped, not passed. \code{live02\_abandon} and \code{live04\_*}
-        need no engine: they run the scripted \code{fake\_gomocup} (\code{-{}-silent}, never
-        answers).
-  \item \textbf{Closing on a failed check.} Since LIVE-04 an adapter's destructor closes its
-        transport, so a thrown \code{REQUIRE} no longer lets the reader thread call a destroyed
-        adapter. That close can still deliver a running search its \code{ErrorEvent}, so a sink
-        or decorator declared \emph{after} the adapter would already be gone. In such a case
-        declare \code{test::CloseOnUnwind} (\file{tests/support/close\_on\_unwind.hpp}) after the
-        engine stack and the sinks: it closes the transport only when the scope unwinds by an
-        exception (fix-log \code{LIVE-02-01}). The live Rapfi cases keep it.
-  \item \textbf{ThreadSanitizer.} Adapters, transports and \code{DeadlineEngine} are concurrent; run
-        the \code{tsan} preset after touching any of them.
-\end{itemize}
-
-
-%######################################################################
-\part{Reference}
+\part{API reference}\label{sec:reference}
 %######################################################################
 
 %======================================================================
 \section{The core model}
 %======================================================================
 
-All core types live in namespace \code{gomo} under \file{include/gomo/core/}. Errors are
-returned as \code{std::expected<T, E>}; nothing in the library throws on purpose.
+The core types live in namespace \code{gomo} under \file{include/gomo/core/}.
+Fallible operations report domain errors with \code{std::expected<T, E>}.
 
 \subsection{Coordinates and moves (\file{coord.hpp}, \file{side.hpp})}
 
-\code{Coord\{x, y\}} is 0-based with the origin at the \emph{top-left}; $x$ grows to the right and
+\code{Coord\{x, y\}} is zero-based with the origin at the top left. The $x$ axis runs right and
 $y$ grows down. Every adapter converts to and from its protocol's notation (for example GTP's
 \code{H8}, whose rows count from the bottom); the core never sees protocol notation.
 \code{Move\{coord, side\}} is one stone; \code{Side} is \code{Black} (moves first) or \code{White},
@@ -1080,7 +698,7 @@ them. \code{extensions} is a \code{std::map<std::string, Value>} for rules the e
 
 \subsection{Limits (\file{limits.hpp})}
 
-\code{Limits\{turnTime, matchTime, maxDepth, maxNodes\}}; every field is optional. An empty field
+Every field of \code{Limits} is optional. An empty field
 means ``no limit from the caller'' and the engine applies its own default. An adapter that cannot
 express a set field returns \code{Unsupported} and sends nothing.
 
@@ -1194,26 +812,23 @@ public:
 
 \subsection{Contract}
 
-Every adapter keeps these promises; tests in \file{tests/core/engine\_port\_test.cpp} and the
-adapter suites check them.
+The built-in adapters implement the following contract.
 
 \begin{enumerate}
-  \item \textbf{A refused call sends nothing.} \code{setRules} and \code{startSearch} validate
-        first; on \code{Unsupported} not a byte reaches the engine.
-  \item \textbf{Non-blocking start.} \code{startSearch} writes the request and returns. It does not
-        wait for the engine.
+  \item \textbf{Validation precedes writing.} An unsupported request is rejected before
+        writing. A transport failure can occur after some request lines have been sent.
+  \item \textbf{Asynchronous search.} \code{startSearch} writes the request and returns without
+        waiting for a result. Callbacks can begin before it returns.
   \item \textbf{Exactly one terminal event per started search}: best move, swap, pass, resign or
         error. A closed connection during a search produces
         \code{ErrorEvent\{"engine connection closed"\}}.
   \item \textbf{One search at a time.} A second \code{startSearch} while one runs returns
         \code{Busy}.
-  \item \textbf{The sink is called on the adapter's thread} (the transport's reader thread), in
-        arrival order, never concurrently with itself, and \emph{never while the adapter holds a
-        lock}. The sink may therefore call back into the port, for example to start the next
-        search from inside the terminal event.
-  \item \textbf{The sink must outlive the search} and must not block for long: it holds up reading
-        the engine's output. With the built-in adapters it must also outlive the adapter, whose
-        destructor may deliver the closing \code{ErrorEvent} (Section~\ref{sec:adapters}).
+  \item \textbf{Event delivery is serialised.} The reader thread handles normal engine output
+        in order. A stream's closing callback can run on the thread that closes the transport.
+        The adapters release their state locks before calling the sink.
+  \item \textbf{Sink lifetime.} The sink must stay alive until the terminal callback returns.
+        See Section~\ref{sec:lifetime} for shutdown when work is still active.
   \item \textbf{\code{stop()} is a request.} It may be called from any thread and is harmless when
         no search runs. If the protocol cannot interrupt a search, the search runs to its own end;
         the terminal event still arrives.
@@ -1242,7 +857,7 @@ TransportFailed & Writing a line to the engine failed. \\
 \end{center}
 
 %======================================================================
-\section{Transports}
+\section{Transports}\label{sec:transports}
 %======================================================================
 
 \subsection{The port (\file{transport/transport.hpp})}
@@ -1274,7 +889,7 @@ options and their defaults:
 
 \begin{lstlisting}
 ProcessOptions options;
-options.program          = "pbrain-rapfi";   // looked up in PATH when it has no '/'
+options.program          = "gomocup-engine";   // looked up in PATH when it has no '/'
 options.args             = {};
 options.workingDirectory = "";               // empty: inherit
 options.mergeStderr      = false;            // false: the child's stderr goes to /dev/null
@@ -1290,37 +905,28 @@ ProcessTransport transport{options};
         From another thread it returns after that; from inside the listener it returns at once and
         the cleanup finishes on the reader thread. \code{onClosed} runs after the child is reaped,
         so \code{exitStatus()} is valid inside it (exit code, or $-N$ for signal $N$).
-  \item \textbf{Process group.} The child runs in its own process group, which is killed when the
-        child ends, so helper processes die with it. A process that calls \code{setsid} escapes.
-        Ctrl-C at the terminal does not reach the child.
+  \item \textbf{Process group.} Shutdown covers the child's process group. The application
+        handles its terminal interrupts and can use \code{close()} to shut down the engine.
   \item \textbf{SIGPIPE} is blocked only on the writing thread inside \code{writeLine}; the
         process-wide disposition is never changed. Writing to a dead child returns \code{IoError}.
 \end{itemize}
 
 \subsection{StreamTransport}
 
-\code{StreamTransport} wraps an already connected \code{std::istream}/\code{std::ostream} pair,
-which it does not own. It suits sockets and tests. A read blocked inside the input stream cannot
-be interrupted: \code{close()}
-silences the listener and stops writing at once, but the reader thread ends only when the stream
-reaches end of input or fails, and the destructor waits for that. Whoever owns the pipe or socket
-must close it.
+\code{StreamTransport} borrows an already connected \code{std::istream} and
+\code{std::ostream}. Both streams must outlive it. \code{close()} stops writes and ends listener
+delivery. The destructor joins the reader thread, which may still be blocked in a stream read.
+The owner of the underlying channel must arrange for input to reach end of file or fail.
 
 %======================================================================
+
 \section{Protocol adapters}\label{sec:adapters}
-%======================================================================
 
-All three adapters share one shape: they implement \code{EnginePort} and \code{CommandPort},
-privately implement \code{TransportListener}, do not own the transport (it must outlive them),
-and need one call to \code{open()} before use. Once \code{open()} succeeded, the destructor
-closes the transport (LIVE-04, AUD-13), so the reader thread never calls into a destroyed
-adapter; an adapter never opened leaves its transport untouched. Two rules remain for the
-caller: sinks must outlive the adapter, because that close may deliver a running search its
-\code{"engine connection closed"} \code{ErrorEvent}; and do not destroy the adapter while
-holding a lock a sink callback takes, because \code{close()} may join the reader thread. Each constructor takes the transport and two
-optional hooks, a \code{LineParser} and a \code{RequestEncoder}; empty means the built-in one
-(Section~\ref{sec:own}). \code{setRules} only stores the rules; \code{startSearch} sends
-everything, including the full position, each time.
+All three adapters implement \code{EnginePort} and \code{CommandPort}. They borrow a
+\code{Transport} and accept optional \code{LineParser} and \code{RequestEncoder} hooks.
+\code{open()} starts the transport. \code{setRules()} stores rules for later searches and
+\code{startSearch()} sends the position and applicable settings. Destruction closes a transport
+that the adapter successfully opened. See Section~\ref{sec:lifetime} for callback ownership.
 
 \subsection{Capability matrix}
 
@@ -1328,14 +934,14 @@ What each adapter can express and how it reports results:
 
 \begin{center}
 \small
-\begin{tabularx}{\textwidth}{@{}l X X X@{}}
+\begin{tabularx}{\textwidth}{@{}l Y Y Y@{}}
 \toprule
  & \textbf{GomocupEngine} & \textbf{GtpEngine} & \textbf{KataGomoEngine} \\
 \midrule
-Reference engine     & Rapfi (run live) & KataGomo \code{gtp} (source only) &
-                       KataGomo \code{gom} (source only) \\
-Board                & any rectangle (\code{RECTSTART w,h} when not square) & any rectangle up to
-                       625 columns & square only \\
+Wire protocol        & Gomocup with Yixin extensions & GTP with KataGomo extensions &
+                       KataGomo \code{gom} mode \\
+Board                & Rectangles require \code{RECTSTART} support & Rectangles with
+                       up to 625 encodable columns & Square only \\
 Board rules          & all three & all three & all three \\
 Swap1 / Swap2        & freestyle only & no & no \\
 \code{maxMoves}      & yes & yes & yes \\
@@ -1378,11 +984,10 @@ BOARD                       # or BEGIN for an empty board
 DONE
 \end{lstlisting}
 
-\noindent This is the default script (\code{encode::defaultGomocupRequest}); a custom
+\noindent The default encoder is \code{encode::defaultGomocupRequest}. A custom
 \code{RequestEncoder} replaces it. Replies are parsed by \code{parse::parseGomocupLine} unless you
-pass a \code{LineParser}. An \code{ERROR} line during a search
-is \emph{not} the end: Rapfi prints non-fatal errors and still answers, so it becomes a
-\code{MessageEvent} and the search waits for a move. A returned move that is off the board or on an
+pass a \code{LineParser}. During a search, \code{ERROR} arrives as a
+\code{MessageEvent} and the search remains active. A returned move that is off the board or on an
 occupied point becomes \code{ErrorEvent\{"engine returned an illegal move: ..."\}}. Lines outside a
 search (banners, late replies) are dropped. The adapter has no timer: if the engine never answers,
 the search stays open until the transport closes, unless \code{DeadlineEngine} wraps the adapter.
@@ -1407,7 +1012,7 @@ commands, each with a numeric id:
 \begin{itemize}
   \item \textbf{Reply framing.} A header \code{=id body} or \code{?id body}, then body lines, then a
         blank line. Replies are matched to commands by order: the reply to a \code{sendRaw} line
-        becomes \code{MessageEvent} during a search and never ends it (AUD-04). The rules below
+        becomes \code{MessageEvent} during a search and never ends it. The rules below
         are for replies to the search's own commands. Replies with an id outside the running
         search are ignored (stale replies of an earlier search). A \code{?} reply ends the search
         with \code{ErrorEvent}.
@@ -1423,7 +1028,7 @@ commands, each with a numeric id:
   \item \textbf{Free text} outside a reply during a search becomes a \code{MessageEvent}; outside a
         search it is dropped.
   \item \textbf{stop() is a no-op.} KataGomo reads stdin on one thread, so a line sent during
-        \code{genmove} is read only after the move is chosen (\file{docs/audit/AUD-02}). Searches
+        \code{genmove} is read only after the move is chosen. Searches
         are bounded by the limits sent before them.
 \end{itemize}
 
@@ -1450,14 +1055,13 @@ BOARD                         # colours alternate from Black; an empty list is t
 DONE
 \end{lstlisting}
 
-\noindent The engine's \code{OK} reply to \code{START} is ignored. Output is parsed with the Gomocup
-parser; unlike \code{GomocupEngine}, an \code{ERROR} line here ends the search with an
-\code{ErrorEvent}. The engine only reads \code{time\_left} and \code{timeout\_turn} from \code{INFO};
-rules come from the rule commands.
+\noindent The adapter discards the \code{OK} reply to \code{START} and uses the Gomocup parser
+for output. An \code{ERROR} line in this mode ends the search with an \code{ErrorEvent}.
+The adapter sends rule commands separately from \code{INFO timeout\_turn}.
 
 \subsection{Parsers}
 
-Parsers live in namespace \code{gomo::parse}, are pure and total, and never throw.
+The built-in parsers in \code{gomo::parse} convert text without transport access.
 
 \begin{description}[style=nextline]
   \item[\code{parseGomocupLine(line)}] \code{SWAP} $\to$ \code{SwapEvent};
@@ -1481,9 +1085,8 @@ Parsers live in namespace \code{gomo::parse}, are pure and total, and never thro
   \item[\code{parseGtpVertex(text, w, h)} / \code{formatGtpVertex(coord, w, h)}] vertex conversion.
   \item[\code{parseGtpAnalyzeLine(line, w, h)}] a \code{kata-analyze} / \code{lz-analyze}
     \code{info} line; every entry becomes a \code{Candidate}. A broken first entry gives
-    \code{UnparsedEvent}; a broken later entry keeps the candidates before it. Score fields are
-    not read (in KataGomo Gom2026 they hold the draw rate), nor are \code{prior}, \code{lcb} and
-    \code{utility}.
+    \code{UnparsedEvent}. A broken later entry keeps the candidates before it. The parser leaves
+    unrecognised analysis fields unset.
 \end{description}
 
 \noindent \code{parseGomocupLine} does not know the board size; the adapter checks each returned
@@ -1500,7 +1103,7 @@ move. The GTP vertex functions take the board size and reject points outside it.
 \begin{lstlisting}
 struct SearchOutcome {
     std::vector<InfoEvent>   info;      // progress reports, in arrival order
-    std::vector<SearchEvent> other;     // MessageEvent and UnparsedEvent
+    std::vector<SearchEvent> other;     // non-terminal events other than InfoEvent
     SearchEvent              terminal;  // BestMove, Swap, Pass, Resign or Error
 };
 std::expected<SearchOutcome, EngineError> search(
@@ -1614,8 +1217,7 @@ encode\_tests   & setter commands, \code{format(Value)}, encoders byte-identical
 cli\_tests      & gomo-cli (only when the app is built): parser, game, session, TUI, console,
                           analysis, extension files, profile oracles & cli*, ep03\_oracle,
                           ep04\_oracle, ep05\_oracle, ep06\_*, ep10\_*, gram08\_*, gram10\_* \\
-live\_tests     & GomocupEngine against real Rapfi; abandon and destructor close against
-                          \code{fake\_gomocup} &
+live\_tests     & Optional real-engine checks and shutdown with \code{fake\_gomocup} &
                           gomo2\_\{live, stop, close, deadline\}, gomo7\_live, ext09\_live,
                           ext10\_live, live02\_abandon,
                           live04\_\{gomocup, gtp, katagomo, unopened\} \\
@@ -1624,22 +1226,13 @@ smoke           & core links, one short game & smoke \\
 \end{tabularx}
 \end{center}
 
-\noindent The \code{ext*} entries cover the extension points, one prefix per todo of the planning
-(\code{ext02} to \code{ext10}: custom event, parser, rules, layout, encoder, rectangular boards,
-\code{CommandPort}) in each adapter's executable, plus \code{ext09\_live} against Rapfi V3 (skipped
-without \code{GOMO\_RAPFI\_V3}; the V3 binary must be a build that supports \code{RECTSTART},
-AUD-12) and \code{ext10\_live} against Rapfi V2 and V3.
 
-\noindent The \code{gram*} entries cover the line grammar (planning GRAM, \code{gram01} to
-\code{gram10}): lexer units, rule builder, slots, fixtures and encoders, each in the executable of
-the module it touches.
+\noindent The \code{ext*} groups cover command completion, rules, layouts, parsers and encoders.
+The \code{gram*} groups cover the lexer, line grammar, framing and wire encoding.
 
-\noindent Some entries are not doctest executables. Script checks: \code{ctest\_coverage},
-\code{style\_line\_length}, \code{style\_doc\_comments}, \code{style\_format},
-\code{build\_release} and \code{cli01\_deps}; the install check \code{dist01\_install\_consumer};
-the example programs \code{example\_*} (search, stop, custom parser, deadline) against
-\code{fake\_gomocup}; and, when gomo-cli is built, the golden runs \code{ep06\_batch} and
-\code{ep10\_batch}.
+\noindent CTest also runs the style, coverage and dependency scripts, a Release build,
+the installed-package consumer and the four \code{example\_*} checks. With the CLI enabled,
+\code{ep06\_batch} and \code{ep10\_batch} compare batch output with expected results.
 
 
 %######################################################################
@@ -1647,6 +1240,38 @@ the example programs \code{example\_*} (search, stop, custom parser, deadline) a
 %######################################################################
 
 %======================================================================
+\section{Writing and registering tests}\label{sec:testing}
+%======================================================================
+
+\subsection{Naming and registering test cases}
+
+A doctest case name starts with \code{<group>\_<behaviour>:} followed by the behaviour in words.
+Use a prefix that a CTest entry selects. The Gomocup adapter registers its groups with this loop.
+
+\begin{lstlisting}[style=sh]
+foreach(group sequence rules events warning stop closed rect deadline)
+  add_test(NAME gomo_${group} COMMAND gomo_gomocup_tests "-tc=gomo_${group}*")
+endforeach()
+\end{lstlisting}
+
+\noindent Register each new prefix with \code{add\_test}. The \code{ctest\_coverage} entry
+reports any doctest case that has no CTest filter.
+
+
+\subsection{Fakes, fixtures and live tests}
+
+Use a fake transport to verify the lines an adapter writes and deliver scripted replies
+through \code{TransportListener}. Use fixtures for parser tests and record their origin.
+The \code{fake\_gomocup} child process exercises the transport and adapter together in the
+examples and process-based checks. Optional live tests use engine executables configured by
+environment variables. See \repoLink{tests/CMakeLists.txt}{\file{tests/CMakeLists.txt}} for the
+settings.
+
+When testing active searches, arrange for tests to close the transport while every callback
+target is still alive, including when an assertion unwinds the stack. The existing helper
+\file{tests/support/close\_on\_unwind.hpp} shows one way to do this. Use the \code{tsan} preset
+to check changes to concurrent code.
+
 \section{Coding style}
 %======================================================================
 
@@ -1739,71 +1364,20 @@ A work session follows these steps:
 \end{enumerate}
 
 %======================================================================
-\section{Known limitations}\label{sec:limits}
-%======================================================================
 
-What version 0.1.0 does not do, or has not verified against a real engine:
+\section{Further reading}
 
 \begin{itemize}
-  \item \textbf{Real-engine coverage differs by adapter.} The Gomocup adapter is verified against
-        a real Rapfi (live tests, skipped without \code{GOMO\_RAPFI}). The GTP and KataGomo
-        adapters were never run against a real engine: their wire format comes from reading
-        KataGomo \code{Gom2026} at commit \code{9a0e65c}, and they are tested with fake transports
-        only. VCN rules and \code{kata-set-rule} are not mapped.
-  \item \textbf{No interruption for GTP or KataGomo}: \code{stop()} is a no-op (AUD-02). Bound the
-        search with \code{turnTime} or \code{maxNodes}.
-  \item \textbf{An engine that never answers} after a timeout keeps \code{DeadlineEngine} in
-        \code{Busy}; the caller must close the transport (AUD-03). The timeout path was run
-        against a frozen Rapfi; for GTP and KataGomo only against fake transports.
-  \item \textbf{GTP: replies are matched by order.} The adapter tells a raw command's reply from
-        a search's by its place in the reply order (\code{MessageEvent} during a search, never the
-        end of one; AUD-04). An engine that skips a reply puts every later reply out of step until
-        the connection is closed.
-  \item \textbf{Lines outside a search are dropped} by every adapter (there is no sink to receive
-        them).
-  \item \textbf{Not covered by fixtures:} late \code{[Pondering]} lines and Rapfi's
-        \code{coord\_conversion\_mode} other than \code{none}, which also swaps the width and height
-        in \code{RECTSTART}.
-  \item \textbf{Extension points have known gaps} (ADR-02, AUD-08): Rapfi V3 can drop a command sent
-        right after its move; \code{Until} cannot complete a command whose success prints nothing;
-        the default illegal-move check does not reject a move on a blocked cell;
-        \code{BoardLayout} equality depends on the order of its cells, and duplicate walls are
-        accepted; the \code{tsan} preset builds on g++~15 only with two \code{-Wno-error} flags
-        (TSAN-01).
-  \item \textbf{A refused setup command looks like a timeout} (AUD-12). An engine that answers
-        a setup line such as \code{RECTSTART} with \code{ERROR} reports it as a
-        \code{MessageEvent}; the search then ends only through \code{DeadlineEngine}'s ``engine did
-        not answer'', at about \code{turnTime} plus twice the grace.
-  \item \textbf{KataGomo \code{MESSAGE Visits ... Winrate ...} lines} are not an info shape the
-        Gomocup parser knows; they arrive as \code{MessageEvent}, with no structured fields.
-  \item \textbf{Candidate data has limits.} GTP \code{winrate} is from whatever perspective the
-        engine reports: KataGomo follows its \code{reportAnalysisWinratesAs} setting (default:
-        side to move), which the framework cannot see. GTP has no draw rate, and Gomocup ranked
-        lines are not grouped into snapshots. \code{prior}, \code{lcb}, \code{utility},
-        \code{seldepth} and \code{stdev} are not kept.
-  \item \textbf{ProcessTransport is POSIX-only}; a process that calls \code{setsid} escapes the
-        process-group kill.
-  \item \textbf{\code{check-doc-comments.sh} is a heuristic}: data members and enumerators are
-        reviewed by hand.
-\end{itemize}
-
-\subsection*{Further reading in the repository}
-
-\begin{itemize}
-  \item \file{features/engine-protocol-port/planning.md} --- the architecture decision (rationale;
-        the code is the truth for the wire format).
-  \item \file{features/engine-search-deadline/planning.md}, \file{docs/audit/AUD-01..03} ---
-        deadlines and the owed answer.
-  \item \file{docs/adr/ADR-01-info-event-candidates.md} --- why per-move analysis lives in
-        \code{InfoEvent::candidates} (planning:
-        \file{features/detailed-search-analysis/planning.md}).
-  \item \file{docs/adr/ADR-02-\allowbreak extensible-engine-commands.md} --- why commands, rules, board
-        layouts, parsers and encoders are extension points (planning:
-        \file{features/\allowbreak extensible-\allowbreak engine-\allowbreak commands/\allowbreak planning.md}; Rapfi facts:
-        \file{docs/audit/AUD-08}; a stale Rapfi V3 build: \file{docs/audit/AUD-12}).
-  \item \file{docs/knowledge/} --- background notes (hexagonal style, adapter, strategy, SOLID,
-        coupling and cohesion, testability).
-  \item \file{docs/fix-log.md} --- root causes of past bugs and the checks that now catch them.
+  \item \repoLink{docs/design/architecture.md}{Architecture overview}
+        (\file{docs/design/architecture.md}).
+  \item \repoLink{docs/design/engine-profile.md}{Engine profile design}
+        (\file{docs/design/engine-profile.md}).
+  \item \repoLink{apps/gomo-cli/README.md}{Terminal application and extension syntax}
+        (\file{apps/gomo-cli/README.md}).
+  \item \repoLink{examples/README.md}{Runnable library examples}
+        (\file{examples/README.md}).
+  \item \repoLink{docs/README.md}{Repository documentation map}
+        (\file{docs/README.md}).
 \end{itemize}
 
 \end{document}
