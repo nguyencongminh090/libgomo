@@ -15,7 +15,8 @@ links: [CORE-03-document-architecture-lifecycle, ADR-02-extensible-engine-comman
 libgomo connects applications to Gomoku engines through a protocol-neutral `EnginePort`.
 The application selects the concrete adapter and transport when it opens a session.
 
-[Draw.io source](architecture.drawio) · [PNG with embedded Draw.io source](architecture.drawio.png)
+- [Draw.io source](architecture.drawio)
+- [PNG with embedded Draw.io source](architecture.drawio.png)
 
 ## Structure
 
@@ -248,7 +249,7 @@ decision and the rejected options are in
 - `RequestEncoder` replaces the whole script of one `startSearch`. It is a constructor argument
   of each adapter, with the default builders public in `gomo::encode` so an application edits
   the default script instead of rewriting it. It runs under the adapter lock and must be pure.
-  [search_request.hpp](../../include/gomo/core/search_request.hpp) ·
+  [search_request.hpp](../../include/gomo/core/search_request.hpp),
   [gomocup_encode.hpp](../../include/gomo/gomocup/gomocup_encode.hpp)
 - `LineParser` replaces or extends how an adapter reads a line; `chainParsers` asks the
   application's parser first and falls back to the built-in one. A parser can yield
@@ -257,14 +258,14 @@ decision and the rejected options are in
 - `BoardLayout` (torus, blocked cells, portals) belongs to `Position`; `Rules::extensions` holds
   rules the enums lack. Both are plain data: the core checks only that cells are on the board, and
   the engine decides what it can play. The default encoders refuse them with `Unsupported`
-  rather than drop them. [board_layout.hpp](../../include/gomo/core/board_layout.hpp) ·
+  rather than drop them. [board_layout.hpp](../../include/gomo/core/board_layout.hpp),
   [rules.hpp](../../include/gomo/core/rules.hpp)
 
 `Value` is the typed argument and field type used by these extension points.
 `ShapeSet` tries terminal, user and built-in shapes in that order. Its fallback
 `UnparsedEvent` carries the original line and typed tokens. `gomo::parse` provides the
 `Framer` that holds multi-line state for an adapter. Gomocup applies profile frames before
-the line parser. [Protocol grammar ADR](../adr/ADR-04-protocol-grammar-layer.md) ·
+the line parser. [Protocol grammar ADR](../adr/ADR-04-protocol-grammar-layer.md),
 [Engine profile design](engine-profile.md)
 
 ## Session lifecycle
@@ -315,7 +316,7 @@ sequenceDiagram
 `gomo-cli` is a terminal analysis tool and headless batch runner for Gomocup, GTP and
 KataGomo. It uses the public libgomo API and builds on POSIX with `GOMO_BUILD_CLI=ON`,
 as in the `default` and `tsan` presets. FTXUI v7.0.3 is vendored for the terminal UI.
-[CLI design](gomo-cli.md) · [TUI library ADR](../adr/ADR-03-cli-tui-library.md) ·
+[CLI design](gomo-cli.md), [TUI library ADR](../adr/ADR-03-cli-tui-library.md),
 [CLI usage](../../apps/gomo-cli/README.md)
 
 ```mermaid
@@ -368,10 +369,10 @@ With `DeadlineEngine`, the application explicitly closes the transport before de
 the decorator, because the adapter can still call the decorator's relay during close.
 `GomocupEngine::onClosed()` can deliver `ErrorEvent{"engine connection closed"}` to the
 active sink. If the watchdog already timed out that search, the relay consumes the
-adapter's terminal event. [GomocupEngine source](../../src/gomocup/gomocup_engine.cpp#L178) ·
+adapter's terminal event. [GomocupEngine source](../../src/gomocup/gomocup_engine.cpp#L178),
 [DeadlineEngine source](../../src/engine/deadline_engine.cpp#L78)
 
 The sink can be released once its terminal callback returns, including a timeout callback
-from the watchdog. [ProcessTransport](../../include/gomo/process/process_transport.hpp) ·
-[GomocupEngine](../../include/gomo/gomocup/gomocup_engine.hpp) ·
+from the watchdog. [ProcessTransport](../../include/gomo/process/process_transport.hpp),
+[GomocupEngine](../../include/gomo/gomocup/gomocup_engine.hpp),
 [DeadlineEngine](../../include/gomo/engine/deadline_engine.hpp)

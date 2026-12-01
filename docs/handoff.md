@@ -12,6 +12,9 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-01 removed middle dot separators from the architecture page and Draw.io
+diagram. Regenerated the PNG with embedded source.
+
 2026-12-01 architecture diagram alignment corrected. The extension points caption fits
 inside its Draw.io tab in the regenerated PNG with embedded source. Smoke passed.
 The visual regression check is in fix-log entry CORE-05-01.
