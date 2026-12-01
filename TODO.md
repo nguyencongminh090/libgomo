@@ -3,6 +3,7 @@
 ## Backlog
 
 ## Active
+- [~] **CORE-11.** Refactor the libgomo Developer and Contributor Guide - size M - [detail](docs/todo/CORE-11-refactor-developer-guide.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
