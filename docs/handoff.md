@@ -12,8 +12,9 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-2026-12-01 CORE-11 guide and PDF refactored in `a04fc7c`. Both CMake consumer paths and all
-six targeted tests passed in a clean checkout. See the todo for the profile and PDF checks.
+2026-12-01 CORE-11 done after owner review. The guide and PDF clarify platform support,
+blocking-search deadlines and the full suite's formatter requirement. All four approved
+acceptance checks passed, including both CMake consumer paths in fresh builds.
 
 2026-12-01 removed middle dot separators from the architecture page and Draw.io
 diagram. Regenerated the PNG with embedded source.
@@ -38,8 +39,6 @@ LIVE-03 and LIVE-02 before it.
   `docs/archive/2026/` (backtick paths to them rewritten).
 - 2026-12-01: LIVE-03 features (LIVE-03-ours/audit/checks) owner approved.
 - Owner: rebuild `Lab/.../dev/rapfi/build-release` if it should be a live target (not this repo).
-- CORE-11 remains active pending approval to register its four proposed checks in
-  `docs/features.json`.
 
 ## Uncertain
 - AUD-12 observations (not built, owner questions): a setup command refused with `ERROR` (e.g.
@@ -157,4 +156,4 @@ LIVE-03 and LIVE-02 before it.
 - DeadlineEngine: an engine that never answers after a timeout stays Busy; the caller must close it (docs/audit/AUD-03). The Gomocup timeout path ran against a real Rapfi (frozen with SIGSTOP, DEAD-04); GTP and KataGomo only against fake transports.
 
 ## Blockers
-CORE-11 can be marked done after the owner approves registration and the checks are recorded.
+None.

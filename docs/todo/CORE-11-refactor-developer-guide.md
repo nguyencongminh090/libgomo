@@ -2,7 +2,7 @@
 id: CORE-11-refactor-developer-guide
 type: todo
 size: M
-status: active
+status: done
 owner: codex
 created: 2026-12-01
 supersedes: []
@@ -51,7 +51,8 @@ where they affect integration.
 
 ## Done-when
 
-Proposed acceptance checks for owner review before registration in `docs/features.json`:
+The owner approved these four acceptance checks on 2026-12-01. They are registered in
+`docs/features.json` as CORE-11-consumers, CORE-11-examples, CORE-11-reference and CORE-11-pdf.
 
 - Follow the published build, install and consumer steps from clean build directories. Confirm
   both CMake integration paths link and run the documented consumer example.
@@ -89,7 +90,18 @@ ctest --preset default -R '^(smoke|example_|dist01_install_consumer$)' --no-test
   out-of-tree output directory. Reviewed the rendered pages and diagrams, extracted text and
   checked the relative links against their files. The final log had no undefined references,
   LaTeX warnings or overfull boxes. The checked-in PDF matches the build byte for byte.
-- Guide and PDF committed as `a04fc7c`. Acceptance registration awaits explicit owner approval.
+- The initial guide and PDF were committed as `a04fc7c`.
+- After owner review, clarified the Linux tutorial and Unix API requirements, the positive
+  turn time needed by the deadline decorator, and the full suite's clang-format 21.1.8
+  dependency. Checked these against the process transport, deadline implementation and
+  format script. All five `dead1_*` tests and `style_format` passed.
+- Repeated the build and install from a clean Linux checkout. Both consumer listings from the
+  revised guide ran in fresh projects and printed `depth 1` and `best move 9,7`. The four
+  examples matched the tutorial, including both deadline outcomes. All six focused tests
+  passed. The full workspace run passed 351 tests and skipped seven optional live tests.
+- Reviewed the revised 23-page PDF, its extracted text and the destinations of its checkout
+  links. The final LaTeX log had no warnings or overfull boxes. The published file matched
+  the out-of-tree build byte for byte.
 
 ## Links
 

@@ -2381,6 +2381,51 @@
       "passes": true
     },
     {
+      "id": "CORE-11-consumers",
+      "todo": "CORE-11",
+      "description": "WHEN a developer follows the checkout, install and integration instructions on Linux THEN both consumer projects build and run the documented first search",
+      "steps": [
+        "Build the default preset from a clean checkout and install it into a fresh prefix.",
+        "Copy examples/search.cpp into a separate project. Build the installed-package and add_subdirectory listings from the guide in fresh build directories.",
+        "Run each first_search executable against the checkout's fake_gomocup and compare its output with the guide."
+      ],
+      "checked_by": "manual: follow Build and integrate libgomo in docs/guide/developer-guide.tex and verify depth 1 and best move 9,7 from both consumers",
+      "passes": true
+    },
+    {
+      "id": "CORE-11-examples",
+      "todo": "CORE-11",
+      "description": "WHEN the documented smoke, example and installed-package checks run THEN all six pass and the four examples produce the results described in the guide",
+      "steps": [
+        "Run the four example commands with the documented test engine arguments and compare their output with the tutorial.",
+        "Run the focused CTest command after building the default preset."
+      ],
+      "checked_by": "ctest --preset default -R '^(smoke|example_|dist01_install_consumer$)' --no-tests=error --output-on-failure",
+      "passes": true
+    },
+    {
+      "id": "CORE-11-reference",
+      "todo": "CORE-11",
+      "description": "WHEN the guide is read alongside the public API, build configuration and designs THEN its integration, architecture and lifecycle guidance matches them",
+      "steps": [
+        "Compare the target table, platform requirements, protocol and profile guidance, callback lifetime and deadline behaviour with the implementation and design documents.",
+        "Review the reading order and English terminology, resolve the repository references and check for private paths, binaries and incident details."
+      ],
+      "checked_by": "manual: review docs/guide/developer-guide.tex against CMakeLists.txt, include/gomo and docs/design, then verify the references and record the review in the todo",
+      "passes": true
+    },
+    {
+      "id": "CORE-11-pdf",
+      "todo": "CORE-11",
+      "description": "WHEN the guide is built out of tree THEN its references resolve, the pages are legible and the published PDF corresponds to the source",
+      "steps": [
+        "Run latexmk -pdf -halt-on-error -interaction=nonstopmode with a fresh output directory on docs/guide/developer-guide.tex.",
+        "Inspect the final log, rendered layout and extracted text. Compare the published PDF with the fresh output."
+      ],
+      "checked_by": "manual: rebuild with latexmk as above, inspect the pages and references, and compare the rendered pages of docs/guide/developer-guide.pdf with the build",
+      "passes": true
+    },
+    {
       "id": "CLI-18-tests",
       "todo": "CLI-18",
       "description": "WHEN the cli18 tests run THEN analysis unsupported status is protocol-neutral, :rule validates inline via ProtocolCommands::supports(Rules), and Shell save/load works with injected file I/O callbacks",

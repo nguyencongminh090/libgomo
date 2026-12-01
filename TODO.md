@@ -3,7 +3,6 @@
 ## Backlog
 
 ## Active
-- [~] **CORE-11.** Refactor the libgomo Developer and Contributor Guide - size M - [detail](docs/todo/CORE-11-refactor-developer-guide.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -23,6 +22,7 @@
 - [x] **CLI-24.** Short CLI flags, documented help, startup load, and command aliases - size M - [detail](docs/todo/CLI-24-cli-flags-help-load-aliases.md)
 - [x] **CLI-25.** Headless batch mode (--batch / --script, plain text + --json) - size M - [detail](docs/todo/CLI-25-headless-batch-mode.md)
 - [x] **CLI-26.** Update docs and run tsan + live verification for gomo-cli v2 - size M - [detail](docs/todo/CLI-26-v2-docs-tsan-verification.md)
+- [x] **CORE-11.** Refactor the libgomo Developer and Contributor Guide - size M - [detail](docs/todo/CORE-11-refactor-developer-guide.md)
 - [x] **DIST-01.** CMake install and export so consumers can find_package(libgomo) - size M - [detail](docs/todo/DIST-01-cmake-install-export.md)
 - [x] **DIST-02.** Small runnable examples for library consumers - size M - [detail](docs/todo/DIST-02-examples.md)
 - [x] **EP-01.** Engine profile: design doc, ADR and the boundary feature - size M - [detail](docs/todo/EP-01-profile-design-adr.md)

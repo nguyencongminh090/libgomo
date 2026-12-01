@@ -104,7 +104,8 @@ extensions. \code{KataGomoEngine} speaks KataGomo's \code{gom} mode. Board shape
 and interruption support vary by protocol. See Section~\ref{sec:adapters} for the capability
 matrix.
 
-Pair the adapter with a transport. \code{ProcessTransport} starts a child process on POSIX.
+Pair the adapter with a transport. \code{ProcessTransport} starts a child process
+(see Section~\ref{sec:platforms} for platform requirements).
 \code{StreamTransport} uses caller-supplied C++ streams. The library provides a blocking search
 helper, a deadline decorator and hooks for custom input and output formats. The application owns
 the game state and decides how to use the events. For the terminal application bundled with the
@@ -113,7 +114,7 @@ checkout, see the \repoLink{apps/gomo-cli/README.md}{gomo-cli guide}
 
 \section{Your first search}\label{sec:first}
 
-From the repository root on a POSIX system, configure and build the search example and the test
+From the repository root on Linux, configure and build the search example and the test
 engine. You need CMake 3.25 or later, Ninja and a C++23 compiler with a matching standard library.
 The \code{default} preset enables examples.
 
@@ -198,18 +199,22 @@ Omit \code{-{}-silent} to see a normal result, \code{best move 8,7}.
 
 \section{Build and integrate libgomo}\label{sec:integration}
 
-\subsection{Requirements and platforms}
+\subsection{Requirements and platforms}\label{sec:platforms}
 
 Use CMake 3.25 or later and a compiler and standard library with C++23 support, including
 \code{std::expected} and \code{std::format}. The project is tested with GCC 15. The presets use
 Ninja. Tests use the vendored doctest, and the optional terminal application uses vendored FTXUI.
-Use a POSIX system for the tutorial, process transport, CLI and process-based tests.
-CMake builds \code{gomo::process} only on \code{UNIX}. The core, stream transport, parsers,
+The tutorial, CLI and process-based tests use \code{gomo::process} and have been verified on
+Linux. CMake enables this target on \code{UNIX}. On other Unix systems, check that the
+system headers and libraries provide \code{pipe2}, \code{sigtimedwait} and
+\code{posix\_spawn\_file\_actions\_addchdir\_np}. The core, stream transport, parsers,
 profiles, adapters and engine helpers build independently of the process transport. The
 \code{tsan} preset requires a toolchain and platform with ThreadSanitizer support.
 
 \subsection{Build and test a checkout}
 
+For the full test suite, install clang-format 21.1.8 and make \code{clang-format} available
+on \code{PATH}. CTest runs it during the \code{style\_format} check.
 Run these commands from the repository root.
 
 \begin{lstlisting}[style=sh]
@@ -990,7 +995,8 @@ pass a \code{LineParser}. During a search, \code{ERROR} arrives as a
 \code{MessageEvent} and the search remains active. A returned move that is off the board or on an
 occupied point becomes \code{ErrorEvent\{"engine returned an illegal move: ..."\}}. Lines outside a
 search (banners, late replies) are dropped. The adapter has no timer: if the engine never answers,
-the search stays open until the transport closes, unless \code{DeadlineEngine} wraps the adapter.
+the search stays open until the transport closes. To bound the caller's wait, wrap the adapter
+in \code{DeadlineEngine} and set a positive \code{Limits::turnTime}.
 
 \subsection{GtpEngine}
 
@@ -1110,10 +1116,11 @@ std::expected<SearchOutcome, EngineError> search(
     EnginePort& engine, const Position& position, const Limits& limits);
 \end{lstlisting}
 
-\noindent \code{search()} uses only \code{startSearch}, so it works with every adapter. It blocks
-until the terminal event: if the engine never answers, it never returns, unless
-\code{DeadlineEngine} wraps the adapter. Do not call it from the thread that delivers events (for
-example from inside a sink).
+\noindent \code{search()} calls \code{startSearch} and waits for a terminal event.
+To bound the wait for a silent engine, pass a \code{DeadlineEngine} as the port and set
+\code{limits.turnTime} to a positive duration. With default \code{Limits\{\}} or a zero
+\code{turnTime}, the watchdog stays idle and the call can block indefinitely.
+Call \code{search()} from a thread that can wait while the adapter delivers events.
 
 \subsection{DeadlineEngine (\file{engine/deadline\_engine.hpp})}\label{sec:deadline}
 
