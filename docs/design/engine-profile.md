@@ -9,71 +9,67 @@ supersedes: []
 links: [engine-profile, ADR-05-engine-profile, ADR-04-protocol-grammar-layer, ADR-02-extensible-engine-commands, CLI-11-gomo-cli-design, EP-01-profile-design-adr]
 ---
 # Engine profile design
-Settled design of the engine profile: the model, where each part lives, and which gomo-cli code
-moves into the library. Decisions and their reasons are in ADR-05 and planning `engine-profile`.
+An engine profile describes extra commands and output formats as data. The library loads that
+data from text and compiles it for the protocol adapter. The application supplies the text and
+decides how to present the resulting events.
+[Engine profile ADR](../adr/ADR-05-engine-profile.md) ·
+[Planning](../../features/engine-profile/planning.md)
 
 ## Intent
-An engine is described once, as data, and any product on libgomo can send its commands and read
-its output with no engine-specific code. The first source of that data is the gomo-cli `--ext`
-syntax, so existing files keep working. The move must leave the library protocol-neutral where
-it was (core, profile) and keep file I/O in the application.
+Applications can share an engine's command and output definitions. The profile format extends
+gomo-cli's existing `--ext` syntax. Protocol-neutral definitions live in the library, file I/O
+lives in the application, and wire-level behaviour lives in the adapter.
 
 ## Structure
-```
-gomo_core      tokens, LineShape, ShapeSet, Command, Value, SearchEvent      (unchanged)
-gomo_parse     Framer, LineParser, parserShape                                (unchanged)
-gomo_profile   NEW  model + loader + mapping + completion; links core, parse only
-gomo_gomocup   + command building from a profile command, terminal-line check
-gomo_gtp, gomo_katagomo   + Unsupported for profile commands (until a todo adds them)
-apps/gomo-cli  keeps rule/layout keys, CLI cell notation, built-in names, file reading, UI
-```
+| Layer | Responsibility |
+|---|---|
+| `gomo::core` | Typed tokens, `LineShape`, `ShapeSet`, `Command`, `Value` and `SearchEvent` |
+| `gomo::parse` | `Framer`, `LineParser` and `parserShape` |
+| `gomo::profile` | Profile model, text loader, event mapping, shape and frame compilation, command completion. Links `gomo::core` and `gomo::parse`. |
+| `gomo::gomocup` | Builds wire commands and installs profile shapes and frames with protocol guards |
+| gomo-cli | Reads files, handles rule and layout keys and CLI cell notation, checks built-in command names, and renders events |
 
-What moves, from where to where (EP-02..EP-06):
-
-| Today (gomo-cli) | After | Todo |
-|---|---|---|
-| `ExtType`, `ExtSource`, `ExtUntil`, `ExtField`, `ExtCommandDef` (no CLI name check) | `gomo::profile` `ArgType`, `Source`, `Until`, `Field`, `CommandDef` (+ `doc`) | EP-02 |
-| nothing (regex rules emit only `CustomEvent`) | `profile::EventMap`: target `info`/`message`/`custom <tag>` + slot-to-field table; standard tags `gomo.cell`, `gomo.status`, `gomo.progress` | EP-02 |
-| `parseExtensionFile`, `fieldValue`, the quoting `tokenize` (`core/tokenizer`) | `profile::load(file, text, Profile&)` returns errors and the unknown-head lines; one tokenizer, gomo-cli's command line uses the library's | EP-03 |
-| `extensionLineParser` (regex rules into `Tier::User`) | `profile::userShapes(profile)` for `Tier::User`; the adapter's `extraParser` seam stays | EP-04 |
-| `checkGomocupParseRules`, `kTerminalSamples`, tier-1 guard | `gomo_gomocup`: `dropGomocupTerminalShapes`, `gomocupTerminalSamples`, `gomocupProfileParser` (guard + user shapes) | EP-04 |
-| `GomocupProtocol::extension` (`setup=`, `block=`, terminator) | `gomo_gomocup` `encode::profileCommand(def, args, request)` | EP-05 |
-| `until=` predicate in `Session::extension`, `matchesToken` | `profile::completion(until, isErrorReply)` returns `Command::Until`; error classification stays a caller callback (`library-use-case-layer`) | EP-05 |
-| `Extensions`, `commandArgs` (letter cells), built-in name check, `ExtEntry` | stay in gomo-cli; `Extensions` holds a `profile::Profile` plus its entries | EP-06 |
-
-`frame`, `map` and `doc` heads come in EP-07; GomocupEngine frames in EP-09; gomo-cli frames, doc
-text and rendering of the standard tags in EP-10 (EP-07 split at its start, 2026-11-30).
+The profile line parser can be used through adapter parser hooks. Gomocup provides profile
+command encoding and profile frame assembly. The CLI reports unsupported profile commands
+and ignored profile frames when configured for GTP or KataGomo.
+[CLI design](gomo-cli.md)
 
 ## Interfaces
-Names are a sketch; each todo fixes them with doc comments in `include/gomo/profile/`.
+The [profile headers](../../include/gomo/profile/) define the model and its public API.
 
 - `profile::Profile { std::string protocol; std::vector<CommandDef> commands;
   std::vector<ShapeDef> shapes; std::vector<FrameDef> frames; }`. Plain data, copyable;
-  introspection is reading it (`find(name)`, `commandNames()`).
+  lookups use `find(name)`, `commandNames()`, `findShape(name)` and `findFrame(name)`.
 - `CommandDef { name, head, args (ArgType...), setupPosition, blockPosition, terminator,
   until (optional Until), force, doc, source }`. `name` is the command's word; whether it
   clashes with a product's own command words is the product's check.
-- `ShapeDef { tag, pattern | LineShape-style pattern, fields, EventMap map, source }`. A regex
-  rule keeps today's meaning (`custom <tag>`, fields by capture group).
-- `FrameDef { name, open, close, body (optional), map, source }` (EP-07): regex patterns as
-  text; a complete frame maps from three String fields `open`, `lines` (body joined by `\n`),
-  `close` (`frameFields()`). `checkFrameDef`. In `profile/frames.hpp`:
-  `userFrames(const Profile&) -> std::expected<std::vector<parse::FrameKind>, std::string>`
-  (kinds in profile order, named after the frames) and `frameEvent(const FrameDef&,
-  const parse::Frame&) -> SearchEvent`. The loader's `map <rule-or-frame> <target> [to=from...]`
-  head reaches the Info/Message targets and the standard tags (owner, 2026-11-30); `doc
-  <command> <text>` sets `CommandDef::doc`.
+- `ShapeDef { name, pattern, fields, EventMap map, source }` holds an ECMAScript regex and
+  one typed field per capture group. By default a match emits a `CustomEvent` tagged with the
+  rule name.
+- `FrameDef { name, open, close, body, map, source }` uses regexes to identify frame lines.
+  Without a `body` pattern, every line inside the frame qualifies as body text. With a
+  `body` pattern, unmatched lines go to the line parser while the frame stays open.
+  `userFrames` compiles the frame kinds in profile order. `frameEvent` maps a completed
+  frame from three string fields: `open`, `lines` (body joined by `\n`), and `close`.
+  [Frame API](../../include/gomo/profile/frames.hpp)
+- `map <rule-or-frame> <target> [to=from...]` selects Info, Message or a custom tag. The
+  standard custom tags describe a cell note, a status field or task progress
+  (`gomo.cell`, `gomo.status`, `gomo.progress`). The field schema applies to both
+  shapes and frames. `doc <command> <text>` sets `CommandDef::doc`.
+  [Profile file syntax](../../include/gomo/profile/loader.hpp)
 - `gomo_gomocup` (EP-09): `GomocupFrames { parse::Framer framer; std::function<SearchEvent(const
   parse::Frame&)> toEvent; }` as GomocupEngine's fourth constructor argument (fed before the
-  parser; the engine adds the Gomocup terminals; an aborted frame's lines are parsed one by one
-  before the terminal event or the close's ErrorEvent), built by `gomocupProfileFrames(profile,
-  protect)`.
+  parser), built by `gomocupProfileFrames(profile, protect)`. Gomocup terminal lines interrupt
+  a frame, including wire-level `ERROR` lines that Gomocup delivers as `MessageEvent`. The
+  adapter replays the interrupted frame line by line before handling the interrupting line or
+  delivering a connection-close error.
 - `LoadResult { std::vector<LoadError> errors; std::vector<UnknownLine> unknown; }` from
-  `load(std::string_view file, std::string_view text, Profile& into)`. Never throws; a bad line is
-  skipped and reported, the rest loads (today's behaviour).
+  `load(file, text, Profile& into, const LoadChecks& checks = {})`. Valid definitions append
+  to the profile. `map` and `doc` can refer to definitions from earlier calls. A bad line is
+  reported and skipped. `LoadChecks` lets the caller reject product-specific command and tag
+  names.
 - `std::expected<std::vector<grammar::LineShape>, std::string> userShapes(const Profile&)`:
-  compiled once, immutable after, shared by reader threads (as gomo-cli's
-  `extensionLineParser` did before EP-06); a bad shape is an error, never an exception.
+  shared compiled shapes in profile order for `Tier::User`. Invalid shapes return an error.
 - `Command::Until completion(const Until&, std::function<bool(const SearchEvent&)> isErrorReply)`
   and `bool matchesToken(const SearchEvent&, std::string_view)` in `profile/completion.hpp`
   (EP-05): a terminal event always ends it; an empty callback means no error reply; a token also
@@ -82,16 +78,19 @@ Names are a sketch; each todo fixes them with doc comments in `include/gomo/prof
   const SearchRequest&) -> std::expected<Command, EngineError>` (completion None, the caller sets
   `completion`; bad arguments or a def failing `checkCommandDef` are Unsupported), built on
   `encode::gomocupSetupLines(request)` and `encode::gomocupWallLines(layout)` in
-  `gomocup_encode.hpp` (EP-05: the layout-aware setup moved from gomo-cli; since EP-06 gomo-cli calls it
-  and its old copy is frozen in `tests/cli/legacy`);
+  `gomocup_encode.hpp`.
+  [Command encoding](../../include/gomo/gomocup/gomocup_profile.hpp)
+- `gomo_gomocup` provides
   `dropGomocupTerminalShapes(profile::Profile&) -> std::vector<profile::LoadError>` (removes and
   reports shapes matching a terminal sample) and `gomocupProfileParser(const profile::Profile&,
   parse::LineParser protect = {}) -> std::expected<parse::LineParser, std::string>` (user shapes
   behind a `Tier::Terminal` guard; `protect` lets an app guard its ABOUT reply too).
 
-### Boundary check (the dependency that must not exist afterwards)
-After EP-06: `apps/gomo-cli` defines no command or parse-rule syntax and no regex rule wiring, and
-`gomo_profile` stays I/O-free and protocol-neutral. Feature `EP-06-boundary` runs:
+### Boundary check
+
+`gomo_profile` stays I/O-free and protocol-neutral. The CLI delegates command and
+parse-rule syntax and regex wiring to the library. Feature `EP-06-boundary` checks
+these constraints.
 ```
 ! grep -rnE 'parseCommandLine|parseRuleLine|ExtParseRule|ExtCommandDef|ExtField|ExtUntil|std::regex' apps/gomo-cli \
 && test -d include/gomo/profile && test -d src/profile \
@@ -101,20 +100,19 @@ After EP-06: `apps/gomo-cli` defines no command or parse-rule syntax and no rege
 ```
 
 ## Trade-offs
-- **Regex in the library.** Kept for compatibility with existing `parse` lines; it lives in
-  `gomo_profile`, not `gomo_core`, so a consumer of the core alone does not pull `<regex>`. Typed
-  shape patterns in the syntax can come later without breaking regex rules.
-- **Error-reply classification stays outside.** `until=error` needs "is this an engine error
-  reply", which is protocol knowledge now in gomo-cli's `ProtocolCommands`. The profile takes it
-  as a callback instead of moving `ProtocolCommands` early (that is `library-use-case-layer`).
+- **Regex in the profile layer.** ECMAScript regex preserves existing `parse` definitions.
+  Consumers of the core can use typed shapes independently of the profile loader.
+- **Error-reply classification.** `until=error` uses a callback supplied by the caller,
+  so the profile layer can evaluate completion without knowing the protocol.
+  In gomo-cli, `ProtocolCommands` classifies error replies.
 - **CLI cell notation stays in the app.** The library types arguments as `Value` (`x,y` cells);
   `h8` letters are a CLI notation, so `commandArgs` stays in gomo-cli.
-- **One tokenizer moves.** The loader needs gomo-cli's quoting tokenizer; moving it beats a second
-  copy, at the cost of gomo-cli's command parser depending on `gomo::profile`.
+- **Shared tokenizer.** The loader and CLI command parser share the quoting rules in
+  `gomo::profile`.
 - **Correlation limits.** A late reply after a timeout, or a command Rapfi V3 dropped (AUD-08),
-  can reach the next command's sink (ADR-05 rule 3). Documented in the profile header, not guarded.
+  can reach the next command's sink (ADR-05 rule 3). A frame that remains open when an
+  outside line ends an `Until` command keeps assembling. Its event reaches the sink active
+  when the frame closes, if there is one.
 - **Legacy copy for the old extension tests** (owner, 2026-11-30): after EP-06 the extension
   tests that name gomo-cli's old types build against a frozen copy in `tests/` and act as the
   oracle for new tests on `profile::load`; they no longer exercise gomo-cli's own code.
-- **Gomocup only at first.** `setup=position` and `block=position` are Gomocup notions; GTP and
-  KataGomo return Unsupported for profile commands, as gomo-cli does today.

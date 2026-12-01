@@ -6,7 +6,7 @@ status: active
 owner: codex
 created: 2026-11-22
 supersedes: []
-links: [CORE-03-document-architecture-lifecycle, ADR-02-extensible-engine-commands]
+links: [CORE-03-document-architecture-lifecycle, ADR-02-extensible-engine-commands, ADR-04-protocol-grammar-layer, ADR-05-engine-profile, LIVE-04-engine-destructor-closes-transport]
 ---
 # libgomo architecture
 
@@ -19,14 +19,19 @@ The application selects the concrete adapter and transport when it opens a sessi
 
 ## Structure
 
-Arrows show direct CMake link dependencies. The parser links `gomo::core` for the
-protocol-neutral values and events it returns. [CMakeLists.txt](../../CMakeLists.txt)
+Arrows show direct CMake link dependencies. The parser links `gomo::core` for typed
+tokens, line shapes and events. The profile layer compiles declarative engine extensions
+into shapes, frames and command completion predicates. Gomocup supplies the protocol
+guards and command encoding for those profiles. [CMakeLists.txt](../../CMakeLists.txt)
 
 ```mermaid
 flowchart LR
-    adapters["gomocup / gtp / katagomo"] --> parse
+    adapters["gomocup, gtp and katagomo"] --> parse
     adapters --> core
     adapters --> transport
+    adapters -->|gomocup only| profile
+    profile --> core
+    profile --> parse
     parse --> core
     engine --> core
     engine --> threads["Threads::Threads"]
@@ -144,6 +149,11 @@ class GtpParser {
 class GomocupEngine {
     +open() expected~void~
 }
+class GomocupFrames {
+    +framer Framer
+    +toEvent(frame) SearchEvent
+}
+class Framer
 class GtpEngine {
     +open() expected~void~
 }
@@ -192,6 +202,8 @@ CommandPort <|.. KataGomoEngine
 CommandPort <|.. DeadlineEngine
 GomocupEngine o--> LineParser : hook
 GomocupEngine o--> RequestEncoder : hook
+GomocupEngine *-- GomocupFrames
+GomocupFrames *-- Framer
 GtpEngine o--> LineParser : hook
 GtpEngine o--> RequestEncoder : hook
 KataGomoEngine o--> LineParser : hook
@@ -248,10 +260,12 @@ decision and the rejected options are in
   rather than drop them. [board_layout.hpp](../../include/gomo/core/board_layout.hpp) ·
   [rules.hpp](../../include/gomo/core/rules.hpp)
 
-`Value` is the typed argument and field type used by all four
-([value.hpp](../../include/gomo/core/value.hpp)). The core still includes no I/O, thread or
-protocol header, so the dependency diagram above does not change; the adapters gain the
-`encode` builders in their own module.
+`Value` is the typed argument and field type used by these extension points.
+`ShapeSet` tries terminal, user and built-in shapes in that order. Its fallback
+`UnparsedEvent` carries the original line and typed tokens. `gomo::parse` provides the
+`Framer` that holds multi-line state for an adapter. Gomocup applies profile frames before
+the line parser. [Protocol grammar ADR](../adr/ADR-04-protocol-grammar-layer.md) ·
+[Engine profile design](engine-profile.md)
 
 ## Session lifecycle
 
@@ -259,6 +273,8 @@ The example uses `GomocupEngine` and `ProcessTransport` on POSIX. The applicatio
 transport, adapter, decorator and sink. The adapter borrows the transport, the transport
 borrows the adapter as its listener, and the decorator borrows the adapter and the active
 search sink. During a search, the adapter calls the relay owned by `DeadlineEngine`.
+Keep the transport alive through adapter destruction and keep any sink that can still
+receive an event alive through shutdown.
 
 ```mermaid
 sequenceDiagram
@@ -284,9 +300,11 @@ sequenceDiagram
 
     App->>Transport: close() from the control thread
     Transport->>Adapter: onClosed(reason) after the child is reaped
-    opt Search still active
+    opt Search still active at the adapter
         Adapter->>Deadline: onEvent(ErrorEvent{"engine connection closed"}) via relay
-        Deadline->>Sink: onEvent(ErrorEvent{"engine connection closed"})
+        opt Deadline has not claimed a timeout
+            Deadline->>Sink: onEvent(ErrorEvent{"engine connection closed"})
+        end
     end
     Transport-->>App: returns after the reader joins
     Note over App,Deadline: Destroy DeadlineEngine (joins watchdog), then GomocupEngine, then ProcessTransport.
@@ -294,12 +312,11 @@ sequenceDiagram
 
 ## First consumer: gomo-cli
 
-`gomo-cli` ([`apps/gomo-cli/`](../../apps/gomo-cli/)) is a terminal analysis tool for Gomocup
-engines and the first application on libgomo. It uses the public API only. The top-level
-option `GOMO_BUILD_CLI` adds it (POSIX only; OFF in `CMakeLists.txt`, ON in the `default` and
-`tsan` presets), and FTXUI v7.0.3 is vendored for its screen. Design:
-[gomo-cli.md](gomo-cli.md); TUI library: [ADR-03](../adr/ADR-03-cli-tui-library.md); usage: the
-[README](../../README.md#gomo-cli).
+`gomo-cli` is a terminal analysis tool and headless batch runner for Gomocup, GTP and
+KataGomo. It uses the public libgomo API and builds on POSIX with `GOMO_BUILD_CLI=ON`,
+as in the `default` and `tsan` presets. FTXUI v7.0.3 is vendored for the terminal UI.
+[CLI design](gomo-cli.md) · [TUI library ADR](../adr/ADR-03-cli-tui-library.md) ·
+[CLI usage](../../apps/gomo-cli/README.md)
 
 ```mermaid
 flowchart LR
@@ -308,46 +325,51 @@ flowchart LR
     tui --> cli["gomo_cli_core (core/)"]
     tui --> ftxui["FTXUI"]
     wiring --> cli
-    wiring --> libs["gomocup, engine, process, parse"]
+    wiring --> libs["gomocup, gtp, katagomo, engine, process, parse"]
     cli --> core
+    cli --> profile
+    cli --> threads["Threads::Threads"]
 ```
 
 | Target | Holds | May depend on |
 |---|---|---|
-| `gomo_cli_core` | game model, command parser, session state machine, event queue, view-models | `gomo::core` (plus `CloseReason` from `gomo/transport/transport.hpp`), the standard library |
-| `gomo_cli_engine` | `RawLogTransport`, the Gomocup engine stack, YXANALZ/ABOUT and `--ext` commands | the CLI core and every libgomo module, not FTXUI |
+| `gomo_cli_core` | game model, command parser, session, event queue, view models, batch runner | `gomo::core`, `gomo::profile`, `Threads::Threads` and the `CloseReason` declaration from transport |
+| `gomo_cli_engine` | `RawLogTransport`, engine stacks, protocol commands and profile wiring | the CLI core and libgomo adapters, engine, process and parse |
 | `gomo_cli_tui` | panels and key handling over the view-models | the CLI core and FTXUI |
 | `gomo-cli` (exe) | `main.cpp`: flags, wiring, FTXUI loop | all of the above |
 
-`scripts/check-cli-deps.sh` (ctest `cli01_deps`) proves three rules: the CLI core and the wiring
-include no FTXUI header; the CLI core includes no `gomo/gomocup`, `gomo/gtp`, `gomo/katagomo`,
-`gomo/process`, `wiring/` or `tui/` header; and no library file (`include/`, `src/`, the
-top-level `CMakeLists.txt` outside its `add_subdirectory`) refers to the app.
+`scripts/check-cli-deps.sh` (ctest `cli01_deps`) checks the layer boundaries. The CLI core and
+wiring include no FTXUI header. The CLI core includes no protocol adapter, process, wiring
+or TUI header. The TUI depends on the wiring only in `main.cpp`, and the library depends
+on no app code.
 
-**Engine stack.** One stack per engine process, built by the wiring
-([engine_stack.hpp](../../apps/gomo-cli/wiring/engine_stack.hpp)):
-`ProcessTransport` -> `RawLogTransport` (a `Transport` and `TransportListener` decorator that
-records every `>>` and `<<` line) -> `GomocupEngine` -> `DeadlineEngine`. The CLI core sees only
-the `EnginePort` and `CommandPort` of the `DeadlineEngine`, plus a `ProtocolCommands` object for
-Gomocup-specific commands. Teardown closes the transport first, then destroys the decorator and
-adapters, as in [Session lifecycle](#session-lifecycle).
+**Engine stack.** The wiring composes `ProcessTransport`, `RawLogTransport`, the selected
+adapter and `DeadlineEngine`. `RawLogTransport` records every `>>` and `<<` line.
+The CLI core talks to `DeadlineEngine` through `EnginePort` and `CommandPort`, and obtains
+protocol-specific commands through `ProtocolCommands`. Teardown closes the transport before
+destroying the decorator and adapter. [Engine stack](../../apps/gomo-cli/wiring/engine_stack.hpp)
 
 **Threads.** The engine's reader thread and the `DeadlineEngine` watchdog only push items
 (engine events, raw lines, close notices) onto the CLI core's `EventQueue` and call a
-non-blocking `wake()` (FTXUI `PostEvent`). The queue mutex is a leaf lock: nothing else is
-locked under it and `wake()` runs after it is released. The UI thread owns the `Session` and
-the game, makes every port call, and drains the queue on each wake and frame. Each item carries
-a generation number, so items from an engine stopped by `engine restart` are dropped.
+non-blocking `wake()` after releasing the queue mutex. The UI or batch thread owns the
+`Session` and the game, makes port calls, and drains the queue. Each item carries a generation
+number so the session can discard items from a previous engine after restart.
 [event_queue.hpp](../../apps/gomo-cli/core/event_queue.hpp)
 
 ## Trade-offs
 
-The application coordinates shutdown because it owns the session objects. It calls
-`close()` from the control thread while the adapter, decorator and any active sink are
-still alive. `GomocupEngine::onClosed()` only emits `ErrorEvent{"engine connection closed"}`
-while a search is active. If the watchdog has already timed out that search, the relay
-consumes the terminal event. [GomocupEngine source](../../src/gomocup/gomocup_engine.cpp#L136-L152) ·
-[DeadlineEngine source](../../src/engine/deadline_engine.cpp#L78-L107)
+Each adapter closes its borrowed transport in its destructor after a successful `open()`.
+For a standalone adapter, this lets scope exit end active work while the adapter and sink
+are still alive. Closing may invoke sink callbacks and join the reader, so destroy the
+adapter on the control thread with callback locks released.
+[Shutdown decision](../audit/AUD-13-engine-destructor-closes-transport.md)
+
+With `DeadlineEngine`, the application explicitly closes the transport before destroying
+the decorator, because the adapter can still call the decorator's relay during close.
+`GomocupEngine::onClosed()` can deliver `ErrorEvent{"engine connection closed"}` to the
+active sink. If the watchdog already timed out that search, the relay consumes the
+adapter's terminal event. [GomocupEngine source](../../src/gomocup/gomocup_engine.cpp#L178) ·
+[DeadlineEngine source](../../src/engine/deadline_engine.cpp#L78)
 
 The sink can be released once its terminal callback returns, including a timeout callback
 from the watchdog. [ProcessTransport](../../include/gomo/process/process_transport.hpp) ·

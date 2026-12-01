@@ -12,6 +12,11 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-01 design refresh complete. The architecture, engine profile and gomo-cli designs
+describe the shipped profile integration, multi-protocol wiring and LIVE-04 teardown.
+All five Mermaid diagrams rendered, the Draw.io PNG was regenerated with its embedded
+source, and all 28 targeted Debug tests passed.
+
 LIVE-04 (2026-12-01) done: `GomocupEngine`, `GtpEngine` and `KataGomoEngine` close their
 transport in the destructor once open() succeeded (owner choice B+A, audit AUD-13), so the
 LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (default and tsan).
@@ -122,14 +127,11 @@ LIVE-03 and LIVE-02 before it.
   wait while another thread writes a script.
 - The illegal-move check does not reject a move on a blocked (WALL) cell; BoardLayout == is
   order-sensitive.
-- The Mermaid class diagram in `docs/design/architecture.md` has not been render-checked.
 - DeadlineEngine (CORE-02): a progress callback that never returns also holds back the timeout
   error and the destructor; one that makes the wrapped engine deliver its terminal event on the
   same thread deadlocks (documented in the header, not guarded).
 - `dead1_serialization` assumes the watchdog reaches the timeout within a 250 ms window; 72
   parallel tsan runs passed, but a very loaded machine could still flake it.
-- `docs/design/architecture.md` links `deadline_engine.cpp#L78-L107` and
-  `gomocup_engine.cpp#L136-L152`; re-check them when those files change.
 - Guide pre-existing source lines over 100 columns (about 18) were left alone (no restyle outside changed text).
 - check-doc-comments.sh is a heuristic: it checks types, aliases, free functions and public methods, not data members or enumerators (those are reviewed by hand). Overrides need their own `///` line each; accepting one group comment for them in the script would loosen the rule, so it needs an owner decision.
 - GtpEngine::stop() is a no-op by protocol: docs/audit/AUD-02 (KataGomo reads stdin on one thread; genmove cannot be interrupted). Limits persist in the engine between searches.

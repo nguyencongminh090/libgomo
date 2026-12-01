@@ -6,7 +6,7 @@ status: active
 owner: claude
 created: 2026-11-28
 supersedes: []
-links: [gomo-cli, ADR-03-cli-tui-library, CLI-01-cmake-skeleton-ftxui]
+links: [gomo-cli, ADR-03-cli-tui-library, CLI-01-cmake-skeleton-ftxui, EP-08-engine-profile-design, EP-10-cli-frames-tags-docs]
 ---
 # gomo-cli design
 Settled design of the gomo-cli app; lives with the code in `apps/gomo-cli/`. The full reasoning,
@@ -29,11 +29,13 @@ flowchart LR
     wiring --> core
     wiring --> lib["gomo::gomocup, gtp, katagomo, engine, process, parse"]
     core --> gcore["gomo::core (ports, model, events)"]
+    core --> profile["gomo::profile (profile model and loader)"]
+    core --> threads["Threads::Threads"]
 ```
 
 | Target | Directory | May include | Must not include |
 |---|---|---|---|
-| `gomo_cli_core` (static) | `apps/gomo-cli/core` | `gomo/core/*`, `gomo/transport/transport.hpp` (CloseReason only), the standard library; links `Threads` | `ftxui/`, `gomo/gomocup`, `gomo/gtp`, `gomo/katagomo`, `gomo/process`, `wiring/`, `tui/` |
+| `gomo_cli_core` (static) | `apps/gomo-cli/core` | `gomo/core/*`, `gomo/profile/*`, `gomo/transport/transport.hpp` (CloseReason only) and the standard library. Links `Threads::Threads`. | `ftxui/`, `gomo/gomocup`, `gomo/gtp`, `gomo/katagomo`, `gomo/process`, `wiring/`, `tui/` |
 | `gomo_cli_engine` (static) | `apps/gomo-cli/wiring` | the core, every libgomo module | `ftxui/` |
 | `gomo_cli_tui` (static) | `apps/gomo-cli/tui` (panels, shell) | the core, FTXUI | `wiring/` |
 | `gomo-cli` (exe) | `apps/gomo-cli/tui/main.cpp` | everything above | nothing of the library may include it |
@@ -42,8 +44,8 @@ flowchart LR
 include no FTXUI, core includes no protocol/process/wiring/tui headers, no file in
 `apps/gomo-cli/tui/` other than `main.cpp` includes `wiring/`, and no library file refers to
 `apps/`. The app is built only with `GOMO_BUILD_CLI=ON` (the `default` and `tsan` presets; OFF in
-`CMakeLists.txt`) on POSIX. Usage (flags, keys, commands, batch mode, `--ext`):
-[README](../../README.md#gomo-cli).
+`CMakeLists.txt`) on POSIX. See the [CLI usage guide](../../apps/gomo-cli/README.md) for flags,
+keys, commands, batch mode and `--ext`.
 
 ## Interfaces
 - Core to engine: `EnginePort` and `CommandPort` references only; protocol-specific commands and
@@ -60,12 +62,32 @@ include no FTXUI, core includes no protocol/process/wiring/tui headers, no file 
   view-model structs; `tui::Shell` accepts injected `FileIo` callbacks for filesystem-free
   `save`/`load` unit testing.
 
+## Engine profiles
+
+- Startup reads `--ext` files and passes their text to `profile::load`. The CLI keeps the
+  `rule` and `layout` heads, built-in command name checks and conversion of board notation
+  into typed coordinates. [Extension loader](../../apps/gomo-cli/core/extension_file.cpp)
+- Gomocup wiring builds profile commands, line parsers and frames. The parser and framer
+  protect the built-in ABOUT reply used to identify the engine and finish a stop nudge.
+  With GTP or KataGomo, loading reports each ignored frame, and profile commands return
+  `Unsupported`. [Engine profile design](engine-profile.md)
+- TUI and batch `help <command>` show the profile command's arguments and optional `doc`
+  text. [Help formatting](../../apps/gomo-cli/core/extension_file.cpp)
+- `Session` keeps the latest `gomo.cell` note per cell, `gomo.status` value per key and
+  `gomo.progress` report for the active request. The Analysis panel displays these reports.
+  The board overlays cell marks only when the analysis belongs to the current position.
+  Other profile tags appear in the custom rows. Displayed engine text goes through
+  `escapeControls`. [Standard reports](../../apps/gomo-cli/core/standard_tags.hpp) ·
+  [View models](../../apps/gomo-cli/core/view_models.cpp)
+
 ## Trade-offs
 - Vendoring FTXUI grows the repo by about 1.2 MB, but keeps the default preset offline and pinned.
 - One queue for all producers gives the console a total order of lines and events at the cost of
   one mutex per push.
 - Request sinks live until the engine stack is destroyed, which costs a few bytes per request and
-  rules out a late event reaching a freed sink.
+  keeps them available during shutdown. The stack closes `RawLogTransport` before destroying
+  `DeadlineEngine`, so the relay can process events emitted during close.
+  [Session lifecycle](architecture.md#session-lifecycle)
 
 ## Decisions after the planning
 The planning is frozen; these owner decisions (2026-11-28) change what it says. Details are in
@@ -74,7 +96,6 @@ each todo's Evidence.
   error (CLI-08).
 - gomo-cli never sends `YXSHOWINFO`; `apps/gomo-cli/examples/rapfi.ext` offers it as `showinfo`
   (it puts Rapfi V3 into GUI mode) (CLI-08, CLI-09).
-- The Analysis panel opens with `a` and is not in the Tab cycle (CLI-08).
 - Extension commands take `setup=position` to send START and YXBOARD first (CLI-09).
 - A relative engine path with `/` is resolved from the caller's directory before the child's
   chdir, in ProcessTransport (CLI-12).
@@ -84,7 +105,7 @@ each todo's Evidence.
 - `engine restart` draws "restarting" first: the shell marks the restart and `render()` posts
   the wake that runs it; while marked every engine action, `stop` included, is refused, and a
   quit before the frame cancels it (CLI-16, owner 2026-11-28).
-- The analysis panel lists the latest parse-rule CustomEvent per tag (never `about`) for the
+- The Analysis panel lists the latest non-standard CustomEvent per tag (excluding `about`) for the
   active request only, so a plain `cmd`'s events are not listed; rows stay for another
   position, like the table; at most 4 rows (CLI-14, owner 2026-11-28).
 
