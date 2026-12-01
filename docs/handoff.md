@@ -12,6 +12,10 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-01 workspace cleanup removed generated CMake build trees, the temporary
+install check, and the unpacked CLI package. The CLI archive was retained after
+checking its contents against the unpacked copy. Smoke passed before cleanup.
+
 2026-12-01 CORE-11 done after owner review. The guide and PDF clarify platform support,
 blocking-search deadlines and the full suite's formatter requirement. All four approved
 acceptance checks passed, including both CMake consumer paths in fresh builds.
