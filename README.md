@@ -1,4 +1,4 @@
-<h1>
+<h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/libgomo-duplex-logo-dark.svg">
     <img src="./docs/brand/libgomo-duplex-logo.svg" alt="libgomo" width="320">

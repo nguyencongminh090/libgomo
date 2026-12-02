@@ -41,7 +41,7 @@ See `AUD-17`.
 2026-12-03 the owner selected ImageGen concept 09, Duplex Stones. The SVG
 wordmarks and icons are in `docs/brand/libgomo-duplex-*.svg`. The light and
 dark proofs and 16-pixel icon samples are in `docs/reports/libgomo-duplex-preview.png`.
-The root README uses the matching wordmark for light and dark themes.
+The root README centers the matching wordmark for light and dark themes.
 
 2026-12-02 drafted a libgomo logo. The standalone SVGs are in `docs/brand/`.
 The browser-rendered preview is in `docs/reports/libgomo-logo-preview.png`.
