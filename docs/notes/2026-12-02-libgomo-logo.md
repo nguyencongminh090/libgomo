@@ -28,4 +28,7 @@ The owner selected 09, Duplex Stones. Delivered four SVGs in `docs/brand/`
 using the `libgomo-duplex-` prefix. Checked both wordmarks in Firefox and both
 icons at 16, 32 and 64 pixels. The proof is `docs/reports/libgomo-duplex-preview.png`.
 
+Added the theme-aware wordmark to the root README heading and checked both
+themes in Firefox.
+
 Remove this note after 2026-12-09.

@@ -1,4 +1,9 @@
-# libgomo
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/libgomo-duplex-logo-dark.svg">
+    <img src="./docs/brand/libgomo-duplex-logo.svg" alt="libgomo" width="320">
+  </picture>
+</h1>
 
 libgomo is a C++23 library for connecting applications to Gomoku engines. Applications use
 `EnginePort` to start searches. Protocol adapters translate requests into engine commands and
