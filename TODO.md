@@ -10,7 +10,6 @@
 - [ ] **WKR-14.** Emscripten preset and Worker transport - size M - [detail](docs/todo/WKR-14-wasm-preset-worker-transport.md)
 
 ## Active
-- [~] **WKR-03.** Split thread-using code from thread-free targets - size M - [detail](docs/todo/WKR-03-thread-free-targets.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -59,6 +58,7 @@
 - [x] **TRANS-02.** The deadline fires when a stdin write is blocked - size M - [detail](docs/todo/TRANS-02-deadline-blocked-write.md)
 - [x] **WKR-01.** Scheduler interface under DeadlineEngine - size M - [detail](docs/todo/WKR-01-scheduler-interface.md)
 - [x] **WKR-02.** PumpTransport helper for single-thread hosts - size M - [detail](docs/todo/WKR-02-pump-transport.md)
+- [x] **WKR-03.** Split thread-using code from thread-free targets - size M - [detail](docs/todo/WKR-03-thread-free-targets.md)
 - [x] **WKR-04.** Transport::writeLines and profile-driven unit grouping - size M - [detail](docs/todo/WKR-04-transport-write-lines.md)
 - [x] **WKR-05.** Score kinds MateUnknown and MatedUnknown - size M - [detail](docs/todo/WKR-05-score-mate-unknown.md)
 - [x] **WKR-06.** InfoEvent sideToMove, pvCount and blackView - size M - [detail](docs/todo/WKR-06-info-event-side-to-move-field.md)

@@ -12,7 +12,11 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-2026-12-02 WKR-02 done and committed; next: WKR-03.
+2026-12-02 WKR-03 done. `GOMO_ENABLE_THREADS=OFF` builds the adapters with
+`gomo::pump` and `gomo::deadline`. The dependency check and both installed-package searches
+passed. The default suite passed with 368 tests and seven optional live skips, including
+a successful Release build and style checks. The native search example returned a move
+against Rapfi V2. Next worker todo is WKR-07.
 
 2026-12-02 WKR-01 done (uncommitted, in the shared worktree with WKR-02 edits): `Scheduler`/`ThreadScheduler`/`ManualScheduler`, `DeadlineEngine` on timers instead of threads. Full suite 375/375. `dead1_callback` flakes about 4% now (was 0.5%): test race, see the todo Evidence. Next: WKR-02 (already in progress in the tree), then WKR-03.
 

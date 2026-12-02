@@ -322,7 +322,7 @@ sequenceDiagram
         end
     end
     Transport-->>App: returns after the reader joins
-    Note over App,Deadline: Destroy DeadlineEngine (joins watchdog), then GomocupEngine, then ProcessTransport.
+    Note over App,Deadline: Destroy DeadlineEngine (cancels timers and joins running tasks), then GomocupEngine, then ProcessTransport.
 ```
 
 ## First consumer: gomo-cli
@@ -364,7 +364,7 @@ The CLI core talks to `DeadlineEngine` through `EnginePort` and `CommandPort`, a
 protocol-specific commands through `ProtocolCommands`. Teardown closes the transport before
 destroying the decorator and adapter. [Engine stack](../../apps/gomo-cli/wiring/engine_stack.hpp)
 
-**Threads.** The engine's reader thread and the `DeadlineEngine` watchdog only push items
+**Threads.** The engine's reader thread and `ThreadScheduler` tasks only push items
 (engine events, raw lines, close notices) onto the CLI core's `EventQueue` and call a
 non-blocking `wake()` after releasing the queue mutex. The UI or batch thread owns the
 `Session` and the game, makes port calls, and drains the queue. Each item carries a generation
@@ -382,11 +382,11 @@ adapter on the control thread with callback locks released.
 With `DeadlineEngine`, the application explicitly closes the transport before destroying
 the decorator, because the adapter can still call the decorator's relay during close.
 `GomocupEngine::onClosed()` can deliver `ErrorEvent{"engine connection closed"}` to the
-active sink. If the watchdog already timed out that search, the relay consumes the
+active sink. If the deadline already expired, the relay consumes the
 adapter's terminal event. [GomocupEngine source](../../src/gomocup/gomocup_engine.cpp#L178),
 [DeadlineEngine source](../../src/engine/deadline_engine.cpp#L78)
 
 The sink can be released once its terminal callback returns, including a timeout callback
-from the watchdog. [ProcessTransport](../../include/gomo/process/process_transport.hpp),
+from the scheduler. [ProcessTransport](../../include/gomo/process/process_transport.hpp),
 [GomocupEngine](../../include/gomo/gomocup/gomocup_engine.hpp),
 [DeadlineEngine](../../include/gomo/engine/deadline_engine.hpp)
