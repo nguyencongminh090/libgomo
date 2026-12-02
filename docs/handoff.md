@@ -12,6 +12,9 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-02 drafted a libgomo logo. The standalone SVGs are in `docs/brand/`.
+The browser-rendered preview is in `docs/reports/libgomo-logo-preview.png`.
+
 2026-12-02 WKR-09 done. `setOption` validates typed profile settings and returns `Busy`
 during a search. The Gomocup request encoder reads all four search-limit bindings from the
 profile. Native and CLI searches against live Rapfi V3 passed. CTest passed 379/379, including
