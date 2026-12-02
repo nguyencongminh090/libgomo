@@ -92,6 +92,13 @@ std::expected<GomocupFrames, std::string> gomocupProfileFrames(const profile::Pr
     if (!kinds) return std::unexpected(std::move(kinds.error()));
     GomocupFrames frames;
     if (kinds->empty()) return frames;
+    std::vector<profile::FrameMapper> mappers;
+    mappers.reserve(profile.frames.size());
+    for (const profile::FrameDef& def : profile.frames) {
+        auto mapper = profile::compileFrameMapper(def, profile.winrateScale);
+        if (!mapper) return std::unexpected(std::move(mapper.error()));
+        mappers.push_back(std::move(*mapper));
+    }
     for (parse::FrameKind& kind : *kinds) {
         const std::string name = kind.name;
         if (auto added = frames.framer.add(std::move(kind)); !added) {
@@ -110,8 +117,8 @@ std::expected<GomocupFrames, std::string> gomocupProfileFrames(const profile::Pr
             })));
     }
     // Frame::kind indexes the profile's frames: the Framer holds only these kinds, in this order.
-    frames.toEvent = [defs = profile.frames](const parse::Frame& frame) {
-        return profile::frameEvent(defs.at(frame.kind), frame);
+    frames.toEvent = [mappers = std::move(mappers)](const parse::Frame& frame) {
+        return mappers.at(frame.kind)(frame);
     };
     return frames;
 }
@@ -139,6 +146,7 @@ bool hasControl(std::string_view text) {
 bool fits(profile::ArgType type, const Value& value, const Position& position) {
     using profile::ArgType;
     switch (type) {
+    case ArgType::Score: return false;
     case ArgType::Int: return std::holds_alternative<std::int64_t>(value);
     case ArgType::Double: {
         // NaN or an infinity would go on the wire as text no engine reads as a number.

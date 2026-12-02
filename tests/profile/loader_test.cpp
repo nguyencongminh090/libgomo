@@ -261,5 +261,5 @@ TEST_CASE("wkr06_profile: winrate perspective loads, validates and combines with
           "t.ext:1: missing perspective=<side-to-move|black|white|unknown>");
     CHECK(onlyError("winrate perspective=bogus\n") ==
           "t.ext:1: bad perspective 'bogus' (side-to-move, black, white or unknown)");
-    CHECK(onlyError("winrate foo=bar\n") == "t.ext:1: unknown key 'foo' (perspective)");
+    CHECK(onlyError("winrate foo=bar\n") == "t.ext:1: unknown key 'foo' (perspective, scale)");
 }

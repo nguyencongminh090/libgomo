@@ -6,7 +6,7 @@
 // and both Rates to double; Coord and Label to Coord; Text to std::string. formatInt,
 // formatDouble and formatCoord print exactly what gomo::format(Value) prints for those values.
 // RelativeMove has no Value alternative: its colour is relative to the side to move, while
-// Value's Move carries an absolute Side. Range, Score and Duration have none either.
+// Value's Move carries an absolute Side. Range and Duration have none either.
 #pragma once
 
 #include <chrono>

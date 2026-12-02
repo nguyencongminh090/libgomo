@@ -26,8 +26,9 @@ std::expected<std::vector<grammar::LineShape>, std::string> userShapes(const Pro
                                    " capture groups but " + std::to_string(def.fields.size()) +
                                    " fields");
         }
-        grammar::LineMatcher matcher = [regex, fields = def.fields, map = def.map](
-                                           std::string_view line) -> std::optional<SearchEvent> {
+        grammar::LineMatcher matcher =
+            [regex, fields = def.fields, map = def.map,
+             scale = profile.winrateScale](std::string_view line) -> std::optional<SearchEvent> {
             std::match_results<std::string_view::const_iterator> match;
             if (!std::regex_search(line.begin(), line.end(), match, *regex)) return std::nullopt;
             std::vector<std::pair<std::string, Value>> typed;
@@ -42,7 +43,7 @@ std::expected<std::vector<grammar::LineShape>, std::string> userShapes(const Pro
                 if (!value) return std::nullopt;
                 typed.emplace_back(fields[i].name, std::move(*value));
             }
-            return toEvent(map, typed);
+            return toEvent(map, typed, scale);
         };
         shapes.push_back(grammar::customShape(def.name, std::move(matcher)));
     }

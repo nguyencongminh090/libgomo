@@ -25,7 +25,8 @@ enum class ArgType {
     Bool,    ///< `true`/`false`, `1`/`0`, `yes`/`no`, `on`/`off`.
     Coord,   ///< One cell, `x,y` (0-based).
     Coords,  ///< One or more cells; for a command argument, only the last one.
-    String   ///< The word as is.
+    String,  ///< The word as is.
+    Score    ///< A score capture (eval or mate); available only in output rules.
 };
 
 /// Where a definition came from, for `file:line` messages.
@@ -74,9 +75,9 @@ struct CommandDef {
     bool operator==(const CommandDef&) const = default;
 };
 
-/// One typed field a shape reads from a line (a regex capture group, in group order).
+/// One typed field captured by a shape or frame rule.
 struct Field {
-    std::string name{};                 ///< The field key, unique in its shape.
+    std::string name{};                 ///< The field key, unique in its definition.
     ArgType     type{ArgType::String};  ///< How the captured text is typed.
 
     /// Compares name and type.
@@ -124,10 +125,18 @@ struct ShapeDef {
     bool operator==(const ShapeDef&) const = default;
 };
 
+/// A single typed capture searched for in the lines of a frame (ADR-11).
+struct FrameField {
+    Field       field{};    ///< Name and type of the capture.
+    std::string pattern{};  ///< ECMAScript regex with one capture group.
+
+    /// Compares the field and pattern.
+    bool operator==(const FrameField&) const = default;
+};
+
 /// A block of lines the engine prints: an open line, body lines, a close line (ADR-05 rule 4).
-/// Each pattern is an ECMAScript regex found in the line (std::regex_search); its groups are not
-/// used. A complete frame becomes one event through `map`, from three String fields (frameFields):
-/// `open` and `close` (those lines) and `lines` (the body lines joined by `\n`, empty for none).
+/// Each structural pattern is an ECMAScript regex found in the line (std::regex_search). A
+/// complete frame becomes one event through `map`, using frameFields() and any typed captures.
 struct FrameDef {
     std::string name{};   ///< The frame name; unique among the frames and shapes of a profile.
     std::string open{};   ///< A line it is found in starts the frame.
@@ -137,12 +146,14 @@ struct FrameDef {
     std::optional<std::string> body{};
     EventMap                   map{};     ///< What a complete frame becomes.
     Source                     source{};  ///< Its file and line.
+    std::vector<FrameField>    fields{};  ///< Typed captures in declaration order.
 
     /// Compares every field.
     bool operator==(const FrameDef&) const = default;
 };
 
-/// The field names a FrameDef's map reads, in this order: `open`, `lines`, `close` (all String).
+/// The built-in String field names a frame's map reads: `open`, `lines` (body joined by newlines),
+/// and `close`. Typed captures follow these fields.
 [[nodiscard]] std::span<const std::string_view> frameFields();
 
 /// Capability declarations from a profile; omitted fields keep the adapter's default (ADR-08).
@@ -175,7 +186,8 @@ struct Profile {
     std::vector<ShapeDef>   shapes{};        ///< In load order; tried in this order.
     std::vector<FrameDef>   frames{};  ///< In load order; the first whose open test fits wins.
     /// Whose point of view the engine's reported win rate uses (ADR-10).
-    WinratePerspective winratePerspective{WinratePerspective::Unknown};
+    WinratePerspective    winratePerspective{WinratePerspective::Unknown};
+    std::optional<double> winrateScale{};  ///< Raw value that represents a win probability of 1.0.
 
     /// The command called `name`, or nullptr.
     [[nodiscard]] const CommandDef* find(std::string_view name) const;
@@ -193,9 +205,10 @@ struct InfoField {
     std::span<const ArgType> types{};  ///< Accepted field types.
 };
 
-/// The InfoEvent targets: `depth`, `nodes`, `elapsed` (Int ms), `score` (Int, Score::Eval),
+/// The InfoEvent targets: `depth`, `nodes`, `pvCount`, `elapsed` (Int ms), `score` (Int or Score),
 /// `mate` (Int: n >= 0 is MateIn n, n < 0 is MatedIn -n), `pv` (Coord or Coords), and one
-/// Candidate from `candidate.rank`, `.move`, `.score`, `.mate`, `.visits`, `.winrate`,
+/// Candidate from `candidate.rank` or zero-based `candidate.index`, `.move`, `.score`,
+/// `.mate`, `.visits`, `.winrate`,
 /// `.drawrate` (Double) and `.pv`.
 [[nodiscard]] std::span<const InfoField> infoFields();
 
@@ -233,15 +246,16 @@ struct StandardField {
 [[nodiscard]] std::expected<void, std::string> checkShapeDef(const ShapeDef& shape);
 
 /// Checks `frame` on its own: a name, open and close patterns, a body pattern that is not empty
-/// when set, and a map checkShapeDef accepts for the String fields of frameFields(). Patterns are
-/// not compiled here. The error is one line.
+/// when set, nonempty capture patterns, and a map checkShapeDef accepts for its fields.
+/// Patterns are not compiled here. The error is one line.
 [[nodiscard]] std::expected<void, std::string> checkFrameDef(const FrameDef& frame);
 
 /// Applies `map` to the typed fields of one match (name, value), in line order. A field the
-/// match lacks (an unmatched optional group) or whose value does not fit its target is skipped,
-/// so the result is always an event; for a shape that passed checkShapeDef only the first can
-/// happen. Pure; safe on any thread.
+/// match lacks or whose value does not fit its target is skipped. When `winrateScale` is set,
+/// candidate win rates are divided by it and kept when they fall in [0, 1]. Pure; safe on any
+/// thread.
 [[nodiscard]] SearchEvent toEvent(const EventMap&                                map,
-                                  std::span<const std::pair<std::string, Value>> fields);
+                                  std::span<const std::pair<std::string, Value>> fields,
+                                  std::optional<double> winrateScale = std::nullopt);
 
 }  // namespace gomo::profile

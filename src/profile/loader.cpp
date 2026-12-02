@@ -1,12 +1,14 @@
 #include "gomo/profile/loader.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <expected>
 #include <limits>
 #include <regex>
 #include <span>
 #include <utility>
 
+#include "frame_pattern.hpp"
 #include "gomo/core/position.hpp"
 #include "gomo/core/token.hpp"
 
@@ -52,6 +54,7 @@ std::optional<ArgType> typeNamed(std::string_view name) noexcept {
     if (name == "coord") return ArgType::Coord;
     if (name == "coords") return ArgType::Coords;
     if (name == "string") return ArgType::String;
+    if (name == "score") return ArgType::Score;
     return std::nullopt;
 }
 
@@ -319,6 +322,33 @@ std::expected<FrameDef, std::string> parseFrameLine(std::span<const Token> words
     return frame;
 }
 
+constexpr std::string_view kFieldKeys[] = {"regex", "type"};
+
+std::expected<FrameField, std::string> parseFieldLine(std::span<const Token> words,
+                                                      const FrameDef&        frame) {
+    if (words.empty() || !isName(words[0].text)) {
+        return Fail("expected field <name> regex=\"...\" type=<type>");
+    }
+    const std::string& name = words[0].text;
+    if (std::ranges::contains(frameFields(), name) ||
+        std::ranges::any_of(
+            frame.fields, [&](const FrameField& capture) { return capture.field.name == name; })) {
+        return Fail("frame '" + frame.name + "' already has field '" + name + "'");
+    }
+    auto options = keyValues(words.subspan(1), kFieldKeys);
+    if (!options) return Fail(options.error());
+    const Token* regex = options->get("regex");
+    if (!regex || regex->text.empty()) return Fail("missing regex=\"...\"");
+    const Token* type = options->get("type");
+    if (!type) return Fail("missing type=<type>");
+    const auto parsed = typeNamed(type->text);
+    if (!parsed) return Fail("bad field type '" + type->text + "'");
+    if (auto pattern = detail::compileFieldPattern(regex->text); !pattern) {
+        return Fail("field '" + name + "': " + pattern.error());
+    }
+    return FrameField{Field{name, *parsed}, regex->text};
+}
+
 std::expected<EventMap, std::string> parseTarget(std::string_view text, std::string_view name,
                                                  const Profile& known, const LoadChecks& checks) {
     if (text == "info") return EventMap{Target::Info, {}, {}};
@@ -439,7 +469,7 @@ std::expected<void, std::string> parseCapabilitiesLine(std::span<const Token> wo
     return {};
 }
 
-constexpr std::string_view kWinrateKeys[] = {"perspective"};
+constexpr std::string_view kWinrateKeys[] = {"perspective", "scale"};
 
 std::optional<WinratePerspective> parsePerspective(std::string_view text) noexcept {
     if (text == "side-to-move") return WinratePerspective::SideToMove;
@@ -453,13 +483,28 @@ std::expected<void, std::string> parseWinrateLine(std::span<const Token> words, 
     auto options = keyValues(words, kWinrateKeys);
     if (!options) return std::unexpected(options.error());
     const Token* perspective = options->get("perspective");
-    if (!perspective) return Fail("missing perspective=<side-to-move|black|white|unknown>");
-    const auto parsed = parsePerspective(perspective->text);
-    if (!parsed) {
-        return Fail("bad perspective '" + perspective->text +
-                    "' (side-to-move, black, white or unknown)");
+    const Token* scale       = options->get("scale");
+    if (!perspective && !scale) {
+        return Fail("missing perspective=<side-to-move|black|white|unknown>");
     }
-    into.winratePerspective = *parsed;
+    auto view = into.winratePerspective;
+    if (perspective) {
+        const auto parsed = parsePerspective(perspective->text);
+        if (!parsed) {
+            return Fail("bad perspective '" + perspective->text +
+                        "' (side-to-move, black, white or unknown)");
+        }
+        view = *parsed;
+    }
+    if (scale) {
+        const auto parsed = lex::parseDouble(scale->text);
+        if (!parsed || !std::isfinite(*parsed) || *parsed <= 0) {
+            return Fail("winrate scale must be a positive finite number, got '" + scale->text +
+                        "'");
+        }
+        into.winrateScale = *parsed;
+    }
+    into.winratePerspective = view;
     return {};
 }
 
@@ -472,8 +517,9 @@ std::string LoadError::message() const {
 LoadResult load(std::string_view file, std::string_view text, Profile& into,
                 const LoadChecks& checks) {
     LoadResult  result;
-    int         number = 0;
-    std::size_t start  = 0;
+    FrameDef*   fieldFrame = nullptr;
+    int         number     = 0;
+    std::size_t start      = 0;
     while (start <= text.size()) {
         const auto end  = text.find('\n', start);
         auto       line = text.substr(start, end == std::string_view::npos ? end : end - start);
@@ -486,12 +532,14 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
         };
         auto words = tokenize(stripComment(line));
         if (!words) {
+            fieldFrame = nullptr;
             fail(words.error().text + " (column " + std::to_string(words.error().column) + ")");
             continue;
         }
         if (words->empty()) continue;
         const Token&                 head = (*words)[0];
         const std::span<const Token> rest = std::span<const Token>(*words).subspan(1);
+        if (head.quoted || head.text != "field") fieldFrame = nullptr;
         if (!head.quoted && head.text == "command") {
             auto def = parseCommandLine(rest, into, checks);
             if (!def) {
@@ -516,6 +564,15 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
             }
             frame->source = std::move(source);
             into.frames.push_back(std::move(*frame));
+            fieldFrame = &into.frames.back();
+        } else if (!head.quoted && head.text == "field") {
+            if (!fieldFrame) {
+                fail("field must follow its frame or another field of that frame");
+                continue;
+            }
+            auto field = parseFieldLine(rest, *fieldFrame);
+            if (field) fieldFrame->fields.push_back(std::move(*field));
+            else fail(field.error());
         } else if (!head.quoted && head.text == "map") {
             if (auto mapped = parseMapLine(rest, into, checks); !mapped) fail(mapped.error());
         } else if (!head.quoted && head.text == "doc") {
@@ -552,6 +609,9 @@ std::optional<Value> fieldValue(ArgType type, std::string_view text) {
     }
     case ArgType::Coords: return std::nullopt;
     case ArgType::String: return Value{std::string(text)};
+    case ArgType::Score:
+        if (auto score = lex::parseScore(text)) return Value{*score};
+        return std::nullopt;
     }
     return std::nullopt;
 }

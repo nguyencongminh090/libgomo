@@ -79,6 +79,7 @@ foreach(group frame map doc)
   add_test(NAME ep07_${group} COMMAND gomo_profile_tests "-tc=ep07_${group}*")
 endforeach()
 add_test(NAME wkr06_profile COMMAND gomo_profile_tests "-tc=wkr06_*")
+add_test(NAME wkr07_syntax COMMAND gomo_profile_tests "-tc=wkr07_*")
 
 # WKR-08: capabilities declared in profiles, adapter defaults, requestStop and EngineInfo.
 add_executable(gomo_wkr08_tests main.cpp profile/wkr08_capabilities_test.cpp)

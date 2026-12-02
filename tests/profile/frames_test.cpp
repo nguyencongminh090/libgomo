@@ -80,6 +80,104 @@ CustomEvent frameCustom(std::string tag, std::string open, std::string lines, st
 
 }  // namespace
 
+TEST_CASE("wkr07_fields captures open, body and close in declaration order") {
+    Profile    profile;
+    const auto result = loadInto(profile, R"ext(
+frame report open="^BEGIN [0-9]+$" close="^END .+$"
+field index regex="^BEGIN (\d+)$" type=int
+field eval regex="^EVAL (\S+)$" type=score
+field moves regex="^PV (.*)$" type=coords
+field label regex="^END (.+)$" type=string
+field absent regex="^ABSENT (\d+)$" type=int
+map report custom:analysis header=open body=lines footer=close rank=index score=eval pv=moves label=label missing=absent
+)ext");
+    REQUIRE(result.errors.empty());
+    REQUIRE(result.unknown.empty());
+    const std::vector<std::string> lines{"BEGIN 2",      "EVAL bad",   "EVAL +M*", "EVAL -M2",
+                                         "PV 4,5 wrong", "PV 4,5 6,7", "END done"};
+    const auto                     events = frameEvents(profile, lines);
+    REQUIRE(events.size() == 1);
+    CHECK(events[0] ==
+          SearchEvent{CustomEvent{"analysis",
+                                  {{"header", std::string{"BEGIN 2"}},
+                                   {"body", std::string{"EVAL bad\nEVAL +M*\nEVAL -M2\n"
+                                                        "PV 4,5 wrong\nPV 4,5 6,7"}},
+                                   {"footer", std::string{"END done"}},
+                                   {"rank", std::int64_t{2}},
+                                   {"score", Score{Score::Kind::MateUnknown, 0}},
+                                   {"pv", std::vector<Coord>{{4, 5}, {6, 7}}},
+                                   {"label", std::string{"done"}}}}});
+}
+
+TEST_CASE("wkr07_validation rejects invalid field rules at their source and keeps loading") {
+    Profile    profile;
+    const auto result = loadInto(profile, R"ext(field orphan regex="(x)" type=string
+frame report open=^BEGIN close=^END
+field badRegex regex="(" type=string
+field noGroup regex=x type=string
+field tooMany regex="(x)(y)" type=string
+field badType regex="(x)" type=wat
+field lines regex="(x)" type=string
+field count regex="^N (\d+)$" type=int
+field count regex="(x)" type=string
+map report info depth=count
+field late regex="(x)" type=string
+)ext");
+    REQUIRE(result.unknown.empty());
+    REQUIRE(result.errors.size() == 8);
+    const std::pair<int, std::string_view> errors[] = {
+        {1, "field must follow"},         {3, "bad regex"},
+        {4, "exactly one capture group"}, {5, "exactly one capture group"},
+        {6, "bad field type 'wat'"},      {7, "already has field 'lines'"},
+        {9, "already has field 'count'"}, {11, "field must follow"}};
+    for (std::size_t i = 0; i < result.errors.size(); ++i) {
+        CHECK(result.errors[i].source == Source{"t.ext", errors[i].first});
+        CHECK(result.errors[i].text.contains(errors[i].second));
+    }
+    REQUIRE(profile.frames.size() == 1);
+    REQUIRE(profile.frames[0].fields.size() == 1);
+    const auto events = frameEvents(profile, {"BEGIN", "N 42", "END"});
+    REQUIRE(events.size() == 1);
+    CHECK(std::get<InfoEvent>(events[0]).depth == 42);
+    profile.frames[0].fields[0].pattern = "(";
+    const auto mapper                   = compileFrameMapper(profile.frames[0]);
+    REQUIRE_FALSE(mapper.has_value());
+    CHECK(mapper.error().starts_with("report: field 'count': bad regex"));
+}
+
+TEST_CASE("wkr07_info maps zero-based index, typed score, PV count and scaled rate") {
+    Profile    profile;
+    const auto result = loadInto(profile, R"ext(
+winrate perspective=unknown scale=100
+frame report open=^BEGIN close=^END
+field id regex="^BEGIN (\S+)$" type=int
+field score regex="^S (\S+)$" type=score
+field total regex="^N (\S+)$" type=int
+field rate regex="^W (\S+)$" type=double
+map report info pvCount=total score=score candidate.score=score candidate.index=id candidate.winrate=rate
+)ext");
+    REQUIRE(result.errors.empty());
+    REQUIRE(profile.frames.size() == 1);
+    const auto mapper = compileFrameMapper(profile.frames[0], profile.winrateScale);
+    REQUIRE(mapper.has_value());
+    const parse::Frame frame{.open = "BEGIN 0", .body = {"S -M*", "N 2", "W 42.5"}, .close = "END"};
+    const auto         info = std::get<InfoEvent>((*mapper)(frame));
+    REQUIRE(info.candidates.size() == 1);
+    CHECK(info.pvCount == 2);
+    CHECK(info.score == Score{Score::Kind::MatedUnknown, 0});
+    CHECK(info.candidates[0].score == info.score);
+    CHECK(info.candidates[0].rank == 1);
+    CHECK(info.candidates[0].winrate == 0.425);
+
+    const parse::Frame malformed{
+        .open = "BEGIN 2147483647", .body = {"N 0", "W 100.1"}, .close = "END"};
+    CHECK((*mapper)(malformed) == SearchEvent{InfoEvent{}});
+    const auto error = loadInto(profile, "winrate perspective=white scale=0\n");
+    REQUIRE(error.errors.size() == 1);
+    CHECK(profile.winrateScale == 100);
+    CHECK(profile.winratePerspective == WinratePerspective::Unknown);
+}
+
 TEST_CASE("ep07_frame frame lines become FrameDefs with their source") {
     Profile    profile;
     LoadResult result =

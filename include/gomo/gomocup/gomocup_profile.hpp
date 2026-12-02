@@ -43,11 +43,12 @@ namespace gomo {
     const profile::Profile& profile, parse::LineParser protect = {});
 
 /// Frames for GomocupEngine's constructor: the profile's frames (profile::userFrames) in profile
-/// order, each complete frame mapped by profile::frameEvent, with terminal tests for the lines
-/// parseGomocupLine reads as terminal and every line `protect` parses to anything but
+/// order, each complete frame mapped by a compiled profile mapper, with terminal tests for the
+/// lines parseGomocupLine reads as terminal and every line `protect` parses to anything but
 /// UnparsedEvent, so a frame never claims a move or, for example, an application's ABOUT reply. No
 /// kinds when the profile has no frames. The tests and the mapper are immutable and safe to run on
-/// several reader threads; `protect` must be too. Errors: those of profile::userFrames.
+/// several reader threads; `protect` must be too. Errors: those of profile::userFrames and
+/// profile::compileFrameMapper.
 [[nodiscard]] std::expected<GomocupFrames, std::string> gomocupProfileFrames(
     const profile::Profile& profile, parse::LineParser protect = {});
 

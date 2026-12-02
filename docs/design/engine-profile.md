@@ -46,16 +46,18 @@ The [profile headers](../../include/gomo/profile/) define the model and its publ
 - `ShapeDef { name, pattern, fields, EventMap map, source }` holds an ECMAScript regex and
   one typed field per capture group. By default a match emits a `CustomEvent` tagged with the
   rule name.
-- `FrameDef { name, open, close, body, map, source }` uses regexes to identify frame lines.
+- `FrameDef { name, open, close, body, map, source, fields }` uses regexes to identify frame lines.
   Without a `body` pattern, every line inside the frame qualifies as body text. With a
   `body` pattern, unmatched lines go to the line parser while the frame stays open.
-  `userFrames` compiles the frame kinds in profile order. `frameEvent` maps a completed
-  frame from three string fields: `open`, `lines` (body joined by `\n`), and `close`.
+  `userFrames` compiles the frame kinds in profile order. `compileFrameMapper` compiles
+  each field's capture regex and maps the first valid typed capture along with `open`,
+  `lines` (body joined by `\n`), and `close`. Use `frameEvent` for a one-off conversion.
   [Frame API](../../include/gomo/profile/frames.hpp)
 - `map <rule-or-frame> <target> [to=from...]` selects Info, Message or a custom tag. The
   standard custom tags describe a cell note, a status field or task progress
   (`gomo.cell`, `gomo.status`, `gomo.progress`). The field schema applies to both
   shapes and frames. `doc <command> <text>` sets `CommandDef::doc`.
+  `winrate scale=<number>` tells the mapper which raw win-rate value represents 1.0.
   [Profile file syntax](../../include/gomo/profile/loader.hpp)
 - `gomo_gomocup` (EP-09): `GomocupFrames { parse::Framer framer; std::function<SearchEvent(const
   parse::Frame&)> toEvent; }` as GomocupEngine's fourth constructor argument (fed before the

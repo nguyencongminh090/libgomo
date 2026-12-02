@@ -2,7 +2,7 @@
 id: WKR-07-frame-typed-fields
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -25,5 +25,11 @@ Features are in `docs/features.json` (added by the owner 2026-12-02). A feature 
 
 ## Evidence
 
+- 2026-12-02: Baseline smoke passed. `ctest --preset default -R 'wkr07_' --no-tests=error
+  --output-on-failure` passed `wkr07_syntax`. All 10 targeted existing profile tests passed.
+  The WKR-06 diagnostic now names `scale` as a valid key. The legacy encoder oracle continues
+  to check its original value types and rejects the newly added `Score` type.
+
 ## Links
 [ADR-11-frame-typed-fields](../adr/ADR-11-frame-typed-fields.md)
+[AUD-15-profile-frame-field-mapping](../audit/AUD-15-profile-frame-field-mapping.md)

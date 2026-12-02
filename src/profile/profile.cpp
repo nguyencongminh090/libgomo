@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <set>
@@ -13,6 +14,7 @@ namespace {
 using Fail = std::unexpected<std::string>;
 
 constexpr std::array kInt{ArgType::Int};
+constexpr std::array kScore{ArgType::Int, ArgType::Score};
 constexpr std::array kDouble{ArgType::Double};
 constexpr std::array kCell{ArgType::Coord};
 constexpr std::array kLine{ArgType::Coord, ArgType::Coords};
@@ -21,12 +23,14 @@ constexpr std::array kInfoFields{
     InfoField{"depth", kInt},
     InfoField{"nodes", kInt},
     InfoField{"elapsed", kInt},
-    InfoField{"score", kInt},
+    InfoField{"score", kScore},
     InfoField{"mate", kInt},
     InfoField{"pv", kLine},
+    InfoField{"pvCount", kInt},
     InfoField{"candidate.rank", kInt},
+    InfoField{"candidate.index", kInt},
     InfoField{"candidate.move", kCell},
-    InfoField{"candidate.score", kInt},
+    InfoField{"candidate.score", kScore},
     InfoField{"candidate.mate", kInt},
     InfoField{"candidate.visits", kInt},
     InfoField{"candidate.winrate", kDouble},
@@ -74,6 +78,7 @@ std::string_view typeName(ArgType type) {
     case ArgType::Coord: return "coord";
     case ArgType::Coords: return "coords";
     case ArgType::String: return "string";
+    case ArgType::Score: return "score";
     }
     return "string";
 }
@@ -138,6 +143,12 @@ std::optional<Score> asMate(const Value& value) {
     return *v >= 0 ? Score{Score::Kind::MateIn, *v} : Score{Score::Kind::MatedIn, -*v};
 }
 
+std::optional<Score> asScore(const Value& value) {
+    if (const auto* score = std::get_if<Score>(&value)) return *score;
+    if (auto eval = asSmallInt(value)) return Score{Score::Kind::Eval, *eval};
+    return std::nullopt;
+}
+
 std::optional<std::vector<Coord>> asLine(const Value& value) {
     if (const auto* v = std::get_if<Coord>(&value)) return std::vector<Coord>{*v};
     if (const auto* v = std::get_if<std::vector<Coord>>(&value)) return *v;
@@ -146,10 +157,10 @@ std::optional<std::vector<Coord>> asLine(const Value& value) {
 
 // Writes `value` into the InfoEvent target `to`; `candidate` collects the candidate.* targets.
 void setInfo(InfoEvent& info, Candidate& candidate, bool& hasCandidate, std::string_view to,
-             const Value& value) {
+             const Value& value, std::optional<double> winrateScale) {
     auto setCandidate = [&](auto& slot, auto read) {
         if (auto v = read(value)) {
-            slot         = *v;
+            slot         = std::move(*v);
             hasCandidate = true;
         }
     };
@@ -160,31 +171,46 @@ void setInfo(InfoEvent& info, Candidate& candidate, bool& hasCandidate, std::str
     } else if (to == "elapsed") {
         if (auto v = asInt(value)) info.elapsed = std::chrono::milliseconds{*v};
     } else if (to == "score") {
-        if (auto v = asSmallInt(value)) info.score = Score{Score::Kind::Eval, *v};
+        if (auto v = asScore(value)) info.score = *v;
     } else if (to == "mate") {
         if (auto v = asMate(value)) info.score = *v;
     } else if (to == "pv") {
         if (auto v = asLine(value)) info.principalVariation = std::move(*v);
+    } else if (to == "pvCount") {
+        if (auto v = asSmallInt(value); v && *v > 0) info.pvCount = *v;
     } else if (to == "candidate.rank") {
         setCandidate(candidate.rank, asSmallInt);
+    } else if (to == "candidate.index") {
+        if (auto v = asSmallInt(value); v && *v >= 0 && *v < std::numeric_limits<int>::max()) {
+            candidate.rank = *v + 1;
+            hasCandidate   = true;
+        }
     } else if (to == "candidate.move") {
         if (const auto* v = std::get_if<Coord>(&value)) {
             candidate.move = *v;
             hasCandidate   = true;
         }
     } else if (to == "candidate.score") {
-        if (auto v = asSmallInt(value)) {
-            candidate.score = Score{Score::Kind::Eval, *v};
-            hasCandidate    = true;
-        }
+        setCandidate(candidate.score, asScore);
     } else if (to == "candidate.mate") {
         setCandidate(candidate.score, asMate);
     } else if (to == "candidate.visits") {
         setCandidate(candidate.visits, asInt);
-    } else if (to == "candidate.winrate" || to == "candidate.drawrate") {
+    } else if (to == "candidate.winrate") {
+        setCandidate(candidate.winrate, [&](const Value& field) -> std::optional<double> {
+            const auto* rate = std::get_if<double>(&field);
+            if (!rate) return std::nullopt;
+            if (!winrateScale) return *rate;
+            const double scale = *winrateScale;
+            if (std::isfinite(scale) && scale > 0 && *rate >= 0 && *rate <= scale) {
+                return *rate / scale;
+            }
+            return std::nullopt;
+        });
+    } else if (to == "candidate.drawrate") {
         if (const auto* v = std::get_if<double>(&value)) {
-            (to == "candidate.winrate" ? candidate.winrate : candidate.drawrate) = *v;
-            hasCandidate                                                         = true;
+            candidate.drawrate = *v;
+            hasCandidate       = true;
         }
     } else if (to == "candidate.pv") {
         setCandidate(candidate.principalVariation, asLine);
@@ -261,6 +287,9 @@ std::expected<void, std::string> checkCommandDef(const CommandDef& def) {
         return Fail(def.name + ": bad terminator");
     }
     if (hasControl(def.doc)) return Fail(def.name + ": doc holds a control character");
+    if (std::ranges::contains(def.args, ArgType::Score)) {
+        return Fail(def.name + ": score is an output field type");
+    }
     for (std::size_t i = 0; i + 1 < def.args.size(); ++i) {
         if (def.args[i] == ArgType::Coords) return Fail(def.name + ": coords must be last");
     }
@@ -314,6 +343,9 @@ std::expected<void, std::string> checkShapeDef(const ShapeDef& shape) {
         if (targets.contains("candidate.score") && targets.contains("candidate.mate")) {
             return Fail(shape.name + ": candidate.score and candidate.mate both fill one score");
         }
+        if (targets.contains("candidate.rank") && targets.contains("candidate.index")) {
+            return Fail(shape.name + ": candidate.rank and candidate.index both fill the rank");
+        }
         return {};
     case Target::Message:
         if (!map.tag.empty()) return Fail(shape.name + ": message target takes no tag");
@@ -330,15 +362,22 @@ std::expected<void, std::string> checkFrameDef(const FrameDef& frame) {
     if (frame.open.empty()) return Fail(frame.name + ": frame has no open pattern");
     if (frame.close.empty()) return Fail(frame.name + ": frame has no close pattern");
     if (frame.body && frame.body->empty()) return Fail(frame.name + ": empty body pattern");
-    // The map is checked as a shape's would be, over the frame's three String fields.
+    // The map is checked as a shape's would be, including the frame's built-in fields.
     ShapeDef shape{.name = frame.name, .pattern = frame.open, .fields = {}, .map = frame.map};
     for (std::string_view field : kFrameFields) {
         shape.fields.push_back(Field{std::string(field), ArgType::String});
     }
+    for (const FrameField& capture : frame.fields) {
+        if (capture.pattern.empty()) {
+            return Fail(frame.name + ": empty regex for field '" + capture.field.name + "'");
+        }
+        shape.fields.push_back(capture.field);
+    }
     return checkShapeDef(shape);
 }
 
-SearchEvent toEvent(const EventMap& map, std::span<const std::pair<std::string, Value>> fields) {
+SearchEvent toEvent(const EventMap& map, std::span<const std::pair<std::string, Value>> fields,
+                    std::optional<double> winrateScale) {
     switch (map.target) {
     case Target::Info: {
         InfoEvent info;
@@ -346,7 +385,7 @@ SearchEvent toEvent(const EventMap& map, std::span<const std::pair<std::string, 
         bool      hasCandidate = false;
         for (const FieldMap& entry : map.fields) {
             if (const Value* value = lookup(fields, entry.from)) {
-                setInfo(info, candidate, hasCandidate, entry.to, *value);
+                setInfo(info, candidate, hasCandidate, entry.to, *value, winrateScale);
             }
         }
         if (hasCandidate) info.candidates.push_back(std::move(candidate));

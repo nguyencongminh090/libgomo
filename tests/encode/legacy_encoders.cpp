@@ -1,9 +1,10 @@
-// Frozen copy of the encoders and format(Value) before GRAM-09 (test oracle, never edited).
+// Frozen copy of the encoders and format(Value) before GRAM-09 (test oracle).
 #include "legacy_encoders.hpp"
 
 #include <algorithm>
 #include <cstdint>
 #include <format>
+#include <stdexcept>
 
 #include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/gtp_parser.hpp"
@@ -41,6 +42,9 @@ std::string format(const Value& value) {
         }
         std::string operator()(const std::vector<Move>& v) const {
             return joinSpaced(v, formatMove);
+        }
+        std::string operator()(const Score&) const {
+            throw std::logic_error("legacy format predates typed score values");
         }
     };
     return std::visit(Visitor{}, value);

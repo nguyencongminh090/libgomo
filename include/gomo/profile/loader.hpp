@@ -8,11 +8,16 @@
 //       <end>: terminal, error, custom:<tag>, token:<text>; <type>: int, double, bool, coord,
 //       coords (last only), string.
 //   parse <name> regex=<ECMAScript> [fields=<name>:<type>,...]   (one field per capture group;
-//       types int, double, bool, coord, string). The match becomes CustomEvent{name, fields}.
+//       types int, double, bool, coord, string, score). The match becomes CustomEvent{name,
+//       fields}.
 //   frame <name> open=<ECMAScript> close=<ECMAScript> [body=<ECMAScript>]   (EP-07) A block of
 //       lines; a complete one becomes CustomEvent{name, open, lines, close} (String fields; the
 //       body lines joined by `\n`). Without body= every line inside is a body line. Frame and
 //       parse rule names share one namespace (both are tags).
+//   field <name> regex=<ECMAScript> type=<type>   (WKR-07, ADR-11) Adds a typed field to the
+//       preceding frame. Put the field lines directly after their frame and before its map.
+//       The pattern has one capture group. Types are the parse types plus coords (a list of x,y
+//       cells separated by whitespace). The first valid capture in the frame supplies the field.
 //   map <rule-or-frame> info|message|custom:<tag> [<to>=<from>...]   (EP-07) Re-targets an
 //       earlier parse rule or frame, once: its event becomes an InfoEvent (`to` an infoFields()
 //       name), a MessageEvent (exactly `text=<from>`) or CustomEvent{tag} (a standard tag such as
@@ -23,8 +28,9 @@
 //   capabilities [can_stop=<bool>] [blocks_host=<bool>] [enforceable_deadline=<bool>]
 //                [rectangular=<bool>] [max_multi_pv=<int>] [analysis=<bool>]   (WKR-08, ADR-08)
 //       Declares engine capabilities; omitted keys keep adapter defaults or earlier declarations.
-//   winrate perspective=side-to-move|black|white|unknown   (WKR-06, ADR-10)
-//       Declares whose point of view the engine's reported win rate uses.
+//   winrate [perspective=side-to-move|black|white|unknown] [scale=<positive number>]
+//       Declares the engine's viewpoint (ADR-10) and raw value for a probability of 1 (ADR-11).
+//       At least one key is required. Mapped win rates are left as reported if scale is omitted.
 // Any other head (`rule`, `layout`, ...) is returned to the caller as an UnknownLine.
 #pragma once
 
@@ -78,7 +84,8 @@ struct LoadChecks {
 };
 
 /// Parses `text`, named `file` in messages, appends its valid `command`, `parse` and `frame`
-/// definitions to `into` and applies its `map` and `doc` lines to definitions `into` already
+/// definitions to `into`, adds `field` captures to the preceding frame, and applies its `map` and
+/// `doc` lines to definitions `into` already
 /// holds (also from an earlier call). A bad line is skipped and reported, leaving `into` as it
 /// was; so is a name `into` already holds or that `checks` rejects. Lines with any
 /// other head are returned unread, except one that does not tokenize (an unterminated quote),
@@ -87,7 +94,7 @@ struct LoadChecks {
                               const LoadChecks& checks = {});
 
 /// Types one captured field text: Int, Double, Bool (`true`/`1`/`yes`/`on` and their opposites),
-/// String, and Coord as `x,y` within the largest board. Empty when the text does not fit the
+/// String, Score, and Coord as `x,y` within the largest board. Empty when the text does not fit the
 /// type, and always for Coords. Pure; safe on any thread.
 [[nodiscard]] std::optional<Value> fieldValue(ArgType type, std::string_view text);
 

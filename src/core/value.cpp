@@ -35,6 +35,7 @@ std::string format(const Value& value) {
         std::string operator()(const std::vector<Move>& v) const {
             return joinSpaced(v, formatMove);
         }
+        std::string operator()(const Score& v) const { return lex::formatScore(v); }
     };
     return std::visit(Visitor{}, value);
 }

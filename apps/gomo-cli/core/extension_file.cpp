@@ -27,6 +27,7 @@ std::string_view typeName(profile::ArgType type) noexcept {
     case profile::ArgType::Coord: return "coord";
     case profile::ArgType::Coords: return "coords";
     case profile::ArgType::String: return "string";
+    case profile::ArgType::Score: return "score";
     }
     return "string";
 }
