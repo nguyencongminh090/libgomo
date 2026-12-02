@@ -24,9 +24,9 @@ and the full `WKR-10-suite` (381/381 CTest including Release build and installed
 7 optional live skipped, plus core-deps, format, doc-comments, line-length and harness checks).
 See `AUD-17`.
 
-2026-12-03 prepared nine ImageGen logo concepts for the owner to review. The
-comparison sheet and numbered PNGs are in the review bundle linked from the
-logo note. The owner will select a direction before adoption.
+2026-12-03 the owner selected ImageGen concept 09, Duplex Stones. The SVG
+wordmarks and icons are in `docs/brand/libgomo-duplex-*.svg`. The light and
+dark proofs and 16-pixel icon samples are in `docs/reports/libgomo-duplex-preview.png`.
 
 2026-12-02 drafted a libgomo logo. The standalone SVGs are in `docs/brand/`.
 The browser-rendered preview is in `docs/reports/libgomo-logo-preview.png`.

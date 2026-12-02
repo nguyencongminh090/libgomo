@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="474" height="120" viewBox="0 0 474 120"
+     role="img" aria-labelledby="libgomo-duplex-logo-dark-title libgomo-duplex-logo-dark-desc">
+  <title id="libgomo-duplex-logo-dark-title">libgomo</title>
+  <desc id="libgomo-duplex-logo-dark-desc">Two Gomoku stones form a circle split by a rising staircase.</desc>
+  <g transform="translate(4 4)">
+    <path fill="#8EA9FF" d="M5.404 80A56 56 0 0 1 102.637 25H75V44H51V62H27V80Z"/>
+    <path fill="#FF6A00" d="M107.498 34A56 56 0 0 1 10.756 89H36V71H60V53H84V34Z"/>
+  </g>
+  <g transform="translate(136 4)" fill="#F4F7FF" fill-rule="evenodd">
+    <path d="M0 19h14v65H0z"/>
+    <circle cx="30" cy="26.5" r="8"/>
+    <path d="M23 37h14v47H23z"/>
+    <path d="M46 19h14v22
+             c3.8-3.5 8.4-5.5 13.7-5.5C86.3 35.5 96 46.1 96 60
+             s-9.7 24.5-22.3 24.5c-5.3 0-9.9-2-13.7-5.5v5H46z
+             M71.7 48.8a11.2 11.2 0 1 0 0 22.4a11.2 11.2 0 1 0 0-22.4z"/>
+    <path d="M134 41v-4.5h14v44.3c0 15-8.8 24.2-24.7 24.2
+             c-9.7 0-17.7-4.5-22.2-12.4l11.7-7.1c2.5 3.8 6.3 6.4 10.7 6.4
+             c6.9 0 10.5-4.5 10.5-11.6v-1.8c-3.8 3.8-8.5 5.6-13.6 5.6
+             c-12.4 0-21.7-10.3-21.7-24.3c0-13.9 9.3-24.3 21.7-24.3
+             c5.4 0 9.8 2 13.6 5.5z
+             M123.2 48.6a11.2 11.2 0 1 0 0 22.4a11.2 11.2 0 1 0 0-22.4z"/>
+    <path d="M177.35 35.25a24.75 24.75 0 1 1 0 49.5a24.75 24.75 0 1 1 0-49.5z
+             M177.35 48.8a11.2 11.2 0 1 0 0 22.4a11.2 11.2 0 1 0 0-22.4z"/>
+    <path d="M206.5 36.5h14v3.9c3.1-3.4 7-4.9 10.8-4.9
+             c6 0 11.1 2.7 14.4 7.6c3.8-4.9 8.9-7.6 14.9-7.6
+             c11.2 0 18.4 7.3 18.4 19.3V84h-14V57c0-5.3-3-8.4-7.1-8.4
+             c-4.9 0-8.4 3.7-8.4 9.1V84h-14V57c0-5.3-3-8.4-7.1-8.4
+             c-4.9 0-7.9 3.7-7.9 9.1V84h-14z"/>
+    <path d="M308.6 35.25a24.75 24.75 0 1 1 0 49.5a24.75 24.75 0 1 1 0-49.5z
+             M308.6 48.8a11.2 11.2 0 1 0 0 22.4a11.2 11.2 0 1 0 0-22.4z"/>
+  </g>
+</svg>

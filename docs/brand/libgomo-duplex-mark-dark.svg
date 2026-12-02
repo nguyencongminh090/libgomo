@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"
+     role="img" aria-labelledby="libgomo-duplex-mark-dark-title libgomo-duplex-mark-dark-desc">
+  <title id="libgomo-duplex-mark-dark-title">libgomo Duplex Stones mark</title>
+  <desc id="libgomo-duplex-mark-dark-desc">Two Gomoku stones form a circle split by a rising staircase.</desc>
+  <g transform="translate(4 4)">
+    <path fill="#8EA9FF" d="M5.404 80A56 56 0 0 1 102.637 25H75V44H51V62H27V80Z"/>
+    <path fill="#FF6A00" d="M107.498 34A56 56 0 0 1 10.756 89H36V71H60V53H84V34Z"/>
+  </g>
+</svg>
