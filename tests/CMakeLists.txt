@@ -137,7 +137,8 @@ add_test(NAME wkr05_parse COMMAND gomo_parse_tests "-tc=wkr05_*")
 add_executable(gomo_engine_tests
   main.cpp
   engine/blocking_search_test.cpp
-  engine/deadline_engine_test.cpp)
+  engine/deadline_engine_test.cpp
+  engine/wkr01_scheduler_test.cpp)
 target_link_libraries(gomo_engine_tests PRIVATE gomo::engine)
 target_include_directories(gomo_engine_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_engine_tests)
@@ -145,6 +146,7 @@ add_test(NAME port_blocking COMMAND gomo_engine_tests "-tc=port_blocking*")
 foreach(group timeout intime nodeadline callback serialization)
   add_test(NAME dead1_${group} COMMAND gomo_engine_tests "-tc=dead1_${group}*")
 endforeach()
+add_test(NAME wkr01_scheduler COMMAND gomo_engine_tests "-tc=wkr01_*")
 add_test(NAME core4_failed_start COMMAND gomo_engine_tests "-tc=core4_failed_start*")
 add_test(NAME ext02_engine COMMAND gomo_engine_tests "-tc=ext02_*")
 

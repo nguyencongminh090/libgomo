@@ -66,7 +66,8 @@ gomo_configure_library(profile)
 target_link_libraries(gomo_profile PUBLIC gomo::core gomo::parse)
 
 # Blocking helpers on top of the engine port. Uses threads, so it is not part of the core.
-add_library(gomo_engine STATIC src/engine/blocking_search.cpp src/engine/deadline_engine.cpp)
+add_library(gomo_engine STATIC src/engine/blocking_search.cpp src/engine/deadline_engine.cpp
+                        src/engine/thread_scheduler.cpp)
 gomo_configure_library(engine)
 target_link_libraries(gomo_engine PUBLIC gomo::core Threads::Threads)
 

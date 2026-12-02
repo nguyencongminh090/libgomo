@@ -3,25 +3,29 @@
 #include <utility>
 #include <variant>
 
+#include "gomo/engine/thread_scheduler.hpp"
+
 namespace gomo {
 
 DeadlineEngine::DeadlineEngine(EnginePort& inner) : DeadlineEngine(inner, Options{}) {}
 
 DeadlineEngine::DeadlineEngine(EnginePort& inner, Options options)
-    : inner_(inner), options_(options) {
+    : inner_(inner), options_(options), ownedScheduler_(std::make_unique<ThreadScheduler>()),
+      scheduler_(*ownedScheduler_) {
     commands_ = dynamic_cast<CommandPort*>(&inner_);
-    stopper_  = std::thread([this] { stopper(); });
-    watchdog_ = std::thread([this] { watchdog(); });
+}
+
+DeadlineEngine::DeadlineEngine(EnginePort& inner, Options options, Scheduler& scheduler)
+    : inner_(inner), options_(options), scheduler_(scheduler) {
+    commands_ = dynamic_cast<CommandPort*>(&inner_);
 }
 
 DeadlineEngine::~DeadlineEngine() {
-    {
-        std::lock_guard lock(mutex_);
-        quit_ = true;
-    }
-    cv_.notify_all();
-    watchdog_.join();
-    stopper_.join();
+    std::unique_lock lock(mutex_);
+    quit_ = true;
+    disarmTimer();
+    // A task that already started finishes (it may be inside a blocked stop()).
+    cv_.wait(lock, [this] { return timerTasks_ == 0; });
 }
 
 bool DeadlineEngine::supports(const Rules& rules) const { return inner_.supports(rules); }
@@ -55,13 +59,11 @@ std::expected<void, EngineError> DeadlineEngine::startSearch(const Position& pos
         sink_     = &sink;
         id        = ++searchId_;
         stopSent_ = false;
+        disarmTimer();
         if (limits.turnTime && limits.turnTime->count() > 0) {
-            deadline_ = Clock::now() + *limits.turnTime + options_.grace;
-        } else {
-            deadline_.reset();
+            armTimer(*limits.turnTime + options_.grace);
         }
     }
-    cv_.notify_all();
     auto started = inner_.startSearch(position, limits, relay_);
     if (!started) {
         std::optional<Queued> dropped;
@@ -75,7 +77,7 @@ std::expected<void, EngineError> DeadlineEngine::startSearch(const Position& pos
                 // if the search did end through the relay, finishSearch owns the command.
                 if (sink_) dropped = std::exchange(queued_, std::nullopt);
                 sink_ = nullptr;
-                deadline_.reset();
+                disarmTimer();
             }
         }
         if (dropped) dropped->sink->onEvent(ErrorEvent{"search failed to start; command not sent"});
@@ -119,7 +121,7 @@ void DeadlineEngine::finishSearch(std::unique_lock<std::mutex>& lock, const Sear
     // Claim the terminal event now. Keep startSearch Busy until in-flight progress returns,
     // even if the timed-out engine answers while delivery is pending.
     auto* sink = std::exchange(sink_, nullptr);
-    deadline_.reset();
+    disarmTimer();
     terminalPending_ = true;
     cv_.wait(lock, [this] { return progressCallbacks_ == 0; });
     terminalPending_ = false;
@@ -198,46 +200,51 @@ void DeadlineEngine::passOn(Queued queued) {
     if (!sent) queued.sink->onEvent(ErrorEvent{"command could not be sent"});
 }
 
-// Calls the wrapped stop() for the watchdog. A stop() can block behind a write that a full
-// stdin pipe stalls (TRANS-02); the watchdog must still reach its timeout meanwhile.
-void DeadlineEngine::stopper() {
-    std::unique_lock lock(mutex_);
-    while (!quit_) {
-        cv_.wait(lock, [this] { return quit_ || stopRequested_; });
-        if (quit_) return;
-        stopRequested_ = false;
-        lock.unlock();
-        inner_.stop();
-        lock.lock();
-    }
+// Schedules the next deadline step; a task of an older generation does nothing.
+void DeadlineEngine::armTimer(std::chrono::milliseconds delay) {
+    const std::uint64_t generation = ++timerGeneration_;
+    ++timerTasks_;
+    timer_ = scheduler_.schedule(delay, [this, generation] { onTimer(generation); });
 }
 
-// One long-lived thread: it never joins itself, so a sink may start the next search from onEvent.
-void DeadlineEngine::watchdog() {
-    std::unique_lock lock(mutex_);
-    while (!quit_) {
-        if (!deadline_) {
-            cv_.wait(lock, [this] { return quit_ || deadline_.has_value(); });
-            continue;
-        }
-        const auto at = *deadline_;
-        const auto id = searchId_;
-        const bool changed =
-            cv_.wait_until(lock, at, [&] { return quit_ || searchId_ != id || deadline_ != at; });
-        if (changed) continue;
-
-        if (!stopSent_) {
-            stopSent_      = true;
-            deadline_      = Clock::now() + options_.grace;
-            stopRequested_ = true;  // the stopper calls it: stop() may block on a stalled write
-            cv_.notify_all();
-            continue;
-        }
-        // sink_ is set here: every path that clears sink_ also resets deadline_.
-        detached_ = true;
-        finishSearch(lock, ErrorEvent{"engine did not answer"}, true);
-        lock.lock();
+// Invalidates the live timer; if its task never started, it is accounted for here.
+void DeadlineEngine::disarmTimer() {
+    ++timerGeneration_;
+    if (!timer_) return;
+    if (scheduler_.cancel(*timer_)) {
+        --timerTasks_;
+        cv_.notify_all();
     }
+    timer_.reset();
+}
+
+// First step at turnTime + grace: stop() the engine. Second, one grace later: give up on it.
+void DeadlineEngine::onTimer(std::uint64_t generation) {
+    struct Done {
+        DeadlineEngine& engine;
+        ~Done() {
+            std::lock_guard lock(engine.mutex_);
+            --engine.timerTasks_;
+            engine.cv_.notify_all();
+        }
+    };
+    const Done done{*this};
+
+    std::unique_lock lock(mutex_);
+    if (quit_ || generation != timerGeneration_ || !sink_) return;
+    timer_.reset();  // this task is the timer that fired
+    if (!stopSent_) {
+        stopSent_ = true;
+        // The next timer is armed before stop(): stop() can block behind a write that a full
+        // stdin pipe stalls (TRANS-02), and the timeout must still be reached.
+        armTimer(options_.grace);
+        lock.unlock();
+        inner_.stop();
+        return;
+    }
+    // sink_ is set here: every path that clears sink_ also disarms the timer.
+    detached_ = true;
+    finishSearch(lock, ErrorEvent{"engine did not answer"}, true);
 }
 
 }  // namespace gomo

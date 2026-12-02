@@ -4,12 +4,13 @@
 #include <condition_variable>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <mutex>
 #include <optional>
-#include <thread>
 
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
+#include "gomo/engine/scheduler.hpp"
 
 namespace gomo {
 
@@ -20,14 +21,14 @@ namespace gomo {
 /// the destructor waits for that write: close the transport first.
 ///
 /// A search with `Limits::turnTime` > 0 has a deadline of turnTime + grace. At it the wrapped
-/// engine's stop() is called. After one more grace the watchdog commits to delivering
+/// engine's stop() is called. After one more grace the engine commits to delivering
 /// ErrorEvent{"engine did not answer"}. The late engine events are dropped. startSearch returns
 /// Busy until timeout delivery begins and the inner engine's terminal event has arrived. An
 /// engine that never answers stays Busy; close it. No turnTime (or 0) means no deadline.
 ///
 /// The terminal callback starts after all earlier callbacks for that search have returned.
 /// The caller can release the sink once the terminal callback returns. Events reach the sink
-/// from the wrapped engine's thread, or from the watchdog thread for the timeout error, with
+/// from the wrapped engine's thread, or from a Scheduler task for the timeout error, with
 /// the state mutex unlocked. The sink may call startSearch from either thread. A progress
 /// callback that never returns also holds back the timeout error (and the destructor), and one
 /// that makes the wrapped engine deliver its terminal event on the same thread deadlocks.
@@ -39,11 +40,16 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
         std::chrono::milliseconds grace{2000};
     };
 
-    /// Wraps `inner` with the default Options. `inner` must outlive this object.
+    /// Wraps `inner` with the default Options and a ThreadScheduler it owns. `inner` must outlive
+    /// this object.
     explicit DeadlineEngine(EnginePort& inner);
-    /// Wraps `inner` with the given Options. `inner` must outlive this object.
+    /// Wraps `inner` with the given Options and a ThreadScheduler it owns.
     DeadlineEngine(EnginePort& inner, Options options);
-    /// Stops and joins the watchdog thread; delivers no further event.
+    /// Wraps `inner` and times it on `scheduler`, which must outlive this object. Its tasks may
+    /// call stop() and deliver the timeout error, so they must run apart from one another (a task
+    /// blocked in a stalled write must not hold back a later one).
+    DeadlineEngine(EnginePort& inner, Options options, Scheduler& scheduler);
+    /// Cancels the timers and waits for a running timer task; delivers no further event.
     ~DeadlineEngine() override;
     DeadlineEngine(const DeadlineEngine&)            = delete;
     DeadlineEngine& operator=(const DeadlineEngine&) = delete;
@@ -100,29 +106,30 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
     void onInnerEvent(const SearchEvent& event);
     void finishSearch(std::unique_lock<std::mutex>& lock, const SearchEvent& event,
                       bool timedOut = false);
-    void watchdog();
-    void stopper();
+    void armTimer(std::chrono::milliseconds delay);  // mutex_ held
+    void disarmTimer();                              // mutex_ held
+    void onTimer(std::uint64_t generation);
 
-    using Clock = std::chrono::steady_clock;
-
-    EnginePort&             inner_;
-    const Options           options_;
-    Relay                   relay_{*this};
-    std::mutex              mutex_;
-    std::condition_variable cv_;
-    std::thread             watchdog_;
-    std::thread             stopper_;  // runs the deadline's inner stop(), off the watchdog
-    bool                    stopRequested_{false};
-    bool                    quit_{false};
-    EventSink*              sink_{nullptr};  // the caller's sink while a search runs
+    EnginePort&                inner_;
+    const Options              options_;
+    std::unique_ptr<Scheduler> ownedScheduler_;  // set when no Scheduler was given
+    Scheduler&                 scheduler_;
+    Relay                      relay_{*this};
+    std::mutex                 mutex_;
+    std::condition_variable    cv_;
+    bool                       quit_{false};
+    // The one live timer. A task whose generation differs is stale and does nothing.
+    std::optional<Scheduler::TimerId> timer_;
+    std::uint64_t                     timerGeneration_{0};
+    std::size_t                       timerTasks_{0};  // scheduled and neither run nor cancelled
+    EventSink*                        sink_{nullptr};  // the caller's sink while a search runs
     bool detached_{false};  // a search timed out and the engine has not answered it yet
     // A terminal event is claimed, waiting for progress callbacks.
     bool terminalPending_{false};
     // Progress callbacks running outside the mutex.
-    std::size_t                      progressCallbacks_{0};
-    bool                             stopSent_{false};
-    std::uint64_t                    searchId_{0};
-    std::optional<Clock::time_point> deadline_;
+    std::size_t   progressCallbacks_{0};
+    bool          stopSent_{false};
+    std::uint64_t searchId_{0};
 
     // A command kept by execute(force) until this object's search ends.
     struct Queued {
