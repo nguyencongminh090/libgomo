@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 
+#include "gomo/core/coord.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/limits.hpp"
 #include "gomo/core/position.hpp"
@@ -17,6 +18,8 @@ struct SearchRequest {
     Rules    rules{};   ///< Rules set by setRules (the adapter's default if never set).
     Position position;  ///< Position to search from.
     Limits   limits{};  ///< Limits of this search.
+    /// Root moves excluded for this search (full replace per search, ADR-09).
+    std::vector<Coord> rootExclusions{};
 };
 
 /// The lines of one encoded search request, or why it cannot be sent.

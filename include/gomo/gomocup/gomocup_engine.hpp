@@ -131,9 +131,11 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
     /// Returns the engine's current lifecycle state, including Desynced after a fatal ERROR line.
     [[nodiscard]] EngineState state() const override;
-    /// Writes one validated option line while idle. Returns NotReady before open, after close or
-    /// when Desynced, Busy during a search or command, Unsupported on type/range/name errors, or
-    /// TransportFailed. For pvCount, a positive declared maxMultiPv also caps the setting.
+    /// Writes one validated option line while idle, or stores `rootExclusions` (std::vector<Coord>)
+    /// for subsequent searches when a request encoder is installed (ADR-09). Returns NotReady
+    /// before open, after close or when Desynced, Busy during a search or command, Unsupported on
+    /// type/range/name errors, or TransportFailed. For pvCount, a positive declared maxMultiPv also
+    /// caps the setting.
     [[nodiscard]] std::expected<void, EngineError> setOption(std::string_view name,
                                                              const Value&     value) override;
     /// Writes the line to the engine, never inside a script being written. Errors:
@@ -210,6 +212,7 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     profile::FatalErrorMatcher fatalError_;
     mutable detail::Mutex      mutex_;
     Rules                      rules_{};
+    std::vector<Coord>         rootExclusions_{};
     bool                       closed_{false};
     bool                       desynced_{false};
     EventSink*                 sink_{nullptr};  // non-null while a search or command runs

@@ -12,6 +12,20 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-03 WKR-11 done. Added `SearchRequest::rootExclusions` and `kRootExclusionsOption`, the
+declarative `RequestTemplate` model (`RuleMapping`, `LineStep`, `ForEachStep`, `LimitsStep`,
+`BlockStep`, `encodeRequest`, `requestEncoder`) and `rule-map` / `request` profile loader heads
+(preserving `rule` and `layout` as caller `UnknownLine`s), `gomocupProfileRequestEncoder` and
+`gomocupProfileBlocks`, `GomocupEngine::setOption("rootExclusions", std::vector<Coord>)`, the
+Rapfi V3 request script in `apps/gomo-cli/examples/rapfi-v3.ext` (Caro `variant=caro` ->
+`INFO rule 8`, `RECTSTART`, `x,y,3` walls in every board block including empty walled boards,
+`INFO TORUS 1`, `INFO YXPORTAL`, `YXBLOCKRESET` + conditional `YXBLOCK .. DONE`), and `gomo-cli`
+wiring. Verified with `wkr11_loader`, `wkr11_script`, `wkr11_root_exclusions` (default and tsan),
+`check-thread-free-deps.sh`, live Rapfi V3 via `gomo-cli --batch --json` (Caro+wall+portal+torus
+and 15x10 rect Caro+wall), and the full `WKR-11-suite` (384/384 CTest including Release build and
+installed-package consumer, 7 optional live skipped, plus core-deps, format, doc-comments,
+line-length and harness checks). See `AUD-18`.
+
 2026-12-03 WKR-10 done. Added `EngineState { Ready, Busy, Desynced, Closed }` with defaulted
 `EnginePort::state()` (implemented on `GomocupEngine`, `GtpEngine`, `KataGomoEngine` and
 `DeadlineEngine`), profile `fatal regex="<ECMAScript>"` loading/compilation (`fatalErrorMatcher`,
@@ -111,7 +125,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- WKR-11 is the next worker todo.
+- WKR-12 is the next worker todo (`gomo_json` writer and reader; gomoku-vn waits for the JSON schema draft).
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed

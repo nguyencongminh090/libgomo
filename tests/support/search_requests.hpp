@@ -11,8 +11,9 @@
 namespace gomo::test {
 
 // Same field order as SearchRequest; takes each part by value and moves it in.
-inline SearchRequest makeRequest(Rules rules, Position position, Limits limits = {}) {
-    return SearchRequest{std::move(rules), std::move(position), limits};
+inline SearchRequest makeRequest(Rules rules, Position position, Limits limits = {},
+                                 std::vector<Coord> rootExclusions = {}) {
+    return SearchRequest{std::move(rules), std::move(position), limits, std::move(rootExclusions)};
 }
 
 }  // namespace gomo::test

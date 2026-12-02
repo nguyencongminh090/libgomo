@@ -1,5 +1,6 @@
 #include "gomo/gomocup/gomocup_engine.hpp"
 
+#include <algorithm>
 #include <string>
 
 #include "gomo/gomocup/gomocup_encode.hpp"
@@ -67,7 +68,7 @@ std::expected<void, EngineError> GomocupEngine::startSearch(const Position& posi
         if (closed_ || desynced_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
         // Built before any state changes: an encoder error leaves no sink set and sends nothing.
-        const SearchRequest request{rules_, position, limits};
+        const SearchRequest request{rules_, position, limits, rootExclusions_};
         auto                encoded =
             encoder_ ? encoder_(request) : encode::gomocupRequestWithOptions(request, options_);
         if (!encoded) return std::unexpected(encoded.error());
@@ -129,6 +130,15 @@ std::expected<void, EngineError> GomocupEngine::setOption(std::string_view name,
         detail::LockGuard lock(mutex_);
         if (!opened_ || closed_ || desynced_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
+        if (name == kRootExclusionsOption) {
+            if (!encoder_) return std::unexpected(EngineError::Unsupported);
+            const auto* cells = std::get_if<std::vector<Coord>>(&value);
+            if (!cells || std::ranges::any_of(*cells, [](Coord c) { return c.x < 0 || c.y < 0; })) {
+                return std::unexpected(EngineError::Unsupported);
+            }
+            rootExclusions_ = *cells;
+            return {};
+        }
     }
     const auto* def = options_.find(name);
     if (!def) return std::unexpected(EngineError::Unsupported);

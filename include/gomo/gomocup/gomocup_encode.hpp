@@ -48,8 +48,8 @@ struct UnitRange {
 /// An engine without RECTSTART prints ERROR, which does not end a search (GOMO-04), so the
 /// search stays open until a DeadlineEngine fires. Rapfi's FLIPY_X coordinate mode swaps w and
 /// h; that mode is not handled here.
-/// Errors: Unsupported for rules without a Gomocup rule id, non-empty rules.extensions or a
-/// non-default position layout.
+/// Errors: Unsupported for rules without a Gomocup rule id, non-empty rules.extensions, a
+/// non-default position layout or non-empty rootExclusions.
 [[nodiscard]] std::expected<std::vector<std::string>, EngineError> defaultGomocupRequest(
     const SearchRequest& request);
 

@@ -28,4 +28,7 @@ struct OptionSchema {
 /// Standard integer option for the number of principal variations to report (one or more).
 inline constexpr std::string_view kPvCountOption = "pvCount";
 
+/// Standard per-search option for excluded root moves (std::vector<Coord>, full replace, ADR-09).
+inline constexpr std::string_view kRootExclusionsOption = "rootExclusions";
+
 }  // namespace gomo

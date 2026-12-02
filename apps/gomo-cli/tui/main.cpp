@@ -112,7 +112,13 @@ int main(int argc, char** argv) {
         extErrors.push_back(std::move(error));
     }
     if (options.protocol == Protocol::Gomocup) {
-        options.capabilities   = gomo::gomocupProfileCapabilities(extensions.profile);
+        options.capabilities = gomo::gomocupProfileCapabilities(extensions.profile);
+        options.blocks       = gomo::gomocupProfileBlocks(extensions.profile);
+        if (auto encoder = gomo::gomocupProfileRequestEncoder(extensions.profile)) {
+            options.requestEncoder = std::move(*encoder);
+        } else {
+            extErrors.push_back(std::move(encoder.error()));
+        }
         options.profileOptions = std::move(extensions.profile.options);
         if (auto fatal = gomo::gomocupProfileFatalErrors(extensions.profile)) {
             options.fatalError = std::move(*fatal);

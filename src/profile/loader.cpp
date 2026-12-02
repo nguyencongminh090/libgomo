@@ -591,6 +591,178 @@ std::expected<void, std::string> parseWinrateLine(std::span<const Token> words, 
     return {};
 }
 
+std::optional<BoardRule> parseBoardRule(std::string_view text) noexcept {
+    if (text == "freestyle") return BoardRule::Freestyle;
+    if (text == "standard") return BoardRule::Standard;
+    if (text == "renju") return BoardRule::Renju;
+    return std::nullopt;
+}
+
+std::optional<OpeningRule> parseOpeningRule(std::string_view text) noexcept {
+    if (text == "free") return OpeningRule::FreeOpen;
+    if (text == "swap1") return OpeningRule::Swap1;
+    if (text == "swap2") return OpeningRule::Swap2;
+    return std::nullopt;
+}
+
+std::optional<RequestCondition> parseCondition(std::string_view text) noexcept {
+    if (text == "always") return RequestCondition::Always;
+    if (text == "square") return RequestCondition::Square;
+    if (text == "rect") return RequestCondition::Rect;
+    if (text == "max_moves") return RequestCondition::MaxMoves;
+    if (text == "torus") return RequestCondition::Torus;
+    if (text == "empty_board") return RequestCondition::EmptyBoard;
+    if (text == "has_board_entries") return RequestCondition::HasBoardEntries;
+    if (text == "no_moves") return RequestCondition::NoMoves;
+    if (text == "has_moves") return RequestCondition::HasMoves;
+    if (text == "has_walls") return RequestCondition::HasWalls;
+    if (text == "has_portals") return RequestCondition::HasPortals;
+    if (text == "has_root_exclusions") return RequestCondition::HasRootExclusions;
+    if (text == "no_root_exclusions") return RequestCondition::NoRootExclusions;
+    return std::nullopt;
+}
+
+std::optional<RequestLoop> parseLoop(std::string_view text) noexcept {
+    if (text == "wall") return RequestLoop::Wall;
+    if (text == "portal") return RequestLoop::Portal;
+    if (text == "root_exclusion") return RequestLoop::RootExclusion;
+    return std::nullopt;
+}
+
+constexpr std::string_view kRuleMapKeys[] = {"board", "opening", "ext", "value"};
+
+std::expected<RuleMapping, std::string> parseRuleMapLine(std::span<const Token> words,
+                                                         const RequestTemplate& known) {
+    if (words.empty()) {
+        return Fail("missing rule-map keys (board=<board> [opening=<opening>] "
+                    "[ext=<k>=<v>,...] value=<text>)");
+    }
+    auto options = keyValues(words, kRuleMapKeys);
+    if (!options) return std::unexpected(options.error());
+    const Token* boardToken = options->get("board");
+    if (!boardToken) return Fail("missing board=<freestyle|standard|renju>");
+    const auto board = parseBoardRule(boardToken->text);
+    if (!board) {
+        return Fail("bad board rule '" + boardToken->text + "' (freestyle, standard or renju)");
+    }
+    OpeningRule opening = OpeningRule::FreeOpen;
+    if (const Token* openToken = options->get("opening")) {
+        const auto parsed = parseOpeningRule(openToken->text);
+        if (!parsed) {
+            return Fail("bad opening rule '" + openToken->text + "' (free, swap1 or swap2)");
+        }
+        opening = *parsed;
+    }
+    const Token* valueToken = options->get("value");
+    if (!valueToken || valueToken->text.empty()) return Fail("missing value=<text>");
+
+    RuleMapping mapping;
+    mapping.board   = *board;
+    mapping.opening = opening;
+    mapping.value   = valueToken->text;
+    if (const Token* extToken = options->get("ext")) {
+        const auto parts = split(extToken->text, ',');
+        if (parts.empty()) return Fail("empty ext=");
+        for (std::string_view part : parts) {
+            const auto eq = part.find('=');
+            if (eq == std::string_view::npos || eq == 0 || eq + 1 == part.size()) {
+                return Fail("bad rule-map ext '" + std::string(part) + "' (expected key=value)");
+            }
+            const std::string key(part.substr(0, eq));
+            const std::string val(part.substr(eq + 1));
+            if (!mapping.extensions.emplace(key, val).second) {
+                return Fail("rule-map ext key '" + key + "' given twice");
+            }
+        }
+    }
+    if (auto valid = checkRuleMapping(mapping); !valid) return Fail(valid.error());
+    for (const RuleMapping& existing : known.rules) {
+        if (existing.board == mapping.board && existing.opening == mapping.opening &&
+            existing.extensions == mapping.extensions) {
+            return Fail("rule-map entry already defined");
+        }
+    }
+    return mapping;
+}
+
+constexpr std::string_view kRequestKeys[] = {"when", "line", "each",  "limits",    "block",
+                                             "move", "wall", "entry", "terminator"};
+
+std::expected<RequestStep, std::string> parseRequestLine(std::span<const Token> words) {
+    if (words.empty()) {
+        return Fail("missing request step keys (line=, limits=options or block=)");
+    }
+    auto options = keyValues(words, kRequestKeys);
+    if (!options) return std::unexpected(options.error());
+
+    RequestCondition condition = RequestCondition::Always;
+    if (const Token* whenToken = options->get("when")) {
+        const auto parsed = parseCondition(whenToken->text);
+        if (!parsed) return Fail("unknown request condition '" + whenToken->text + "'");
+        condition = *parsed;
+    }
+
+    const Token* lineToken  = options->get("line");
+    const Token* limitToken = options->get("limits");
+    const Token* blockToken = options->get("block");
+    const int    kinds      = (lineToken ? 1 : 0) + (limitToken ? 1 : 0) + (blockToken ? 1 : 0);
+    if (kinds != 1) {
+        return Fail("request must specify exactly one of line=, limits=options or block=");
+    }
+
+    const Token* eachToken  = options->get("each");
+    const Token* moveToken  = options->get("move");
+    const Token* wallToken  = options->get("wall");
+    const Token* entryToken = options->get("entry");
+    const Token* termToken  = options->get("terminator");
+
+    RequestStep step;
+    if (limitToken) {
+        if (limitToken->text != "options") {
+            return Fail("limits must be 'options', got '" + limitToken->text + "'");
+        }
+        if (eachToken || moveToken || wallToken || entryToken || termToken) {
+            return Fail("limits=options does not accept each, move, wall, entry or terminator");
+        }
+        step = LimitsStep{condition};
+    } else if (lineToken) {
+        if (moveToken || wallToken || entryToken || termToken) {
+            return Fail("line= does not accept move, wall, entry or terminator");
+        }
+        if (eachToken) {
+            const auto loop = parseLoop(eachToken->text);
+            if (!loop) {
+                return Fail("unknown request loop '" + eachToken->text +
+                            "' (wall, portal or root_exclusion)");
+            }
+            step = ForEachStep{condition, *loop, lineToken->text};
+        } else {
+            step = LineStep{condition, lineToken->text};
+        }
+    } else {
+        if (!termToken) return Fail("block= requires terminator=<line>");
+        BlockStep block;
+        block.condition  = condition;
+        block.head       = blockToken->text;
+        block.terminator = termToken->text;
+        if (moveToken) block.moveLine = moveToken->text;
+        if (wallToken) block.wallLine = wallToken->text;
+        if (eachToken) {
+            const auto loop = parseLoop(eachToken->text);
+            if (!loop) {
+                return Fail("unknown request loop '" + eachToken->text +
+                            "' (wall, portal or root_exclusion)");
+            }
+            block.each = *loop;
+        }
+        if (entryToken) block.entryLine = entryToken->text;
+        step = std::move(block);
+    }
+
+    if (auto valid = checkRequestStep(step); !valid) return Fail(valid.error());
+    return step;
+}
+
 }  // namespace
 
 std::string LoadError::message() const {
@@ -680,6 +852,18 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
             into.fatalErrors.push_back(std::move(*def));
         } else if (!head.quoted && head.text == "winrate") {
             if (auto wr = parseWinrateLine(rest, into); !wr) fail(wr.error());
+        } else if (!head.quoted && head.text == "rule-map") {
+            if (auto mapping = parseRuleMapLine(rest, into.request)) {
+                into.request.rules.push_back(std::move(*mapping));
+            } else {
+                fail(mapping.error());
+            }
+        } else if (!head.quoted && head.text == "request") {
+            if (auto step = parseRequestLine(rest)) {
+                into.request.steps.push_back(std::move(*step));
+            } else {
+                fail(step.error());
+            }
         } else {
             result.unknown.push_back(UnknownLine{std::move(source), std::move(*words)});
         }

@@ -132,6 +132,21 @@ std::expected<profile::FatalErrorMatcher, std::string> gomocupProfileFatalErrors
     return profile::fatalErrorMatcher(profile);
 }
 
+std::expected<RequestEncoder, std::string> gomocupProfileRequestEncoder(
+    const profile::Profile& profile) {
+    return profile::requestEncoder(profile);
+}
+
+encode::BlockRule gomocupProfileBlocks(const profile::Profile& profile) {
+    encode::BlockRule rule = encode::gomocupBlocks();
+    for (const profile::RequestStep& step : profile.request.steps) {
+        const auto* block = std::get_if<profile::BlockStep>(&step);
+        if (!block || block->terminator != rule.terminator) continue;
+        if (!std::ranges::contains(rule.heads, block->head)) rule.heads.push_back(block->head);
+    }
+    return rule;
+}
+
 }  // namespace gomo
 
 namespace gomo::encode {

@@ -3694,7 +3694,7 @@
         "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-11-root-exclusions",
@@ -3704,7 +3704,7 @@
         "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-12-round-trip",
@@ -3894,7 +3894,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-12-suite",

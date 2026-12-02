@@ -63,6 +63,17 @@ namespace gomo {
 [[nodiscard]] std::expected<profile::FatalErrorMatcher, std::string> gomocupProfileFatalErrors(
     const profile::Profile& profile);
 
+/// Builds a RequestEncoder from `profile.request` for GomocupEngine's encoder seam (ADR-09).
+/// Returns an empty RequestEncoder when the profile declares no request template (so GomocupEngine
+/// uses its built-in encoder). Errors: those of profile::requestEncoder.
+[[nodiscard]] std::expected<RequestEncoder, std::string> gomocupProfileRequestEncoder(
+    const profile::Profile& profile);
+
+/// Builds the BlockRule for GomocupEngine from `profile.request`: starts with gomocupBlocks()
+/// (BOARD, YXBOARD, SWAP2BOARD, YXBLOCK closed by DONE) and adds any extra DONE-terminated block
+/// heads declared by `profile.request` (ADR-07, ADR-09).
+[[nodiscard]] encode::BlockRule gomocupProfileBlocks(const profile::Profile& profile);
+
 }  // namespace gomo
 
 namespace gomo::encode {

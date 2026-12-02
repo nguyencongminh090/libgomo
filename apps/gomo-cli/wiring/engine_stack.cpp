@@ -77,9 +77,10 @@ EngineStack::EngineStack(EventQueue& queue, Generation generation, EngineStackOp
       rawLog_(process_, queue_, generation_, gomocupLineParser(options.extraParser),
               [this] { return process_.exitStatus(); }),
       gomocup_(rawLog_, gomocupLineParser(std::move(options.extraParser)),
-               gomocupEncoder(options.profileOptions), std::move(options.frames),
-               encode::gomocupBlocks(), options.capabilities, options.profileOptions,
-               std::move(options.fatalError)),
+               options.requestEncoder ? std::move(options.requestEncoder)
+                                      : gomocupEncoder(options.profileOptions),
+               std::move(options.frames), std::move(options.blocks), options.capabilities,
+               options.profileOptions, std::move(options.fatalError)),
       deadline_(gomocup_, options.deadline) {}
 
 std::expected<std::unique_ptr<EngineStack>, std::string> EngineStack::open(
@@ -154,11 +155,12 @@ std::expected<std::unique_ptr<EngineLink>, std::string> openEngineLink(
     const std::string program = options.process.program;
     switch (options.protocol) {
     case Protocol::Gomocup: {
-        auto encoder = gomocupEncoder(options.profileOptions);
+        auto encoder = options.requestEncoder ? std::move(options.requestEncoder)
+                                              : gomocupEncoder(options.profileOptions);
         auto stack   = std::make_unique<ProtocolStack<GomocupEngine, GomocupProtocol>>(
             std::move(transport), queue, generation, gomocupLineParser(options.extraParser),
             gomocupLineParser(std::move(options.extraParser)), std::move(encoder), options.deadline,
-            std::move(exitStatus), std::move(options.frames), encode::gomocupBlocks(),
+            std::move(exitStatus), std::move(options.frames), std::move(options.blocks),
             options.capabilities, std::move(options.profileOptions), std::move(options.fatalError));
         if (!stack->open()) return std::unexpected("could not start engine: " + program);
         return std::unique_ptr<EngineLink>(std::move(stack));

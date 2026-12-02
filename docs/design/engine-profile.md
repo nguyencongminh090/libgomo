@@ -76,6 +76,15 @@ The [profile headers](../../include/gomo/profile/) define the model and its publ
   ends the running work with an `ErrorEvent`, moves the adapter to `EngineState::Desynced`, and
   makes later searches, commands and option writes answer `NotReady` until the transport is
   replaced. Non-matching `ERROR` lines remain non-terminal `MessageEvent`s (GOMO-04).
+- `rule-map` and `request` declare a search request script in `Profile::request` (ADR-09).
+  `rule-map board=<board> [opening=<opening>] [ext=<k>=<v>,...] value=<text>` maps exact rule
+  combinations to `{rule}` (such as `ext=variant=caro` to `8`). `request` appends ordered
+  conditional lines, loops (`wall`, `portal`, `root_exclusion`), `limits=options`, or
+  terminator-closed blocks (`BOARD` with `move=` and `wall=`, `YXBLOCK` with `each=root_exclusion`).
+  `profile::requestEncoder`, `gomocupProfileRequestEncoder` and `gomocupProfileBlocks` compile the
+  template into a pure `RequestEncoder` and `BlockRule` for `GomocupEngine`, while keeping custom
+  `RequestEncoder` functions as the C++ escape hatch. `GomocupEngine::setOption("rootExclusions",
+  std::vector<Coord>)` stores per-search root exclusions passed in `SearchRequest::rootExclusions`.
 - `gomo_gomocup` (EP-09): `GomocupFrames { parse::Framer framer; std::function<SearchEvent(const
   parse::Frame&)> toEvent; }` as GomocupEngine's fourth constructor argument (fed before the
   parser), built by `gomocupProfileFrames(profile, protect)`. Gomocup terminal lines interrupt

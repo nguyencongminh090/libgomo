@@ -49,7 +49,8 @@ EncodedRequest defaultGomocupRequest(const SearchRequest& request) {
 EncodedRequest gomocupRequestWithOptions(const SearchRequest&        request,
                                          const profile::OptionTable& options) {
     const Position& position = request.position;
-    if (!request.rules.extensions.empty() || position.layout() != BoardLayout{}) {
+    if (!request.rules.extensions.empty() || position.layout() != BoardLayout{} ||
+        !request.rootExclusions.empty()) {
         return std::unexpected(EngineError::Unsupported);
     }
     auto lines = gomocupSetupWithOptions(request, options);

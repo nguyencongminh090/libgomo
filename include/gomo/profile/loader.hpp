@@ -41,6 +41,17 @@
 //   winrate [perspective=side-to-move|black|white|unknown] [scale=<positive number>]
 //       Declares the engine's viewpoint (ADR-10) and raw value for a probability of 1 (ADR-11).
 //       At least one key is required. Mapped win rates are left as reported if scale is omitted.
+//   rule-map board=<freestyle|standard|renju> [opening=<free|swap1|swap2>]
+//            [ext=<key>=<val>,...] value=<text>   (WKR-11, ADR-09)
+//       Maps one exact (board, opening, extensions) rule combination to the text substituted for
+//       `{rule}` in a search request template. Duplicate rule keys are rejected.
+//   request [when=<cond>] line="<template>" | each=<wall|portal|root_exclusion> line="<template>"
+//           | limits=options
+//           | block="<head>" (move="<tmpl>" [wall="<tmpl>"] | each=<loop> entry="<tmpl>")
+//             terminator="<end>"   (WKR-11, ADR-09)
+//       Appends one ordered step to Profile::request. Conditions: always, square, rect, max_moves,
+//       torus, empty_board, has_board_entries, no_moves, has_moves, has_walls, has_portals,
+//       has_root_exclusions, no_root_exclusions.
 // Any other head (`rule`, `layout`, ...) is returned to the caller as an UnknownLine.
 #pragma once
 
@@ -94,12 +105,12 @@ struct LoadChecks {
 };
 
 /// Parses `text`, named `file` in messages, appends its valid `command`, `parse`, `frame`,
-/// `option` and `fatal` definitions to `into`, adds `limit` bindings and `field` captures, and
-/// applies its `map` and `doc` lines to definitions `into` already holds (also from an earlier
-/// call). A bad line is skipped and reported, leaving `into` as it was; so is a name `into`
-/// already holds or that `checks` rejects. Lines with any other head are returned unread, except
-/// one that does not tokenize (an unterminated quote), which is an error whatever its head. Never
-/// throws except std::bad_alloc.
+/// `option`, `fatal`, `rule-map` and `request` definitions to `into`, adds `limit` bindings and
+/// `field` captures, and applies its `map` and `doc` lines to definitions `into` already holds
+/// (also from an earlier call). A bad line is skipped and reported, leaving `into` as it was; so
+/// is a name `into` already holds or that `checks` rejects. Lines with any other head are returned
+/// unread, except one that does not tokenize (an unterminated quote), which is an error whatever
+/// its head. Never throws except std::bad_alloc.
 [[nodiscard]] LoadResult load(std::string_view file, std::string_view text, Profile& into,
                               const LoadChecks& checks = {});
 

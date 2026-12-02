@@ -16,6 +16,7 @@
 #include "gomo/core/search_event.hpp"
 #include "gomo/core/value.hpp"
 #include "gomo/profile/options.hpp"
+#include "gomo/profile/request.hpp"
 
 namespace gomo::profile {
 
@@ -200,6 +201,7 @@ struct Profile {
     std::optional<double> winrateScale{};  ///< Raw value that represents a win probability of 1.0.
     OptionTable           options{};       ///< Typed settings declared by the profile.
     std::vector<FatalErrorDef> fatalErrors{};  ///< Fatal ERROR line patterns, in load order.
+    RequestTemplate            request{};      ///< Declarative search request script (ADR-09).
 
     /// The command called `name`, or nullptr.
     [[nodiscard]] const CommandDef* find(std::string_view name) const;
