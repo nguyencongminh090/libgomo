@@ -20,7 +20,8 @@ The application selects the concrete adapter and transport when it opens a sessi
 
 ## Structure
 
-Arrows show direct CMake link dependencies. The parser links `gomo::core` for typed
+Arrows show the portable CMake link dependencies and the native libraries that extend them.
+The parser links `gomo::core` for typed
 tokens, line shapes and events. The profile layer compiles declarative engine extensions
 into shapes, frames and command completion predicates. Gomocup supplies the protocol
 guards and command encoding for those profiles. [CMakeLists.txt](../../CMakeLists.txt)
@@ -29,16 +30,29 @@ guards and command encoding for those profiles. [CMakeLists.txt](../../CMakeList
 flowchart LR
     adapters["gomocup, gtp and katagomo"] --> parse
     adapters --> core
-    adapters --> transport
+    adapters --> pump
     adapters -->|gomocup only| profile
     profile --> core
     profile --> parse
     parse --> core
-    engine --> core
-    engine --> threads["Threads::Threads"]
+    deadline --> core
+    engine["engine (native)"] --> deadline
+    transport["transport (native)"] --> pump
     process["process (POSIX)"] --> transport
-    transport --> threads
 ```
+
+With `GOMO_ENABLE_THREADS=OFF`, the build and installed package provide the adapters,
+`gomo::core`, `gomo::parse`, `gomo::profile`, `gomo::pump` and `gomo::deadline`.
+The host runs adapter calls, pump deliveries and scheduler callbacks on one thread.
+It passes a `Scheduler` to `DeadlineEngine` explicitly. This configuration excludes
+thread and process headers from libgomo code and has no `Threads::Threads` link dependency.
+
+The default native configuration supplies the existing `gomo::transport` and
+`gomo::engine` targets for streams, blocking searches and the default threaded scheduler,
+as well as `gomo::process` on POSIX. Adapters keep their native link to `gomo::transport`
+for consumers that use its stream transport transitively. The installed synchronization
+header selects the same lock implementation used to compile the library.
+[ADR-06](../adr/ADR-06-single-thread-pump-and-scheduler.md)
 
 ## Interfaces
 

@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <functional>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -10,6 +9,7 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/detail/synchronization.hpp"
 #include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/frame.hpp"
 #include "gomo/parse/line_parser.hpp"
@@ -188,7 +188,7 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     encode::BlockRule         blocks_;
     Capabilities              capabilities_;
     bool                      customEncoder_;
-    mutable std::mutex        mutex_;
+    mutable detail::Mutex     mutex_;
     Rules                     rules_{};
     bool                      closed_{false};
     EventSink*                sink_{nullptr};  // non-null while a search or command runs
@@ -206,7 +206,7 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     // while either is held, and the reader thread takes writeMutex_ only to write a queued
     // command, holding nothing else; a holder never waits for the reader (beyond the transport's
     // own write buffer).
-    std::mutex writeMutex_;
+    detail::Mutex writeMutex_;
 };
 
 }  // namespace gomo

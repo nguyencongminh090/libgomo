@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <functional>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -10,6 +9,7 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/detail/synchronization.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/transport/transport.hpp"
 
@@ -138,7 +138,7 @@ class KataGomoEngine final : public EnginePort, public CommandPort, private Tran
     bool                      customEncoder_;
     RequestEncoder            encoder_;
     Capabilities              capabilities_;
-    mutable std::mutex        mutex_;
+    mutable detail::Mutex     mutex_;
     Rules                     rules_{};
     bool                      closed_{false};
     EventSink*                sink_{nullptr};  // non-null while a search or command runs

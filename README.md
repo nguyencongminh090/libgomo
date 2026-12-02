@@ -109,17 +109,26 @@ In the first-search example, replace `add_subdirectory(...)` with
 |---|---|
 | `gomo::core` | Protocol-neutral types and interfaces, including `Position`, `Rules`, `Limits`, `SearchEvent` and `EnginePort`. |
 | `gomo::parse` | Parsers that turn Gomocup and GTP output into typed events. |
-| `gomo::transport` | Line-oriented transport interface and `StreamTransport` for existing streams. |
+| `gomo::profile` | Declarative engine profiles for extending parsing and commands. |
+| `gomo::pump` | Line-oriented transport interface and host-driven `PumpTransport`. |
+| `gomo::transport` | Native transport library with `StreamTransport` for existing streams. |
 | `gomo::process` | `ProcessTransport` runs the engine as a child process on POSIX. |
 | `gomo::gomocup` | Gomocup adapter with support for Yixin protocol extensions. |
 | `gomo::gtp` | GTP adapter with KataGomo's Gomoku extensions. |
 | `gomo::katagomo` | Adapter for KataGomo's `gom` mode. |
-| `gomo::engine` | Blocking `search()` helper and `DeadlineEngine`, which enforces search deadlines. |
+| `gomo::deadline` | `DeadlineEngine` with a caller-supplied `Scheduler`. |
+| `gomo::engine` | Native blocking `search()` helper, `ThreadScheduler` and convenience constructors for `DeadlineEngine`. |
+
+For a single-thread host, configure libgomo with `-DGOMO_ENABLE_THREADS=OFF`. Link the
+adapter you use with `gomo::pump` and, if you need deadlines, `gomo::deadline`. Pass your
+scheduler explicitly and run adapter calls, pump deliveries and timer callbacks on the
+host thread. The same targets are available through `find_package(libgomo CONFIG REQUIRED)`
+when you install that configuration.
 
 For a non-blocking search, pass an `EventSink` to `EnginePort::startSearch` and keep the sink alive
-until the terminal callback returns. The adapter delivers progress (`InfoEvent`) on its reader
-thread. A terminal event reports a best move, swap, pass, resignation or error. `DeadlineEngine`
-can deliver timeout errors from its watchdog thread.
+until the terminal callback returns. The adapter delivers progress (`InfoEvent`) from the
+transport reader or during `pump()`. A terminal event reports a best move, swap, pass,
+resignation or error. `DeadlineEngine` can deliver timeout errors from a scheduler callback.
 
 See the [architecture overview](docs/design/architecture.md) and
 [developer guide](docs/guide/developer-guide.pdf) for component dependencies and lifecycle details.

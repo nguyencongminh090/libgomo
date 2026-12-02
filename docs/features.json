@@ -3534,7 +3534,7 @@
         "scripts/check-thread-free-deps.sh"
       ],
       "checked_by": "scripts/check-thread-free-deps.sh",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-03-install",

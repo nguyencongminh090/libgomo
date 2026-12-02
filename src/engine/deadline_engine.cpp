@@ -3,25 +3,14 @@
 #include <utility>
 #include <variant>
 
-#include "gomo/engine/thread_scheduler.hpp"
-
 namespace gomo {
 
-DeadlineEngine::DeadlineEngine(EnginePort& inner) : DeadlineEngine(inner, Options{}) {}
-
-DeadlineEngine::DeadlineEngine(EnginePort& inner, Options options)
-    : inner_(inner), options_(options), ownedScheduler_(std::make_unique<ThreadScheduler>()),
-      scheduler_(*ownedScheduler_) {
-    commands_ = dynamic_cast<CommandPort*>(&inner_);
-}
-
 DeadlineEngine::DeadlineEngine(EnginePort& inner, Options options, Scheduler& scheduler)
-    : inner_(inner), options_(options), scheduler_(scheduler) {
-    commands_ = dynamic_cast<CommandPort*>(&inner_);
-}
+    : inner_(inner), options_(options), scheduler_(scheduler),
+      commands_(dynamic_cast<CommandPort*>(&inner_)) {}
 
 DeadlineEngine::~DeadlineEngine() {
-    std::unique_lock lock(mutex_);
+    detail::UniqueLock lock(mutex_);
     quit_ = true;
     disarmTimer();
     // A task that already started finishes (it may be inside a blocked stop()).
@@ -51,7 +40,7 @@ std::expected<void, EngineError> DeadlineEngine::startSearch(const Position& pos
                                                              EventSink&      sink) {
     std::uint64_t id = 0;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (detached_ || terminalPending_ || flushing_ || sink_) {
             return std::unexpected(EngineError::Busy);
         }
@@ -68,7 +57,7 @@ std::expected<void, EngineError> DeadlineEngine::startSearch(const Position& pos
     if (!started) {
         std::optional<Queued> dropped;
         {
-            std::lock_guard lock(mutex_);
+            detail::LockGuard lock(mutex_);
             // The engine may already have ended the search through the relay (an adapter whose
             // transport closes mid-start does), and the sink may have started a newer search
             // from that callback or another thread. Clear only this call's search (CORE-04).
@@ -88,8 +77,8 @@ std::expected<void, EngineError> DeadlineEngine::startSearch(const Position& pos
 void DeadlineEngine::Relay::onEvent(const SearchEvent& event) { owner_.onInnerEvent(event); }
 
 void DeadlineEngine::onInnerEvent(const SearchEvent& event) {
-    const bool       terminal = isTerminal(event);
-    std::unique_lock lock(mutex_);
+    const bool         terminal = isTerminal(event);
+    detail::UniqueLock lock(mutex_);
     if (detached_) {  // events of a search that timed out
         if (terminal) detached_ = false;
         return;
@@ -103,7 +92,7 @@ void DeadlineEngine::onInnerEvent(const SearchEvent& event) {
     struct ProgressCallback {
         DeadlineEngine& engine;
         ~ProgressCallback() {
-            std::lock_guard lock(engine.mutex_);
+            detail::LockGuard lock(engine.mutex_);
             if (--engine.progressCallbacks_ == 0 && engine.terminalPending_) {
                 engine.cv_.notify_all();
             }
@@ -116,7 +105,7 @@ void DeadlineEngine::onInnerEvent(const SearchEvent& event) {
     sink->onEvent(event);
 }
 
-void DeadlineEngine::finishSearch(std::unique_lock<std::mutex>& lock, const SearchEvent& event,
+void DeadlineEngine::finishSearch(detail::UniqueLock& lock, const SearchEvent& event,
                                   bool timedOut) {
     // Claim the terminal event now. Keep startSearch Busy until in-flight progress returns,
     // even if the timed-out engine answers while delivery is pending.
@@ -156,7 +145,7 @@ std::expected<void, EngineError> DeadlineEngine::execute(const Command& command,
     if (!canExecute(command)) return std::unexpected(EngineError::Unsupported);
     std::uint64_t queuedId = 0;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         // A timed-out engine may still be thinking: nothing is written until it answers (AUD-03).
         if (detached_ || terminalPending_ || flushing_) return std::unexpected(EngineError::Busy);
         if (sink_) {
@@ -176,7 +165,7 @@ std::expected<void, EngineError> DeadlineEngine::execute(const Command& command,
     inner_.stop();  // outside the lock: an engine may answer on this thread
     std::optional<Queued> released;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (queued_ && queued_->id == queuedId) {
             queued_->stopInFlight = false;
             if (queued_->delivered) released = std::exchange(queued_, std::nullopt);
@@ -194,7 +183,7 @@ bool DeadlineEngine::canExecute(const Command& command) const {
 void DeadlineEngine::passOn(Queued queued) {
     auto sent = commands_->execute(queued.command, *queued.sink, {});
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         flushing_ = false;
     }
     if (!sent) queued.sink->onEvent(ErrorEvent{"command could not be sent"});
@@ -223,14 +212,14 @@ void DeadlineEngine::onTimer(std::uint64_t generation) {
     struct Done {
         DeadlineEngine& engine;
         ~Done() {
-            std::lock_guard lock(engine.mutex_);
+            detail::LockGuard lock(engine.mutex_);
             --engine.timerTasks_;
             engine.cv_.notify_all();
         }
     };
     const Done done{*this};
 
-    std::unique_lock lock(mutex_);
+    detail::UniqueLock lock(mutex_);
     if (quit_ || generation != timerGeneration_ || !sink_) return;
     timer_.reset();  // this task is the timer that fired
     if (!stopSent_) {

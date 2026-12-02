@@ -2,7 +2,6 @@
 
 #include <chrono>
 #include <deque>
-#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -10,6 +9,7 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/detail/synchronization.hpp"
 #include "gomo/parse/frame.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/transport/transport.hpp"
@@ -142,7 +142,7 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
     bool                      customEncoder_;
     RequestEncoder            encoder_;
     Capabilities              capabilities_;
-    mutable std::mutex        mutex_;
+    mutable detail::Mutex     mutex_;
     Rules                     rules_{};
     bool                      closed_{false};
     EventSink*                sink_{nullptr};  // non-null while a search runs
@@ -157,7 +157,7 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
     // over a queue push and its write, so the queue matches the wire.
     enum class PendingKind { Search, Raw, IdentifyName, IdentifyVersion };
     std::deque<PendingKind> pending_{};
-    std::mutex              writeMutex_;
+    detail::Mutex           writeMutex_;
 
     // Reply framing (ADR-04 rule 5): the GTP envelope frame, fed on the reader thread under
     // mutex_. replyId_ caches the id of the open frame's header; read only while one is open.

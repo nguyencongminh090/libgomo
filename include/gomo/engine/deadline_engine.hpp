@@ -1,15 +1,14 @@
 #pragma once
 
 #include <chrono>
-#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
-#include <mutex>
 #include <optional>
 
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
+#include "gomo/detail/synchronization.hpp"
 #include "gomo/engine/scheduler.hpp"
 
 namespace gomo {
@@ -32,6 +31,7 @@ namespace gomo {
 /// the state mutex unlocked. The sink may call startSearch from either thread. A progress
 /// callback that never returns also holds back the timeout error (and the destructor), and one
 /// that makes the wrapped engine deliver its terminal event on the same thread deadlocks.
+/// In a thread-free build, the host must call the engine and run timer tasks on one thread.
 class DeadlineEngine final : public EnginePort, public CommandPort {
   public:
     /// Tuning for the deadline.
@@ -40,11 +40,13 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
         std::chrono::milliseconds grace{2000};
     };
 
+#if GOMO_HAS_THREADS
     /// Wraps `inner` with the default Options and a ThreadScheduler it owns. `inner` must outlive
     /// this object.
     explicit DeadlineEngine(EnginePort& inner);
     /// Wraps `inner` with the given Options and a ThreadScheduler it owns.
     DeadlineEngine(EnginePort& inner, Options options);
+#endif
     /// Wraps `inner` and times it on `scheduler`, which must outlive this object. Its tasks may
     /// call stop() and deliver the timeout error, so they must run apart from one another (a task
     /// blocked in a stalled write must not hold back a later one).
@@ -104,20 +106,21 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
     };
 
     void onInnerEvent(const SearchEvent& event);
-    void finishSearch(std::unique_lock<std::mutex>& lock, const SearchEvent& event,
-                      bool timedOut = false);
+    void finishSearch(detail::UniqueLock& lock, const SearchEvent& event, bool timedOut = false);
     void armTimer(std::chrono::milliseconds delay);  // mutex_ held
     void disarmTimer();                              // mutex_ held
     void onTimer(std::uint64_t generation);
 
-    EnginePort&                inner_;
-    const Options              options_;
+    EnginePort&   inner_;
+    const Options options_;
+#if GOMO_HAS_THREADS
     std::unique_ptr<Scheduler> ownedScheduler_;  // set when no Scheduler was given
-    Scheduler&                 scheduler_;
-    Relay                      relay_{*this};
-    std::mutex                 mutex_;
-    std::condition_variable    cv_;
-    bool                       quit_{false};
+#endif
+    Scheduler&                scheduler_;
+    Relay                     relay_{*this};
+    detail::Mutex             mutex_;
+    detail::ConditionVariable cv_;
+    bool                      quit_{false};
     // The one live timer. A task whose generation differs is stale and does nothing.
     std::optional<Scheduler::TimerId> timer_;
     std::uint64_t                     timerGeneration_{0};

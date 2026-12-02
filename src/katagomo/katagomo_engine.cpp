@@ -40,7 +40,7 @@ bool KataGomoEngine::supports(const Rules& rules) const {
 
 std::expected<void, EngineError> KataGomoEngine::setRules(const Rules& rules) {
     if (!supports(rules)) return std::unexpected(EngineError::Unsupported);
-    std::lock_guard lock(mutex_);
+    detail::LockGuard lock(mutex_);
     rules_ = rules;
     return {};
 }
@@ -51,7 +51,7 @@ std::expected<void, EngineError> KataGomoEngine::startSearch(const Position& pos
     std::vector<std::string> lines;
     std::uint64_t            id = 0;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (closed_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
         // Nothing is sent for a request the encoder cannot express.
@@ -67,7 +67,7 @@ std::expected<void, EngineError> KataGomoEngine::startSearch(const Position& pos
     std::expected<void, EngineError> result{};
     for (const auto& l : lines) {
         if (!transport_.writeLine(l)) {
-            std::lock_guard lock(mutex_);
+            detail::LockGuard lock(mutex_);
             // The search already ended (a close or terminal line gave the sink its terminal
             // event): that is its one outcome, so report success, not a second one (PORT-03).
             if (sink_ && searchId_ == id) {
@@ -92,7 +92,7 @@ StopResult KataGomoEngine::requestStop() {
 }
 
 std::optional<EngineInfo> KataGomoEngine::engineInfo() const {
-    std::lock_guard lock(mutex_);
+    detail::LockGuard lock(mutex_);
     return engineInfo_;
 }
 
@@ -104,7 +104,7 @@ std::expected<void, EngineError> KataGomoEngine::sendRaw(std::string_view line) 
 void KataGomoEngine::onLine(std::string_view line) {
     if (line == "OK") return;  // reply to START, not an event
     if (auto info = parse::parseGomocupAbout(line)) {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         engineInfo_ = std::move(*info);
     }
     SearchEvent                             event = parser_(line);
@@ -113,7 +113,7 @@ void KataGomoEngine::onLine(std::string_view line) {
     std::uint64_t                           id    = 0;
     bool                                    flush = false;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         sink = sink_;
         // Banner or reply outside a search; a None command's reply is not awaited.
         if (!sink || sink == &discard_) return;
@@ -135,7 +135,7 @@ void KataGomoEngine::onLine(std::string_view line) {
         }
     }
     if (until && until(event)) {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (sink_ == sink && searchId_ == id) flush = finishLocked();
     }
     sink->onEvent(event);
@@ -146,7 +146,7 @@ void KataGomoEngine::onClosed(CloseReason) {
     EventSink* sink    = nullptr;
     EventSink* dropped = nullptr;  // a queued command that was never claimed
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         closed_ = true;
         sink    = sink_;
         sink_   = nullptr;
@@ -167,7 +167,7 @@ std::expected<void, EngineError> KataGomoEngine::execute(const Command& command,
     const bool    none  = std::holds_alternative<Command::None>(command.completion);
     std::uint64_t id    = 0;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (closed_) return std::unexpected(EngineError::NotReady);
         if (sink_) {
             // A None command being written has no terminal event to wait for.
@@ -222,7 +222,7 @@ void KataGomoEngine::flushQueued() {
     std::uint64_t            id   = 0;
     bool                     none = false;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (!queued_ || !queued_->active) return;
         lines = std::move(queued_->lines);
         user  = queued_->sink;
@@ -239,7 +239,7 @@ void KataGomoEngine::flushQueued() {
     }
     EventSink* report = nullptr;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (queued_ && queued_->activeId == id) queued_.reset();
         const bool ours = searchId_ == id && sink_ == (none ? &discard_ : user);
         if (ours && none && !failed) sink_ = nullptr;
@@ -258,7 +258,7 @@ std::expected<void, EngineError> KataGomoEngine::writeCommand(const std::vector<
                                                               EventSink*& dropped) {
     for (const auto& l : lines) {
         if (!transport_.writeLine(l)) {
-            std::lock_guard lock(mutex_);
+            detail::LockGuard lock(mutex_);
             if (none) {
                 if (sink_ == &discard_ && searchId_ == id) dropped = failLocked();
                 return std::unexpected(EngineError::TransportFailed);
@@ -270,7 +270,7 @@ std::expected<void, EngineError> KataGomoEngine::writeCommand(const std::vector<
         }
     }
     if (none) {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (sink_ == &discard_ && searchId_ == id) sink_ = nullptr;
     }
     return {};

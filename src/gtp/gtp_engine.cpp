@@ -77,7 +77,7 @@ bool GtpEngine::supports(const Rules& rules) const {
 
 std::expected<void, EngineError> GtpEngine::setRules(const Rules& rules) {
     if (!supports(rules)) return std::unexpected(EngineError::Unsupported);
-    std::lock_guard lock(mutex_);
+    detail::LockGuard lock(mutex_);
     rules_ = rules;
     return {};
 }
@@ -85,9 +85,9 @@ std::expected<void, EngineError> GtpEngine::setRules(const Rules& rules) {
 std::expected<void, EngineError> GtpEngine::startSearch(const Position& position,
                                                         const Limits& limits, EventSink& sink) {
     std::vector<std::string> lines;
-    std::lock_guard          writeLock(writeMutex_);
+    detail::LockGuard        writeLock(writeMutex_);
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (closed_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
 
@@ -109,7 +109,7 @@ std::expected<void, EngineError> GtpEngine::startSearch(const Position& position
     }
     for (std::size_t i = 0; i < lines.size(); ++i) {
         if (!transport_.writeLine(lines[i])) {
-            std::lock_guard lock(mutex_);
+            detail::LockGuard lock(mutex_);
             // The unwritten lines are the newest entries; no reply can have taken them.
             const auto unwritten = std::min(lines.size() - i, pending_.size());
             pending_.erase(pending_.end() - static_cast<std::ptrdiff_t>(unwritten), pending_.end());
@@ -125,7 +125,7 @@ std::expected<void, EngineError> GtpEngine::startSearch(const Position& position
 }
 
 void GtpEngine::setAnalyze(std::optional<std::chrono::milliseconds> interval) {
-    std::lock_guard lock(mutex_);
+    detail::LockGuard lock(mutex_);
     analyzeInterval_ = interval;
 }
 
@@ -140,7 +140,7 @@ StopResult GtpEngine::requestStop() {
 }
 
 std::optional<EngineInfo> GtpEngine::engineInfo() const {
-    std::lock_guard lock(mutex_);
+    detail::LockGuard lock(mutex_);
     return engineInfo_;
 }
 
@@ -150,15 +150,15 @@ std::expected<void, EngineError> GtpEngine::sendRaw(std::string_view line) {
     const PendingKind kind    = word == "name"      ? PendingKind::IdentifyName
                                 : word == "version" ? PendingKind::IdentifyVersion
                                                     : PendingKind::Raw;
-    std::lock_guard   writeLock(writeMutex_);
+    detail::LockGuard writeLock(writeMutex_);
     {
         // Queued before the write: the reply may be read before writeLine returns.
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         pending_.insert(pending_.end(), replies, kind);
     }
     if (!transport_.writeLine(line)) {
-        std::lock_guard lock(mutex_);
-        const auto      unwritten = std::min(replies, pending_.size());
+        detail::LockGuard lock(mutex_);
+        const auto        unwritten = std::min(replies, pending_.size());
         pending_.erase(pending_.end() - static_cast<std::ptrdiff_t>(unwritten), pending_.end());
         return std::unexpected(EngineError::TransportFailed);
     }
@@ -222,7 +222,7 @@ void GtpEngine::onLine(std::string_view line) {
     if (parser_ && !line.empty()) {
         int searchId = 0;
         {
-            std::lock_guard lock(mutex_);
+            detail::LockGuard lock(mutex_);
             // Check candidacy under the lock, then release it before invoking the user's parser
             // so the callback never runs while mutex_ is held.
             // A stale reply of an earlier search is not shown to this search's parser (AUD-04).
@@ -237,7 +237,7 @@ void GtpEngine::onLine(std::string_view line) {
             if (!std::holds_alternative<UnparsedEvent>(custom) && !isTerminal(custom)) {
                 EventSink* deliver = nullptr;
                 {
-                    std::lock_guard lock(mutex_);
+                    detail::LockGuard lock(mutex_);
                     if (sink_ && lastId_ == searchId) {
                         deliver = sink_;
                         if (auto* info = std::get_if<InfoEvent>(&custom); info && position_) {
@@ -255,7 +255,7 @@ void GtpEngine::onLine(std::string_view line) {
     std::optional<SearchEvent> event;
     bool                       flush = false;
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         // Fed under mutex_: every test is gtpReplyFrame's own predicate (no caller code, no block).
         if (!framer_.isOpen()) {
             const parse::FrameStep step = framer_.feed(line);
@@ -296,7 +296,7 @@ void GtpEngine::onClosed(CloseReason) {
     EventSink* sink    = nullptr;
     EventSink* dropped = nullptr;  // a queued command never written
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         closed_ = true;
         pending_.clear();
         sink  = sink_;
@@ -311,10 +311,10 @@ void GtpEngine::onClosed(CloseReason) {
 std::expected<void, EngineError> GtpEngine::execute(const Command& command, EventSink& sink,
                                                     CommandOptions options) {
     if (!canExecute(command)) return std::unexpected(EngineError::Unsupported);
-    auto            lines = commandLines(command);
-    std::lock_guard writeLock(writeMutex_);
+    auto              lines = commandLines(command);
+    detail::LockGuard writeLock(writeMutex_);
     {
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (closed_) return std::unexpected(EngineError::NotReady);
         if (sink_) {
             // stop() cannot interrupt genmove: the command waits for the search's natural end.
@@ -337,12 +337,12 @@ std::expected<void, EngineError> GtpEngine::writeCommand(const std::vector<std::
                                     : word == "version" ? PendingKind::IdentifyVersion
                                                         : PendingKind::Raw;
         {
-            std::lock_guard lock(mutex_);
+            detail::LockGuard lock(mutex_);
             pending_.insert(pending_.end(), replies, kind);
         }
         if (!transport_.writeLine(l)) {
-            std::lock_guard lock(mutex_);
-            const auto      unwritten = std::min(replies, pending_.size());
+            detail::LockGuard lock(mutex_);
+            const auto        unwritten = std::min(replies, pending_.size());
             pending_.erase(pending_.end() - static_cast<std::ptrdiff_t>(unwritten), pending_.end());
             return std::unexpected(EngineError::TransportFailed);
         }
@@ -355,13 +355,13 @@ void GtpEngine::flushQueued() {
     std::optional<Queued> queued;
     bool                  written = true;
     {
-        std::lock_guard writeLock(writeMutex_);
+        detail::LockGuard writeLock(writeMutex_);
         {
-            std::lock_guard lock(mutex_);
+            detail::LockGuard lock(mutex_);
             queued = std::exchange(queued_, std::nullopt);
         }
         written = !queued || writeCommand(queued->lines).has_value();
-        std::lock_guard lock(mutex_);
+        detail::LockGuard lock(mutex_);
         if (sink_ == &discard_) sink_ = nullptr;
     }
     // After writeMutex_ is released: the sink may call back into the engine.

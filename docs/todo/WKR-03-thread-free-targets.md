@@ -2,7 +2,7 @@
 id: WKR-03-thread-free-targets
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -25,5 +25,11 @@ Features are in `docs/features.json` (added by the owner 2026-12-02). A feature 
 
 ## Evidence
 
+- `scripts/check-thread-free-deps.sh` built and installed with `GOMO_ENABLE_THREADS=OFF`
+  and CMake Threads lookup disabled. The source include and link checks passed, and the
+  installed consumer received the scripted best move through `PumpTransport` and cancelled
+  its deadline timer.
+
 ## Links
 [ADR-06-single-thread-pump-and-scheduler](../adr/ADR-06-single-thread-pump-and-scheduler.md)
+[AUD-14-thread-free-targets](../audit/AUD-14-thread-free-targets.md)

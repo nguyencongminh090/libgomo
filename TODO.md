@@ -1,8 +1,6 @@
 # TODO
 
 ## Backlog
-- [x] **WKR-02.** PumpTransport helper for single-thread hosts - size M - [detail](docs/todo/WKR-02-pump-transport.md)
-- [ ] **WKR-03.** Split thread-using code from thread-free targets - size M - [detail](docs/todo/WKR-03-thread-free-targets.md)
 - [ ] **WKR-07.** Typed field captures in profile frames - size M - [detail](docs/todo/WKR-07-frame-typed-fields.md)
 - [ ] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)
 - [ ] **WKR-10.** Fatal error patterns and the Desynced state - size M - [detail](docs/todo/WKR-10-fatal-desync.md)
@@ -12,6 +10,7 @@
 - [ ] **WKR-14.** Emscripten preset and Worker transport - size M - [detail](docs/todo/WKR-14-wasm-preset-worker-transport.md)
 
 ## Active
+- [~] **WKR-03.** Split thread-using code from thread-free targets - size M - [detail](docs/todo/WKR-03-thread-free-targets.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -59,6 +58,7 @@
 - [x] **TRANS-01.** Closing a ProcessTransport from another transport's onClosed callback deadlocks - size M - [detail](docs/todo/TRANS-01-process-transport-close-callback-deadlock.md)
 - [x] **TRANS-02.** The deadline fires when a stdin write is blocked - size M - [detail](docs/todo/TRANS-02-deadline-blocked-write.md)
 - [x] **WKR-01.** Scheduler interface under DeadlineEngine - size M - [detail](docs/todo/WKR-01-scheduler-interface.md)
+- [x] **WKR-02.** PumpTransport helper for single-thread hosts - size M - [detail](docs/todo/WKR-02-pump-transport.md)
 - [x] **WKR-04.** Transport::writeLines and profile-driven unit grouping - size M - [detail](docs/todo/WKR-04-transport-write-lines.md)
 - [x] **WKR-05.** Score kinds MateUnknown and MatedUnknown - size M - [detail](docs/todo/WKR-05-score-mate-unknown.md)
 - [x] **WKR-06.** InfoEvent sideToMove, pvCount and blackView - size M - [detail](docs/todo/WKR-06-info-event-side-to-move-field.md)
