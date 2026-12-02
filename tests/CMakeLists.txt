@@ -523,3 +523,11 @@ if(NOT CMAKE_CROSSCOMPILING AND NOT IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}"
            COMMAND "${CMAKE_COMMAND}" "-Dconfig=$<CONFIG>"
                    -P "${CMAKE_CURRENT_BINARY_DIR}/install_consumer.cmake")
 endif()
+
+# WKR-02: PumpTransport for single-thread hosts (include/gomo/transport/pump_transport.hpp).
+add_executable(gomo_wkr02_tests main.cpp transport/wkr02_pump_test.cpp)
+target_link_libraries(gomo_wkr02_tests PRIVATE gomo::gomocup gomo::transport)
+target_include_directories(gomo_wkr02_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+gomo_enable_warnings(gomo_wkr02_tests)
+add_test(NAME wkr02_order COMMAND gomo_wkr02_tests "-tc=wkr02_order*")
+add_test(NAME wkr02_pump COMMAND gomo_wkr02_tests "-tc=wkr02_pump*")

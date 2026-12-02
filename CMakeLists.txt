@@ -48,7 +48,8 @@ gomo_configure_library(core)
 
 # Line-oriented text channel to an engine. Independent of the core; may use threads and streams.
 find_package(Threads REQUIRED)
-add_library(gomo_transport STATIC src/transport/stream_transport.cpp)
+add_library(gomo_transport STATIC src/transport/stream_transport.cpp
+                                 src/transport/pump_transport.cpp)
 gomo_configure_library(transport)
 target_link_libraries(gomo_transport PUBLIC Threads::Threads)
 

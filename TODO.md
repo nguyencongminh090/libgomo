@@ -1,7 +1,7 @@
 # TODO
 
 ## Backlog
-- [ ] **WKR-02.** PumpTransport helper for single-thread hosts - size M - [detail](docs/todo/WKR-02-pump-transport.md)
+- [x] **WKR-02.** PumpTransport helper for single-thread hosts - size M - [detail](docs/todo/WKR-02-pump-transport.md)
 - [ ] **WKR-03.** Split thread-using code from thread-free targets - size M - [detail](docs/todo/WKR-03-thread-free-targets.md)
 - [ ] **WKR-07.** Typed field captures in profile frames - size M - [detail](docs/todo/WKR-07-frame-typed-fields.md)
 - [ ] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)

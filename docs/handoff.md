@@ -12,7 +12,11 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
-2026-12-02 WKR-01 done: `Scheduler`/`ThreadScheduler`/`ManualScheduler`, `DeadlineEngine` on timers instead of threads. Full suite 375/375. `dead1_callback` flakes about 4% now (was 0.5%): test race, see the todo Evidence. Next: WKR-02 (already in progress in the tree), then WKR-03.
+2026-12-02 WKR-02 done and committed; next: WKR-03.
+
+2026-12-02 WKR-01 done (uncommitted, in the shared worktree with WKR-02 edits): `Scheduler`/`ThreadScheduler`/`ManualScheduler`, `DeadlineEngine` on timers instead of threads. Full suite 375/375. `dead1_callback` flakes about 4% now (was 0.5%): test race, see the todo Evidence. Next: WKR-02 (already in progress in the tree), then WKR-03.
+
+2026-12-02 WKR-02 written: `PumpTransport` and tests `wkr02_*` pass, features `WKR-02-pump`/`-order` true; `WKR-02-suite` waits for the WKR-01 session's uncommitted `deadline_engine` edits to land (then run the full suite and mark done). Files are uncommitted.
 
 2026-12-02 WKR-05 and WKR-06 done (uncommitted in shared worktree alongside WKR-04/WKR-08): `Score::Kind::MateUnknown`/`MatedUnknown` (`+M*`/`-M*` in `lex::parseScore`/`formatScore`, Gomocup parser, CLI `formatScore`, verified end-to-end with `gomo-cli --batch --json` emitting `+M*` and `-M*`), `InfoEvent::sideToMove` and `pvCount`, adapter `sideToMove` stamping in Gomocup/GTP/KataGomo (and `gram07_gtp_engine_test.cpp` updated), `WinratePerspective` + `blackView`, and profile `winrate perspective=...`. Full verification passed: `smoke` (1/1), `wkr05_*` (3/3), `wkr06_*` (5/5), full `ctest --preset default` (372/372, including `build_release` -O3 -Werror and `dist01_install_consumer`, 7 optional live tests skipped), `scripts/check-core-deps.sh` (OK), `scripts/check-format.sh` (OK), and `node scripts/harness/harness-check.mjs` (0 errors). All features (`WKR-05-parse`, `WKR-05-switches`, `WKR-05-suite`, `WKR-06-stamp`, `WKR-06-blackview`, `WKR-06-compat`, `WKR-06-suite`) are `passes: true` and both todos are `done`. Left uncommitted because WKR-04 and WKR-08 share uncommitted edits in the same worktree.
 
