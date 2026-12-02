@@ -1,6 +1,7 @@
 #pragma once
 
 #include <expected>
+#include <map>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -15,9 +16,19 @@ struct OptionDef {
     std::string  setter{};  ///< Line template with exactly one `{value}` placeholder.
 };
 
-/// A profile's named engine options.
+/// A field of Limits that a profile can map to an engine option.
+enum class LimitField {
+    TurnTime,   ///< Per-move time in milliseconds.
+    MatchTime,  ///< Whole-game time in milliseconds.
+    MaxDepth,   ///< Search depth in plies.
+    MaxNodes,   ///< Number of search nodes.
+};
+
+/// A profile's named engine options and search limit mappings.
 struct OptionTable {
     std::vector<OptionDef> definitions{};  ///< In load order.
+    /// Maps each configured limit to an integer option by name.
+    std::map<LimitField, std::string> limitOptions{};
 
     /// Returns the definition with this name, or nullptr if the profile omits it.
     [[nodiscard]] const OptionDef* find(std::string_view name) const;

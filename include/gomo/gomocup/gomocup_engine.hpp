@@ -61,7 +61,8 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     /// `parser` reads every engine line on the reader thread; empty means parseGomocupLine.
     /// To add to the default instead of replacing it, pass chainParsers(custom, parseGomocupLine).
     /// The ERROR rule and the illegal-move check run on the parser's result, so they still hold.
-    /// `encoder` builds the lines of each search; empty means encode::defaultGomocupRequest.
+    /// `encoder` builds the lines of each search; empty uses the built-in request encoder with
+    /// the limit mappings from `options`.
     /// It runs under the engine's lock, so it must be pure and must not call back into it.
     /// `frames` are fed every line first: a line that opens or continues a frame yields no event
     /// then; a complete frame yields toEvent's event at its close line. A frame cut short by a
@@ -196,7 +197,6 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     encode::BlockRule         blocks_;
     Capabilities              capabilities_;
     profile::OptionTable      options_;
-    bool                      customEncoder_;
     mutable detail::Mutex     mutex_;
     Rules                     rules_{};
     bool                      closed_{false};

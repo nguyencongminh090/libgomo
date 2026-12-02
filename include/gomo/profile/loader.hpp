@@ -33,6 +33,8 @@
 //       Bounds are inclusive and numeric. Defaults describe engine settings for introspection.
 //       The setter is a single line with one {value}, replaced using gomo::format(Value).
 //       The standard name pvCount accepts positive integers.
+//   limit <turnTime|matchTime|maxDepth|maxNodes> option=<name>   (WKR-09, ADR-08)
+//       Maps one search limit to a previously defined int option. Times are in milliseconds.
 //   winrate [perspective=side-to-move|black|white|unknown] [scale=<positive number>]
 //       Declares the engine's viewpoint (ADR-10) and raw value for a probability of 1 (ADR-11).
 //       At least one key is required. Mapped win rates are left as reported if scale is omitted.
@@ -89,7 +91,7 @@ struct LoadChecks {
 };
 
 /// Parses `text`, named `file` in messages, appends its valid `command`, `parse`, `frame` and
-/// `option` definitions to `into`, adds `field` captures to the preceding frame, and applies its
+/// `option` definitions to `into`, adds `limit` bindings and `field` captures, and applies its
 /// `map` and `doc` lines to definitions `into` already holds (also from an earlier call). A bad
 /// line is skipped and reported, leaving `into` as it was; so is a name `into` already holds or
 /// that `checks` rejects. Lines with any other head are returned unread, except one that does not

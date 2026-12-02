@@ -19,10 +19,10 @@
 
 namespace gomo::cli {
 
-/// The RequestEncoder of the CLI. A default layout without extensions is encoded by
-/// encode::defaultGomocupRequest; anything else is encode::gomocupSetupLines and then BEGIN, or a
-/// BOARD block with the walls as `x,y,3` (walls need a block, even on an empty board).
-[[nodiscard]] EncodedRequest encodeGomocupRequest(const SearchRequest& request);
+/// Builds the CLI's search script with optional profile limit bindings and a BOARD block that
+/// includes walls as `x,y,3` (walls need a block, even on an empty board).
+[[nodiscard]] EncodedRequest encodeGomocupRequest(const SearchRequest&        request,
+                                                  const profile::OptionTable& options = {});
 
 /// Turns Rapfi's ABOUT reply (`name="..", version="..", ...` on one line) into
 /// CustomEvent{"about", key/value strings in line order}; anything else is UnparsedEvent.

@@ -16,6 +16,12 @@ namespace {
 // DeadlineEngine's timeout text (gomo/engine/deadline_engine.hpp class comment).
 constexpr std::string_view kNoAnswer = "engine did not answer";
 
+RequestEncoder gomocupEncoder(profile::OptionTable options) {
+    return [options = std::move(options)](const SearchRequest& request) {
+        return encodeGomocupRequest(request, options);
+    };
+}
+
 // Generic EngineLink over an injected Transport for GTP, KataGomo, or Gomocup. Destruction order
 // mirrors EngineStack: ~ProtocolStack closes rawLog_ first (joining the reader thread), then
 // destroys deadline_, adapter_, rawLog_, transport_, protocol_, and finally sinks_.
@@ -70,8 +76,9 @@ EngineStack::EngineStack(EventQueue& queue, Generation generation, EngineStackOp
     : queue_(queue), generation_(generation), process_(std::move(options.process)),
       rawLog_(process_, queue_, generation_, gomocupLineParser(options.extraParser),
               [this] { return process_.exitStatus(); }),
-      gomocup_(rawLog_, gomocupLineParser(std::move(options.extraParser)), encodeGomocupRequest,
-               std::move(options.frames)),
+      gomocup_(rawLog_, gomocupLineParser(std::move(options.extraParser)),
+               gomocupEncoder(options.profileOptions), std::move(options.frames),
+               encode::gomocupBlocks(), options.capabilities, options.profileOptions),
       deadline_(gomocup_, options.deadline) {}
 
 std::expected<std::unique_ptr<EngineStack>, std::string> EngineStack::open(
@@ -146,10 +153,12 @@ std::expected<std::unique_ptr<EngineLink>, std::string> openEngineLink(
     const std::string program = options.process.program;
     switch (options.protocol) {
     case Protocol::Gomocup: {
-        auto stack = std::make_unique<ProtocolStack<GomocupEngine, GomocupProtocol>>(
+        auto encoder = gomocupEncoder(options.profileOptions);
+        auto stack   = std::make_unique<ProtocolStack<GomocupEngine, GomocupProtocol>>(
             std::move(transport), queue, generation, gomocupLineParser(options.extraParser),
-            gomocupLineParser(std::move(options.extraParser)), encodeGomocupRequest,
-            options.deadline, std::move(exitStatus), std::move(options.frames));
+            gomocupLineParser(std::move(options.extraParser)), std::move(encoder), options.deadline,
+            std::move(exitStatus), std::move(options.frames), encode::gomocupBlocks(),
+            options.capabilities, std::move(options.profileOptions));
         if (!stack->open()) return std::unexpected("could not start engine: " + program);
         return std::unique_ptr<EngineLink>(std::move(stack));
     }

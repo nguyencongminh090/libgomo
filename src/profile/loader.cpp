@@ -510,6 +510,34 @@ std::expected<OptionDef, std::string> parseOptionLine(std::span<const Token> wor
     return def;
 }
 
+std::optional<LimitField> limitNamed(std::string_view name) {
+    if (name == "turnTime") return LimitField::TurnTime;
+    if (name == "matchTime") return LimitField::MatchTime;
+    if (name == "maxDepth") return LimitField::MaxDepth;
+    if (name == "maxNodes") return LimitField::MaxNodes;
+    return std::nullopt;
+}
+
+std::expected<void, std::string> parseLimitLine(std::span<const Token> words, OptionTable& into) {
+    constexpr std::string_view keys[] = {"option"};
+    const auto                 field =
+        words.empty() || words.front().quoted ? std::nullopt : limitNamed(words.front().text);
+    if (!field) return Fail("expected a limit name (turnTime, matchTime, maxDepth, maxNodes)");
+    const auto options = keyValues(words.subspan(1), keys);
+    if (!options) return Fail(options.error());
+    const auto* name = options->get("option");
+    if (!name) return Fail("missing option=<name>");
+    const auto* def = into.find(name->text);
+    if (!def) return Fail("unknown option '" + name->text + "'");
+    if (def->schema.type != OptionSchema::Type::Int || def->schema.name == kPvCountOption) {
+        return Fail("a limit requires an int option other than pvCount");
+    }
+    if (!into.limitOptions.try_emplace(*field, name->text).second) {
+        return Fail("limit '" + words.front().text + "' already mapped");
+    }
+    return {};
+}
+
 constexpr std::string_view kWinrateKeys[] = {"perspective", "scale"};
 
 std::optional<WinratePerspective> parsePerspective(std::string_view text) noexcept {
@@ -626,6 +654,8 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
             } else {
                 fail(def.error());
             }
+        } else if (!head.quoted && head.text == "limit") {
+            if (auto bound = parseLimitLine(rest, into.options); !bound) fail(bound.error());
         } else if (!head.quoted && head.text == "winrate") {
             if (auto wr = parseWinrateLine(rest, into); !wr) fail(wr.error());
         } else {

@@ -59,6 +59,17 @@ The [profile headers](../../include/gomo/profile/) define the model and its publ
   shapes and frames. `doc <command> <text>` sets `CommandDef::doc`.
   `winrate scale=<number>` tells the mapper which raw win-rate value represents 1.0.
   [Profile file syntax](../../include/gomo/profile/loader.hpp)
+- `option <name> type=<int|double|bool|string> [min=<value>] [max=<value>]
+  [default=<value>] setter="command {value}"` declares a typed setting in `Profile::options`.
+  Bounds are inclusive. Default values describe the engine's settings for callers to inspect.
+  `GomocupEngine` accepts the table at construction and writes one validated setter line through
+  `EnginePort::setOption` while idle. For `pvCount`, the value is a positive integer and any
+  positive `Capabilities::maxMultiPv` also caps it.
+- `limit <turnTime|matchTime|maxDepth|maxNodes> option=<name>` maps a search limit to a declared
+  integer option. Times use milliseconds. The built-in Gomocup request encoder uses the
+  traditional `INFO` settings when the table is empty. With bindings, a supplied limit needs
+  a binding and a value accepted by the target option. Custom request encoders can use
+  `encode::gomocupLimitLines` to apply the table.
 - `gomo_gomocup` (EP-09): `GomocupFrames { parse::Framer framer; std::function<SearchEvent(const
   parse::Frame&)> toEvent; }` as GomocupEngine's fourth constructor argument (fed before the
   parser), built by `gomocupProfileFrames(profile, protect)`. Gomocup terminal lines interrupt

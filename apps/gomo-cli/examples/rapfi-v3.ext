@@ -2,6 +2,19 @@
 command detail name="INFO SHOW_DETAIL" args=int
 doc detail Set Rapfi detail mode (2 enables per-PV statistics).
 
+option showDetail type=int min=0 max=3 default=0 setter="INFO SHOW_DETAIL {value}"
+option strength type=int min=0 max=100 default=100 setter="INFO STRENGTH {value}"
+option style type=int min=0 max=3 default=0 setter="INFO STYLE {value}"
+option threadCount type=int min=1 max=256 setter="INFO THREAD_NUM {value}"
+option timeoutTurn type=int min=0 default=0 setter="INFO timeout_turn {value}"
+option timeoutMatch type=int min=0 default=0 setter="INFO timeout_match {value}"
+option depthLimit type=int min=0 max=2147483647 default=99 setter="INFO max_depth {value}"
+option nodeLimit type=int min=0 default=0 setter="INFO max_node {value}"
+limit turnTime option=timeoutTurn
+limit matchTime option=timeoutMatch
+limit maxDepth option=depthLimit
+limit maxNodes option=nodeLimit
+
 winrate perspective=unknown scale=1
 
 frame detail-pv open="^INFO PV [0-9]+$" body="^INFO " close="^INFO PV DONE$"

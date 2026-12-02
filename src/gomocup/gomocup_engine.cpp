@@ -13,9 +13,8 @@ GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, Req
     : transport_(transport),
       parser_(parser ? std::move(parser) : parse::LineParser{parse::parseGomocupLine}),
       frames_(std::move(frames)), framed_(frames_.framer.kindCount() > 0),
-      blocks_(std::move(blocks)), capabilities_(capabilities), options_(std::move(options)),
-      customEncoder_(static_cast<bool>(encoder)) {
-    encoder_ = customEncoder_ ? std::move(encoder) : RequestEncoder{encode::defaultGomocupRequest};
+      encoder_(std::move(encoder)), blocks_(std::move(blocks)), capabilities_(capabilities),
+      options_(std::move(options)) {
     if (framed_) {
         // A frame never claims a line that ends a search (ADR-05 rule 5); a valid line cannot fail.
         static_cast<void>(frames_.framer.addTerminal(
@@ -43,7 +42,7 @@ GomocupEngine::~GomocupEngine() {
 
 bool GomocupEngine::supports(const Rules& rules) const {
     // A custom encoder decides what it can send, and refuses the rest at startSearch.
-    if (customEncoder_) return validate(rules).has_value();
+    if (encoder_) return validate(rules).has_value();
     if (!rules.extensions.empty()) return false;
     return encode::gomocupRuleId(rules).has_value() && validate(rules).has_value();
 }
@@ -67,7 +66,9 @@ std::expected<void, EngineError> GomocupEngine::startSearch(const Position& posi
         if (closed_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
         // Built before any state changes: an encoder error leaves no sink set and sends nothing.
-        auto encoded = encoder_(SearchRequest{rules_, position, limits});
+        const SearchRequest request{rules_, position, limits};
+        auto                encoded =
+            encoder_ ? encoder_(request) : encode::gomocupRequestWithOptions(request, options_);
         if (!encoded) return std::unexpected(encoded.error());
         lines     = std::move(*encoded);
         sink_     = &sink;

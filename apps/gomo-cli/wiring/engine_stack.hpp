@@ -43,6 +43,8 @@ struct EngineStackOptions {
     DeadlineEngine::Options deadline{};                   ///< Grace of the search deadline.
     parse::LineParser       extraParser{};  ///< Tried before the built-in parsers (CLI-09).
     GomocupFrames           frames{};       ///< Profile frames; Gomocup only (EP-10).
+    Capabilities            capabilities{GomocupEngine::defaultCapabilities()};  ///< Gomocup only.
+    profile::OptionTable    profileOptions{};  ///< Settings and limit mappings; Gomocup only.
 };
 
 /// The running Gomocup engine of one generation. Not copyable; UI thread only (engine threads

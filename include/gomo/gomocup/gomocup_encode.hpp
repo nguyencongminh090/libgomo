@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "gomo/core/search_request.hpp"
+#include "gomo/profile/options.hpp"
 
 namespace gomo::encode {
 
@@ -52,6 +53,16 @@ struct UnitRange {
 [[nodiscard]] std::expected<std::vector<std::string>, EngineError> defaultGomocupRequest(
     const SearchRequest& request);
 
+/// Builds the default request using the profile's limit mappings when declared.
+[[nodiscard]] EncodedRequest gomocupRequestWithOptions(const SearchRequest&        request,
+                                                       const profile::OptionTable& options);
+
+/// Encodes supplied limits in turnTime, matchTime, maxDepth, maxNodes order.
+/// An empty mapping uses the traditional Gomocup INFO keys. Otherwise, a supplied limit with no
+/// mapping or outside its option's type or range returns Unsupported.
+[[nodiscard]] EncodedRequest gomocupLimitLines(const Limits&               limits,
+                                               const profile::OptionTable& options);
+
 /// Builds the setup lines of a position, without a search: START n (RECTSTART w,h), INFO rule,
 /// the limits as in defaultGomocupRequest, then one `INFO <key> <value>` per rules extension and
 /// per layout extension (in that order), `INFO WALL x,y` per blocked cell, `INFO TORUS 1` and
@@ -59,6 +70,10 @@ struct UnitRange {
 /// Errors: Unsupported for rules without a Gomocup rule id.
 [[nodiscard]] std::expected<std::vector<std::string>, EngineError> gomocupSetupLines(
     const SearchRequest& request);
+
+/// Builds the Gomocup setup with profile limit mappings. Returns Unsupported on an invalid limit.
+[[nodiscard]] EncodedRequest gomocupSetupWithOptions(const SearchRequest&        request,
+                                                     const profile::OptionTable& options);
 
 /// The walls of `layout` as position-block lines `x,y,3`, for boardBlock's `extra`.
 [[nodiscard]] std::vector<std::string> gomocupWallLines(const BoardLayout& layout);

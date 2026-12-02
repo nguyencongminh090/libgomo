@@ -111,6 +111,10 @@ int main(int argc, char** argv) {
     for (auto& error : setExtensionFrames(extensions.profile, options)) {
         extErrors.push_back(std::move(error));
     }
+    if (options.protocol == Protocol::Gomocup) {
+        options.capabilities   = gomo::gomocupProfileCapabilities(extensions.profile);
+        options.profileOptions = std::move(extensions.profile.options);
+    }
 
     if (config->batch || config->scriptFile) {
         std::string script;

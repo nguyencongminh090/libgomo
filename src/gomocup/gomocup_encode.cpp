@@ -1,6 +1,8 @@
 #include "gomo/gomocup/gomocup_encode.hpp"
 
 #include <algorithm>
+#include <cstdint>
+#include <iterator>
 
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/token.hpp"
@@ -40,59 +42,75 @@ std::optional<int> gomocupRuleId(const Rules& r) {
     return std::nullopt;
 }
 
-std::expected<std::vector<std::string>, EngineError> defaultGomocupRequest(
-    const SearchRequest& request) {
-    const Rules&    rules    = request.rules;
+EncodedRequest defaultGomocupRequest(const SearchRequest& request) {
+    return gomocupRequestWithOptions(request, {});
+}
+
+EncodedRequest gomocupRequestWithOptions(const SearchRequest&        request,
+                                         const profile::OptionTable& options) {
     const Position& position = request.position;
-    const Limits&   limits   = request.limits;
-    const auto      rule     = gomocupRuleId(rules);
-    if (!rule || !rules.extensions.empty() || position.layout() != BoardLayout{}) {
+    if (!request.rules.extensions.empty() || position.layout() != BoardLayout{}) {
         return std::unexpected(EngineError::Unsupported);
     }
-
-    std::vector<std::string> lines;
-    if (position.width() == position.height()) {
-        lines.push_back("START " + lex::formatInt(position.width()));
-    } else {
-        lines.push_back("RECTSTART " + lex::formatInt(position.width()) + "," +
-                        lex::formatInt(position.height()));
-    }
-    lines.push_back(formatSetter({.key = "rule", .value = std::int64_t{*rule}}));
-    if (rules.maxMoves) {
-        lines.push_back(formatSetter({.key = "max_moves", .value = std::int64_t{*rules.maxMoves}}));
-    }
-    if (limits.turnTime) {
-        lines.push_back(
-            formatSetter({.key = "timeout_turn", .value = std::int64_t{limits.turnTime->count()}}));
-    }
-    if (limits.matchTime) {
-        lines.push_back(formatSetter(
-            {.key = "timeout_match", .value = std::int64_t{limits.matchTime->count()}}));
-    }
-    if (limits.maxDepth) {
-        lines.push_back(
-            formatSetter({.key = "max_depth", .value = std::int64_t{*limits.maxDepth}}));
-    }
-    if (limits.maxNodes) {
-        lines.push_back(formatSetter({.key = "max_node", .value = std::int64_t{*limits.maxNodes}}));
-    }
+    auto lines = gomocupSetupWithOptions(request, options);
+    if (!lines) return lines;
     if (position.moves().empty()) {
-        lines.push_back("BEGIN");
+        lines->push_back("BEGIN");
     } else {
         auto block = boardBlock("BOARD", position.moves());
-        lines.insert(lines.end(), block.begin(), block.end());
+        lines->insert(lines->end(), std::make_move_iterator(block.begin()),
+                      std::make_move_iterator(block.end()));
     }
     return lines;
 }
 
-std::expected<std::vector<std::string>, EngineError> gomocupSetupLines(
-    const SearchRequest& request) {
+EncodedRequest gomocupLimitLines(const Limits& limits, const profile::OptionTable& options) {
+    struct Setting {
+        profile::LimitField         field;
+        const char*                 legacyKey;
+        std::optional<std::int64_t> value;
+    };
+    using enum profile::LimitField;
+    const auto    milliseconds = [](std::chrono::milliseconds time) { return time.count(); };
+    const Setting settings[]   = {
+        {TurnTime, "timeout_turn", limits.turnTime.transform(milliseconds)},
+        {MatchTime, "timeout_match", limits.matchTime.transform(milliseconds)},
+        {MaxDepth, "max_depth", limits.maxDepth},
+        {MaxNodes, "max_node", limits.maxNodes},
+    };
+    std::vector<std::string> lines;
+    for (const auto& [field, key, value] : settings) {
+        if (!value) continue;
+        if (options.limitOptions.empty()) {
+            lines.push_back(formatSetter({.key = key, .value = *value}));
+            continue;
+        }
+        const auto mapped = options.limitOptions.find(field);
+        if (mapped == options.limitOptions.end()) return std::unexpected(EngineError::Unsupported);
+        const auto* option = options.find(mapped->second);
+        if (!option || option->schema.name == kPvCountOption) {
+            return std::unexpected(EngineError::Unsupported);
+        }
+        auto line = profile::optionLine(*option, *value);
+        if (!line) return std::unexpected(EngineError::Unsupported);
+        lines.push_back(std::move(*line));
+    }
+    return lines;
+}
+
+EncodedRequest gomocupSetupLines(const SearchRequest& request) {
+    return gomocupSetupWithOptions(request, {});
+}
+
+EncodedRequest gomocupSetupWithOptions(const SearchRequest&        request,
+                                       const profile::OptionTable& options) {
     const Rules&       rules    = request.rules;
     const Position&    position = request.position;
-    const Limits&      limits   = request.limits;
     const BoardLayout& layout   = position.layout();
     const auto         rule     = gomocupRuleId(rules);
     if (!rule) return std::unexpected(EngineError::Unsupported);
+    auto limitLines = gomocupLimitLines(request.limits, options);
+    if (!limitLines) return limitLines;
 
     std::vector<std::string> lines;
     if (position.width() == position.height()) {
@@ -106,10 +124,8 @@ std::expected<std::vector<std::string>, EngineError> gomocupSetupLines(
     };
     info("rule", std::int64_t{*rule});
     if (rules.maxMoves) info("max_moves", std::int64_t{*rules.maxMoves});
-    if (limits.turnTime) info("timeout_turn", std::int64_t{limits.turnTime->count()});
-    if (limits.matchTime) info("timeout_match", std::int64_t{limits.matchTime->count()});
-    if (limits.maxDepth) info("max_depth", std::int64_t{*limits.maxDepth});
-    if (limits.maxNodes) info("max_node", std::int64_t{*limits.maxNodes});
+    lines.insert(lines.end(), std::make_move_iterator(limitLines->begin()),
+                 std::make_move_iterator(limitLines->end()));
     // Extension keys after START (owner answer in CLI-09: `INFO <key> <value>`), rules
     // before layout.
     for (const auto& [key, value] : rules.extensions) info(key, value);

@@ -177,6 +177,10 @@ rule caution_factor=1
   lines is available to the map alongside the three text fields. Types include `score` for
   evaluations and mates, and `coords` for a space-separated list of `x,y` cells.
 - `winrate scale=<number>` declares the raw value of a certain win when mapping a win rate.
+- `option <name> type=<int|double|bool|string> [min=<value>] [max=<value>] [default=<value>]
+  setter="command {value}"` declares a setting for libgomo's `setOption` API.
+- `limit <turnTime|matchTime|maxDepth|maxNodes> option=<name>` maps a Gomocup search limit to an
+  earlier integer option. Use milliseconds for times. See [the Rapfi V3 example](examples/rapfi-v3.ext).
 
 A bad line is skipped and reported as `file:line: text`: the first error on the status line, the
 rest on stderr when the app exits. The `command`, `parse`, `doc`, `map` and `frame` lines are the

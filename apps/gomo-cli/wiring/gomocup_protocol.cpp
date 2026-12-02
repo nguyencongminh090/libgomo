@@ -13,12 +13,10 @@
 
 namespace gomo::cli {
 
-EncodedRequest encodeGomocupRequest(const SearchRequest& request) {
+EncodedRequest encodeGomocupRequest(const SearchRequest&        request,
+                                    const profile::OptionTable& options) {
     const BoardLayout& layout = request.position.layout();
-    if (layout == BoardLayout{} && request.rules.extensions.empty()) {
-        return encode::defaultGomocupRequest(request);
-    }
-    auto lines = encode::gomocupSetupLines(request);
+    auto               lines  = encode::gomocupSetupWithOptions(request, options);
     if (!lines) return lines;
     const auto walls = encode::gomocupWallLines(layout);
     if (request.position.moves().empty() && walls.empty()) {
