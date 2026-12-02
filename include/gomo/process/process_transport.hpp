@@ -76,6 +76,7 @@ class ProcessTransport final : public Transport {
     std::atomic<bool>  started_{false};
     std::atomic<bool>  requested_{false};
 
+    std::mutex        joinMutex_;  // serializes concurrent close() callers joining reader_
     std::mutex        writeMutex_;
     int               stdinFd_{-1};   // guarded by writeMutex_
     int               stdoutFd_{-1};  // reader thread only after start

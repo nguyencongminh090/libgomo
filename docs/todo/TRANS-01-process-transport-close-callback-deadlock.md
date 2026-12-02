@@ -2,7 +2,7 @@
 id: TRANS-01-process-transport-close-callback-deadlock
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -24,6 +24,7 @@ Do not call the callback with the lock held; check the destructor path of the en
 Features are in `docs/features.json` (added by the owner 2026-12-02). A feature checked by `ctest -R <prefix>` needs CTest entries or doctest cases named with that prefix, e.g. `wkr01_`; create the files the other checks name (scripts, fix-log, note).
 
 ## Evidence
+Fix `joinMutex_` per instance; fix-log `docs/fix-log/TRANS-01-close-callback-deadlock.md`; default suite 359 entries, 0 failed; core-deps, format, harness checks OK.
 
 ## Links
 [ADR-06-single-thread-pump-and-scheduler](../adr/ADR-06-single-thread-pump-and-scheduler.md)

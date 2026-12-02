@@ -172,8 +172,9 @@ void ProcessTransport::close() {
         (void)r;
     }
     if (reader_.joinable() && reader_.get_id() != std::this_thread::get_id()) {
-        static std::mutex joinMutex;
-        std::lock_guard   lock(joinMutex);
+        // Per instance: a static mutex made an onClosed callback that closes another
+        // transport wait for the join that is waiting for that callback (TRANS-01).
+        std::lock_guard lock(joinMutex_);
         if (reader_.joinable()) reader_.join();
     }
 }

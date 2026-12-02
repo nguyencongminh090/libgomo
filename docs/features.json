@@ -3454,7 +3454,7 @@
         "ctest --preset default -R 'trans01_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'trans01_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "TRANS-01-fixlog",
@@ -3464,7 +3464,7 @@
         "f=$(ls docs/fix-log/*close-callback-deadlock*.md) && grep -q 'Root cause' $f"
       ],
       "checked_by": "f=$(ls docs/fix-log/*close-callback-deadlock*.md) && grep -q 'Root cause' $f",
-      "passes": false
+      "passes": true
     },
     {
       "id": "TRANS-02-full-pipe",
@@ -3774,7 +3774,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "TRANS-02-suite",

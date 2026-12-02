@@ -292,3 +292,47 @@ TEST_CASE("cli12_absolute_program: an absolute path is used as given") {
     REQUIRE(r.waitClosed());
     CHECK(r.lines == std::vector<std::string>{abs, tree.work});
 }
+
+namespace {
+
+// Closes another transport from its own onClosed, as an engine owning two transports would.
+struct ClosesOther final : TransportListener {
+    explicit ClosesOther(ProcessTransport& other) : other_(other) {}
+    void onLine(std::string_view) override {}
+    void onClosed(CloseReason) override {
+        other_.close();
+        std::lock_guard lock(m);
+        done = true;
+        cv.notify_all();
+    }
+    bool waitDone(std::chrono::milliseconds t) {
+        std::unique_lock lock(m);
+        return cv.wait_for(lock, t, [&] { return done; });
+    }
+    ProcessTransport&       other_;
+    std::mutex              m;
+    std::condition_variable cv;
+    bool                    done{false};
+};
+
+}  // namespace
+
+TEST_CASE("trans01_close_callback: closing an inner transport from the outer onClosed") {
+    ProcessTransport inner(sh("sleep 1"));
+    ProcessTransport outer(sh("sleep 1"));
+    Recorder         innerRec;
+    ClosesOther      outerRec(inner);
+    REQUIRE(inner.start(innerRec));
+    REQUIRE(outer.start(outerRec));
+
+    // close() runs on a helper thread so a deadlock fails the check instead of hanging ctest.
+    std::thread closer([&] { outer.close(); });
+    const bool  done = outerRec.waitDone(5s);
+    CHECK(done);
+    CHECK(innerRec.waitClosed(5s));
+    if (done) {
+        closer.join();
+    } else {
+        closer.detach();  // deadlocked: leak the thread, the test already failed
+    }
+}

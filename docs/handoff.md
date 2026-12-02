@@ -12,6 +12,8 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-02 TRANS-01 done: `ProcessTransport` join mutex is per instance, so an `onClosed` that closes another transport no longer deadlocks (test `trans01_close_callback`). Next: TRANS-02 (deadline stall on a full stdin pipe).
+
 2026-12-02 gomoku-vn asked what libgomo needs to run in a browser Web Worker. Feedback report:
 `docs/reports/libgomo-feedback-gomoku-vn-2026-12-02.md` (sent to the gomoku-vn session with the
 owner's answers received: V3 only, JSON C API, Black view on InfoEvent, timer-based deadline,
