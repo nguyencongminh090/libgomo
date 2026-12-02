@@ -144,6 +144,13 @@ std::optional<EngineInfo> GtpEngine::engineInfo() const {
     return engineInfo_;
 }
 
+EngineState GtpEngine::state() const {
+    detail::LockGuard lock(mutex_);
+    if (!opened_ || closed_) return EngineState::Closed;
+    if (sink_) return EngineState::Busy;
+    return EngineState::Ready;
+}
+
 std::expected<void, EngineError> GtpEngine::sendRaw(std::string_view line) {
     const std::size_t replies = getsReply(line) ? 1 : 0;
     const auto        word    = replies ? gtpCommandWord(line) : std::string_view{};

@@ -538,6 +538,20 @@ std::expected<void, std::string> parseLimitLine(std::span<const Token> words, Op
     return {};
 }
 
+constexpr std::string_view kFatalKeys[] = {"regex"};
+
+std::expected<FatalErrorDef, std::string> parseFatalLine(std::span<const Token> words) {
+    if (words.empty()) return Fail("missing regex=\"...\" (fatal regex=\"...\")");
+    auto options = keyValues(words, kFatalKeys);
+    if (!options) return std::unexpected(options.error());
+    const Token* regex = options->get("regex");
+    if (!regex || regex->text.empty()) return Fail("missing regex=\"...\"");
+    if (auto ok = checkPattern("fatal", regex->text); !ok) return std::unexpected(ok.error());
+    FatalErrorDef def{.pattern = regex->text, .source = {}};
+    if (auto valid = checkFatalErrorDef(def); !valid) return Fail(valid.error());
+    return def;
+}
+
 constexpr std::string_view kWinrateKeys[] = {"perspective", "scale"};
 
 std::optional<WinratePerspective> parsePerspective(std::string_view text) noexcept {
@@ -656,6 +670,14 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
             }
         } else if (!head.quoted && head.text == "limit") {
             if (auto bound = parseLimitLine(rest, into.options); !bound) fail(bound.error());
+        } else if (!head.quoted && head.text == "fatal") {
+            auto def = parseFatalLine(rest);
+            if (!def) {
+                fail(def.error());
+                continue;
+            }
+            def->source = std::move(source);
+            into.fatalErrors.push_back(std::move(*def));
         } else if (!head.quoted && head.text == "winrate") {
             if (auto wr = parseWinrateLine(rest, into); !wr) fail(wr.error());
         } else {

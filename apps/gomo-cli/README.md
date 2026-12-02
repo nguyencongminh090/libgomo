@@ -181,6 +181,8 @@ rule caution_factor=1
   setter="command {value}"` declares a setting for libgomo's `setOption` API.
 - `limit <turnTime|matchTime|maxDepth|maxNodes> option=<name>` maps a Gomocup search limit to an
   earlier integer option. Use milliseconds for times. See [the Rapfi V3 example](examples/rapfi-v3.ext).
+- `fatal regex="<ECMAScript>"` marks explicit Gomocup `ERROR` lines matching the regex as fatal:
+  they end the search with an error, enter `Desynced`, and refuse further searches until restart.
 
 A bad line is skipped and reported as `file:line: text`: the first error on the status line, the
 rest on stderr when the app exits. The `command`, `parse`, `doc`, `map` and `frame` lines are the

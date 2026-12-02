@@ -127,6 +127,11 @@ Capabilities gomocupProfileCapabilities(const profile::Profile& profile) noexcep
     return profile.capabilities.resolve(GomocupEngine::defaultCapabilities());
 }
 
+std::expected<profile::FatalErrorMatcher, std::string> gomocupProfileFatalErrors(
+    const profile::Profile& profile) {
+    return profile::fatalErrorMatcher(profile);
+}
+
 }  // namespace gomo
 
 namespace gomo::encode {

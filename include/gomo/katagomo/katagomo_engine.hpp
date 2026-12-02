@@ -87,6 +87,8 @@ class KataGomoEngine final : public EnginePort, public CommandPort, private Tran
     [[nodiscard]] StopResult requestStop() override;
     /// Returns the identity learned from an ABOUT reply, if one has been received.
     [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
+    /// Returns the engine's current lifecycle state.
+    [[nodiscard]] EngineState state() const override;
     /// Writes the line to the engine. Errors: TransportFailed.
     [[nodiscard]] std::expected<void, EngineError> sendRaw(std::string_view line) override;
 

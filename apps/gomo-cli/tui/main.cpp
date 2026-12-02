@@ -114,6 +114,11 @@ int main(int argc, char** argv) {
     if (options.protocol == Protocol::Gomocup) {
         options.capabilities   = gomo::gomocupProfileCapabilities(extensions.profile);
         options.profileOptions = std::move(extensions.profile.options);
+        if (auto fatal = gomo::gomocupProfileFatalErrors(extensions.profile)) {
+            options.fatalError = std::move(*fatal);
+        } else {
+            extErrors.push_back(std::move(fatal.error()));
+        }
     }
 
     if (config->batch || config->scriptFile) {

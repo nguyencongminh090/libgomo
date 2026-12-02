@@ -178,6 +178,15 @@ struct CapabilitiesPatch {
     bool operator==(const CapabilitiesPatch&) const = default;
 };
 
+/// A pattern matching an explicit engine ERROR line that breaks protocol synchronization (ADR-08).
+struct FatalErrorDef {
+    std::string pattern{};  ///< An ECMAScript regex found in the engine line.
+    Source      source{};   ///< Its file and line.
+
+    /// Compares pattern and source.
+    bool operator==(const FatalErrorDef&) const = default;
+};
+
 /// Everything known about one engine: its protocol plus the definitions loaded on top of it.
 /// Plain data and copyable; introspection is reading it.
 struct Profile {
@@ -190,6 +199,7 @@ struct Profile {
     WinratePerspective    winratePerspective{WinratePerspective::Unknown};
     std::optional<double> winrateScale{};  ///< Raw value that represents a win probability of 1.0.
     OptionTable           options{};       ///< Typed settings declared by the profile.
+    std::vector<FatalErrorDef> fatalErrors{};  ///< Fatal ERROR line patterns, in load order.
 
     /// The command called `name`, or nullptr.
     [[nodiscard]] const CommandDef* find(std::string_view name) const;
@@ -251,6 +261,10 @@ struct StandardField {
 /// when set, nonempty capture patterns, and a map checkShapeDef accepts for its fields.
 /// Patterns are not compiled here. The error is one line.
 [[nodiscard]] std::expected<void, std::string> checkFrameDef(const FrameDef& frame);
+
+/// Checks `def` on its own: a non-empty pattern. Patterns are not compiled here. The error is one
+/// line.
+[[nodiscard]] std::expected<void, std::string> checkFatalErrorDef(const FatalErrorDef& def);
 
 /// Applies `map` to the typed fields of one match (name, value), in line order. A field the
 /// match lacks or whose value does not fit its target is skipped. When `winrateScale` is set,

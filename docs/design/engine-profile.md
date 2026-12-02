@@ -70,6 +70,12 @@ The [profile headers](../../include/gomo/profile/) define the model and its publ
   traditional `INFO` settings when the table is empty. With bindings, a supplied limit needs
   a binding and a value accepted by the target option. Custom request encoders can use
   `encode::gomocupLimitLines` to apply the table.
+- `fatal regex="<ECMAScript>"` declares a fatal engine `ERROR` pattern in `Profile::fatalErrors`.
+  `profile::fatalErrorMatcher` and `gomocupProfileFatalErrors` compile them into a thread-safe
+  `FatalErrorMatcher` passed to `GomocupEngine`. An explicit `ERROR` line matching any pattern
+  ends the running work with an `ErrorEvent`, moves the adapter to `EngineState::Desynced`, and
+  makes later searches, commands and option writes answer `NotReady` until the transport is
+  replaced. Non-matching `ERROR` lines remain non-terminal `MessageEvent`s (GOMO-04).
 - `gomo_gomocup` (EP-09): `GomocupFrames { parse::Framer framer; std::function<SearchEvent(const
   parse::Frame&)> toEvent; }` as GomocupEngine's fourth constructor argument (fed before the
   parser), built by `gomocupProfileFrames(profile, protect)`. Gomocup terminal lines interrupt

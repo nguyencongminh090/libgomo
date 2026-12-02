@@ -50,4 +50,29 @@ std::expected<std::vector<grammar::LineShape>, std::string> userShapes(const Pro
     return shapes;
 }
 
+std::expected<FatalErrorMatcher, std::string> fatalErrorMatcher(const Profile& profile) {
+    if (profile.fatalErrors.empty()) return FatalErrorMatcher{};
+    std::vector<std::regex> compiled;
+    compiled.reserve(profile.fatalErrors.size());
+    for (const FatalErrorDef& def : profile.fatalErrors) {
+        if (auto valid = checkFatalErrorDef(def); !valid) return std::unexpected(valid.error());
+        try {
+            compiled.emplace_back(def.pattern, std::regex::ECMAScript);
+        } catch (const std::regex_error& e) {
+            return std::unexpected("bad fatal regex: " + std::string(e.what()));
+        }
+    }
+    auto shared = std::make_shared<const std::vector<std::regex>>(std::move(compiled));
+    return FatalErrorMatcher{[shared](std::string_view line) {
+        for (const std::regex& regex : *shared) {
+            try {
+                if (std::regex_search(line.begin(), line.end(), regex)) return true;
+            } catch (const std::regex_error&) {
+                // Avoid terminating the reader thread on regex complexity limits.
+            }
+        }
+        return false;
+    }};
+}
+
 }  // namespace gomo::profile

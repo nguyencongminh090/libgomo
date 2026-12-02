@@ -12,6 +12,22 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-03 WKR-10 done. Added `EngineState { Ready, Busy, Desynced, Closed }` with defaulted
+`EnginePort::state()` (implemented on `GomocupEngine`, `GtpEngine`, `KataGomoEngine` and
+`DeadlineEngine`), profile `fatal regex="<ECMAScript>"` loading/compilation (`fatalErrorMatcher`,
+`gomocupProfileFatalErrors`), and Gomocup fatal desync handling wired into `GomocupEngine` and
+`gomo-cli`. Explicit matching `ERROR` lines end the search with an `ErrorEvent`, enter `Desynced`,
+and refuse later `startSearch`/`setOption`/`execute` with `NotReady` until the transport is
+replaced; non-matching `ERROR` lines keep GOMO-04 behaviour. Verified with `wkr10_loader`,
+`wkr10_desync`, `gomo-cli --json --script` against `fake_gomocup`, `check-thread-free-deps.sh`,
+and the full `WKR-10-suite` (381/381 CTest including Release build and installed-package consumer,
+7 optional live skipped, plus core-deps, format, doc-comments, line-length and harness checks).
+See `AUD-17`.
+
+2026-12-03 prepared nine ImageGen logo concepts for the owner to review. The
+comparison sheet and numbered PNGs are in the review bundle linked from the
+logo note. The owner will select a direction before adoption.
+
 2026-12-02 drafted a libgomo logo. The standalone SVGs are in `docs/brand/`.
 The browser-rendered preview is in `docs/reports/libgomo-logo-preview.png`.
 
@@ -94,7 +110,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- WKR-10 is the next worker todo.
+- WKR-11 is the next worker todo.
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed

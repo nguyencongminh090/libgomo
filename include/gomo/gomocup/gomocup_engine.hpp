@@ -14,6 +14,7 @@
 #include "gomo/parse/frame.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/profile/options.hpp"
+#include "gomo/profile/shapes.hpp"
 #include "gomo/transport/transport.hpp"
 
 namespace gomo {
@@ -38,9 +39,12 @@ struct GomocupFrames {
 /// holding a lock a sink callback takes: close() may join the reader thread.
 ///
 /// The sink is called from the transport's reader thread, never while the engine holds a lock.
-/// An `ERROR` line during a search is not the end of it: it is sent raw as a MessageEvent and
-/// the search waits for a move (engines print non-fatal errors and still answer). A search ends
-/// with a move, swap, an illegal move (ErrorEvent) or a closed connection; an engine that fails
+/// An `ERROR` line during a search is not the end of it unless `fatalError` matches it: otherwise
+/// it is sent raw as a MessageEvent and the search waits for a move (engines print non-fatal
+/// errors and still answer). An explicit `ERROR` line matching `fatalError` ends the search with
+/// an ErrorEvent, enters EngineState::Desynced, and makes later searches, commands and option
+/// writes return NotReady until the transport is replaced (ADR-08). A search ends with a move,
+/// swap, a fatal error, an illegal move (ErrorEvent) or a closed connection; an engine that fails
 /// and sends no move leaves it open until close(). The engine has no deadline of its own: wrap
 /// it in DeadlineEngine (gomo/engine/deadline_engine.hpp) to get one.
 class GomocupEngine final : public EnginePort, public CommandPort, private TransportListener {
@@ -76,11 +80,15 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     /// sent.
     /// `capabilities` defaults to defaultCapabilities() (ADR-08).
     /// `options` declares the typed settings that setOption can send (ADR-08).
+    /// `fatalError` tests explicit `ERROR` lines from the engine; a match ends the running work
+    /// with an ErrorEvent and enters EngineState::Desynced (ADR-08). Empty means no ERROR line is
+    /// fatal (GOMO-04). Runs on the reader thread outside the engine lock; must be pure.
     explicit GomocupEngine(Transport& transport, parse::LineParser parser = {},
                            RequestEncoder encoder = {}, GomocupFrames frames = {},
-                           encode::BlockRule    blocks       = encode::gomocupBlocks(),
-                           Capabilities         capabilities = defaultCapabilities(),
-                           profile::OptionTable options      = {});
+                           encode::BlockRule          blocks       = encode::gomocupBlocks(),
+                           Capabilities               capabilities = defaultCapabilities(),
+                           profile::OptionTable       options      = {},
+                           profile::FatalErrorMatcher fatalError   = {});
 
     /// Binds the engine to `transport` with the given declared capabilities and default parser,
     /// encoder, frames and block rules (ADR-08).
@@ -121,9 +129,11 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     [[nodiscard]] StopResult requestStop() override;
     /// Returns the identity learned from the engine's ABOUT reply, if one has been received.
     [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
-    /// Writes one validated option line while idle. Returns NotReady before open or after close,
-    /// Busy during a search or command, Unsupported on type/range/name errors, or TransportFailed.
-    /// For pvCount, a positive declared maxMultiPv also caps the setting.
+    /// Returns the engine's current lifecycle state, including Desynced after a fatal ERROR line.
+    [[nodiscard]] EngineState state() const override;
+    /// Writes one validated option line while idle. Returns NotReady before open, after close or
+    /// when Desynced, Busy during a search or command, Unsupported on type/range/name errors, or
+    /// TransportFailed. For pvCount, a positive declared maxMultiPv also caps the setting.
     [[nodiscard]] std::expected<void, EngineError> setOption(std::string_view name,
                                                              const Value&     value) override;
     /// Writes the line to the engine, never inside a script being written. Errors:
@@ -191,18 +201,20 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     Transport&        transport_;
     parse::LineParser parser_;
     // Reader thread only (onLine, onClosed), never under a lock: the transport serialises them.
-    GomocupFrames             frames_;
-    bool                      framed_;
-    RequestEncoder            encoder_;
-    encode::BlockRule         blocks_;
-    Capabilities              capabilities_;
-    profile::OptionTable      options_;
-    mutable detail::Mutex     mutex_;
-    Rules                     rules_{};
-    bool                      closed_{false};
-    EventSink*                sink_{nullptr};  // non-null while a search or command runs
-    std::optional<Position>   position_;
-    std::optional<EngineInfo> engineInfo_;
+    GomocupFrames              frames_;
+    bool                       framed_;
+    RequestEncoder             encoder_;
+    encode::BlockRule          blocks_;
+    Capabilities               capabilities_;
+    profile::OptionTable       options_;
+    profile::FatalErrorMatcher fatalError_;
+    mutable detail::Mutex      mutex_;
+    Rules                      rules_{};
+    bool                       closed_{false};
+    bool                       desynced_{false};
+    EventSink*                 sink_{nullptr};  // non-null while a search or command runs
+    std::optional<Position>    position_;
+    std::optional<EngineInfo>  engineInfo_;
     // counts started searches, so a failed start clears only its own
     std::uint64_t searchId_{0};
     // The running Until command's predicate; empty for a search or a Search command.

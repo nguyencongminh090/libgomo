@@ -18,8 +18,16 @@ namespace gomo {
 enum class EngineError {
     Unsupported,      ///< The engine cannot express the request; nothing was sent.
     Busy,             ///< A search is already running.
-    NotReady,         ///< The engine is not started or has gone away.
+    NotReady,         ///< The engine is not started, is desynced, or has gone away.
     TransportFailed,  ///< Writing to the engine failed.
+};
+
+/// Lifecycle state of an EnginePort (ADR-08).
+enum class EngineState {
+    Ready,     ///< Idle and ready to accept a search or command.
+    Busy,      ///< Running a search or command.
+    Desynced,  ///< A fatal engine error broke protocol synchronization; respawn required.
+    Closed,    ///< Not started or the engine connection has closed.
 };
 
 /// Receives what an engine reports during a search. Called from the adapter's own thread.
@@ -72,6 +80,10 @@ class EnginePort {
     /// Returns the identity learned from the engine's identification reply, or empty if none has
     /// been received yet (ADR-08).
     [[nodiscard]] virtual std::optional<EngineInfo> engineInfo() const { return std::nullopt; }
+
+    /// Returns the engine's current lifecycle state (ADR-08).
+    /// Defaulted to EngineState::Ready so existing EnginePort implementers stay valid.
+    [[nodiscard]] virtual EngineState state() const { return EngineState::Ready; }
 
     /// Sends a typed engine setting. Unknown options and invalid values return Unsupported.
     /// Returns Busy while searching. A successful write does not wait for acknowledgment.

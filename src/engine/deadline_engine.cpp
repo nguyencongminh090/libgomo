@@ -35,6 +35,16 @@ StopResult DeadlineEngine::requestStop() { return inner_.requestStop(); }
 
 std::optional<EngineInfo> DeadlineEngine::engineInfo() const { return inner_.engineInfo(); }
 
+EngineState DeadlineEngine::state() const {
+    const EngineState innerState = inner_.state();
+    if (innerState == EngineState::Closed || innerState == EngineState::Desynced) {
+        return innerState;
+    }
+    detail::LockGuard lock(mutex_);
+    if (detached_ || terminalPending_ || flushing_ || sink_) return EngineState::Busy;
+    return innerState;
+}
+
 std::expected<void, EngineError> DeadlineEngine::setOption(std::string_view name,
                                                            const Value&     value) {
     {

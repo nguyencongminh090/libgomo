@@ -9,12 +9,13 @@ namespace gomo {
 
 GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, RequestEncoder encoder,
                              GomocupFrames frames, encode::BlockRule blocks,
-                             Capabilities capabilities, profile::OptionTable options)
+                             Capabilities capabilities, profile::OptionTable options,
+                             profile::FatalErrorMatcher fatalError)
     : transport_(transport),
       parser_(parser ? std::move(parser) : parse::LineParser{parse::parseGomocupLine}),
       frames_(std::move(frames)), framed_(frames_.framer.kindCount() > 0),
       encoder_(std::move(encoder)), blocks_(std::move(blocks)), capabilities_(capabilities),
-      options_(std::move(options)) {
+      options_(std::move(options)), fatalError_(std::move(fatalError)) {
     if (framed_) {
         // A frame never claims a line that ends a search (ADR-05 rule 5); a valid line cannot fail.
         static_cast<void>(frames_.framer.addTerminal(
@@ -63,7 +64,7 @@ std::expected<void, EngineError> GomocupEngine::startSearch(const Position& posi
     detail::UniqueLock writeLock(writeMutex_);
     {
         detail::LockGuard lock(mutex_);
-        if (closed_) return std::unexpected(EngineError::NotReady);
+        if (closed_ || desynced_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
         // Built before any state changes: an encoder error leaves no sink set and sends nothing.
         const SearchRequest request{rules_, position, limits};
@@ -113,12 +114,20 @@ std::optional<EngineInfo> GomocupEngine::engineInfo() const {
     return engineInfo_;
 }
 
+EngineState GomocupEngine::state() const {
+    detail::LockGuard lock(mutex_);
+    if (!opened_ || closed_) return EngineState::Closed;
+    if (desynced_) return EngineState::Desynced;
+    if (sink_) return EngineState::Busy;
+    return EngineState::Ready;
+}
+
 std::expected<void, EngineError> GomocupEngine::setOption(std::string_view name,
                                                           const Value&     value) {
     // A progress callback can run while the search script still holds the write lock.
     {
         detail::LockGuard lock(mutex_);
-        if (!opened_ || closed_) return std::unexpected(EngineError::NotReady);
+        if (!opened_ || closed_ || desynced_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
     }
     const auto* def = options_.find(name);
@@ -135,7 +144,7 @@ std::expected<void, EngineError> GomocupEngine::setOption(std::string_view name,
     detail::LockGuard writeLock(writeMutex_);
     {
         detail::LockGuard lock(mutex_);
-        if (closed_) return std::unexpected(EngineError::NotReady);
+        if (closed_ || desynced_) return std::unexpected(EngineError::NotReady);
         if (sink_) return std::unexpected(EngineError::Busy);
     }
     if (!transport_.writeLine(*line)) return std::unexpected(EngineError::TransportFailed);
@@ -180,19 +189,28 @@ void GomocupEngine::replay(const parse::Frame& frame) {
 }
 
 void GomocupEngine::deliver(std::string_view line, SearchEvent event) {
-    EventSink*                              sink = nullptr;
+    // Only an explicit Gomocup ERROR line matching the profile can enter Desynced (ADR-08).
+    const bool fatal = fatalError_ && std::holds_alternative<ErrorEvent>(event) &&
+                       std::holds_alternative<ErrorEvent>(parse::parseGomocupLine(line)) &&
+                       fatalError_(line);
+    EventSink*                              sink    = nullptr;
+    EventSink*                              dropped = nullptr;
     std::function<bool(const SearchEvent&)> until;
     std::uint64_t                           id      = 0;
     bool                                    claimed = false;
     {
         detail::LockGuard lock(mutex_);
+        if (fatal) {
+            desynced_ = true;
+            event     = ErrorEvent{"engine desynced: " + std::string{line}};
+        }
         sink = sink_;
         // Engine banner or reply outside a search; a None command's reply is not awaited.
         if (!sink || sink == &discard_) return;
         if (auto* info = std::get_if<InfoEvent>(&event); info && position_) {
             info->sideToMove = position_->sideToMove();
         }
-        if (std::holds_alternative<ErrorEvent>(event)) {
+        if (!fatal && std::holds_alternative<ErrorEvent>(event)) {
             // Engines such as Rapfi print non-fatal ERROR lines and still answer with a move.
             event = MessageEvent{std::string{line}};
         }
@@ -205,7 +223,10 @@ void GomocupEngine::deliver(std::string_view line, SearchEvent event) {
                 event = ErrorEvent{"engine returned an illegal move: " + std::string{line}};
             }
         }
-        if (until_) {
+        if (fatal) {
+            // Fatal desync ends the running work and drops any queued forced command (ADR-08).
+            dropped = failLocked();
+        } else if (until_) {
             until = until_;  // a copy: the user's predicate runs outside the lock
             id    = searchId_;
         } else if (isTerminal(event)) {
@@ -217,6 +238,7 @@ void GomocupEngine::deliver(std::string_view line, SearchEvent event) {
         if (sink_ == sink && searchId_ == id) claimed = finishLocked();
     }
     sink->onEvent(event);
+    if (dropped) dropped->onEvent(ErrorEvent{"engine desynced; command not sent"});
     if (!claimed) return;
     // Written only after the terminal event reached the old sink: Rapfi drops commands while
     // thinking. Whichever of this thread and execute (still writing YXSTOP) ends last writes it.
@@ -263,7 +285,7 @@ std::expected<void, EngineError> GomocupEngine::execute(const Command& command, 
     detail::UniqueLock writeLock(writeMutex_);  // over the Busy check and this call's writes
     {
         detail::LockGuard lock(mutex_);
-        if (closed_) return std::unexpected(EngineError::NotReady);
+        if (closed_ || desynced_) return std::unexpected(EngineError::NotReady);
         if (sink_) {
             // A None command being written cannot be stopped and has no terminal event to wait for.
             if (!options.force || queued_ || sink_ == &discard_) {

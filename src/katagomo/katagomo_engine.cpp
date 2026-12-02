@@ -96,6 +96,13 @@ std::optional<EngineInfo> KataGomoEngine::engineInfo() const {
     return engineInfo_;
 }
 
+EngineState KataGomoEngine::state() const {
+    detail::LockGuard lock(mutex_);
+    if (!opened_ || closed_) return EngineState::Closed;
+    if (sink_) return EngineState::Busy;
+    return EngineState::Ready;
+}
+
 std::expected<void, EngineError> KataGomoEngine::sendRaw(std::string_view line) {
     if (!transport_.writeLine(line)) return std::unexpected(EngineError::TransportFailed);
     return {};

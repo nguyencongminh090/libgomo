@@ -78,7 +78,8 @@ EngineStack::EngineStack(EventQueue& queue, Generation generation, EngineStackOp
               [this] { return process_.exitStatus(); }),
       gomocup_(rawLog_, gomocupLineParser(std::move(options.extraParser)),
                gomocupEncoder(options.profileOptions), std::move(options.frames),
-               encode::gomocupBlocks(), options.capabilities, options.profileOptions),
+               encode::gomocupBlocks(), options.capabilities, options.profileOptions,
+               std::move(options.fatalError)),
       deadline_(gomocup_, options.deadline) {}
 
 std::expected<std::unique_ptr<EngineStack>, std::string> EngineStack::open(
@@ -158,7 +159,7 @@ std::expected<std::unique_ptr<EngineLink>, std::string> openEngineLink(
             std::move(transport), queue, generation, gomocupLineParser(options.extraParser),
             gomocupLineParser(std::move(options.extraParser)), std::move(encoder), options.deadline,
             std::move(exitStatus), std::move(options.frames), encode::gomocupBlocks(),
-            options.capabilities, std::move(options.profileOptions));
+            options.capabilities, std::move(options.profileOptions), std::move(options.fatalError));
         if (!stack->open()) return std::unexpected("could not start engine: " + program);
         return std::unique_ptr<EngineLink>(std::move(stack));
     }

@@ -17,6 +17,7 @@
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/profile/loader.hpp"
 #include "gomo/profile/profile.hpp"
+#include "gomo/profile/shapes.hpp"
 
 namespace gomo {
 
@@ -55,6 +56,12 @@ namespace gomo {
 /// Resolves `profile.capabilities` on top of GomocupEngine::defaultCapabilities() (ADR-08).
 /// A profile without a `capabilities` line gives GomocupEngine's adapter defaults.
 [[nodiscard]] Capabilities gomocupProfileCapabilities(const profile::Profile& profile) noexcept;
+
+/// Compiles `profile.fatalErrors` for GomocupEngine's fatal-error seam (ADR-08).
+/// Returns an empty matcher when the profile declares no fatal patterns. Errors: those of
+/// profile::fatalErrorMatcher.
+[[nodiscard]] std::expected<profile::FatalErrorMatcher, std::string> gomocupProfileFatalErrors(
+    const profile::Profile& profile);
 
 }  // namespace gomo
 

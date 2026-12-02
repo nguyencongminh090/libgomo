@@ -102,6 +102,8 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
     [[nodiscard]] StopResult requestStop() override;
     /// Returns the name and version learned from GTP `name` / `version` replies, if any.
     [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
+    /// Returns the engine's current lifecycle state.
+    [[nodiscard]] EngineState state() const override;
     /// Writes the line to the engine as is. GTP answers in order, so its reply is known by its
     /// place: a MessageEvent during a search, dropped otherwise (docs/audit/AUD-04). Errors:
     /// TransportFailed.

@@ -376,6 +376,11 @@ std::expected<void, std::string> checkFrameDef(const FrameDef& frame) {
     return checkShapeDef(shape);
 }
 
+std::expected<void, std::string> checkFatalErrorDef(const FatalErrorDef& def) {
+    if (def.pattern.empty()) return Fail("fatal error rule has no pattern");
+    return {};
+}
+
 SearchEvent toEvent(const EventMap& map, std::span<const std::pair<std::string, Value>> fields,
                     std::optional<double> winrateScale) {
     switch (map.target) {

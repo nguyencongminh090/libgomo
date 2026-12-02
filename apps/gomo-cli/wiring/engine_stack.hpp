@@ -45,6 +45,7 @@ struct EngineStackOptions {
     GomocupFrames           frames{};       ///< Profile frames; Gomocup only (EP-10).
     Capabilities            capabilities{GomocupEngine::defaultCapabilities()};  ///< Gomocup only.
     profile::OptionTable    profileOptions{};  ///< Settings and limit mappings; Gomocup only.
+    profile::FatalErrorMatcher fatalError{};   ///< Fatal ERROR matcher; Gomocup only (ADR-08).
 };
 
 /// The running Gomocup engine of one generation. Not copyable; UI thread only (engine threads

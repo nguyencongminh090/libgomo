@@ -35,6 +35,9 @@
 //       The standard name pvCount accepts positive integers.
 //   limit <turnTime|matchTime|maxDepth|maxNodes> option=<name>   (WKR-09, ADR-08)
 //       Maps one search limit to a previously defined int option. Times are in milliseconds.
+//   fatal regex=<ECMAScript>   (WKR-10, ADR-08)
+//       Declares a fatal engine ERROR pattern. An explicit ERROR line matching any fatal pattern
+//       ends the running search with an ErrorEvent and moves the adapter to EngineState::Desynced.
 //   winrate [perspective=side-to-move|black|white|unknown] [scale=<positive number>]
 //       Declares the engine's viewpoint (ADR-10) and raw value for a probability of 1 (ADR-11).
 //       At least one key is required. Mapped win rates are left as reported if scale is omitted.
@@ -90,13 +93,13 @@ struct LoadChecks {
     std::function<std::optional<std::string>(std::string_view name)> shapeName{};
 };
 
-/// Parses `text`, named `file` in messages, appends its valid `command`, `parse`, `frame` and
-/// `option` definitions to `into`, adds `limit` bindings and `field` captures, and applies its
-/// `map` and `doc` lines to definitions `into` already holds (also from an earlier call). A bad
-/// line is skipped and reported, leaving `into` as it was; so is a name `into` already holds or
-/// that `checks` rejects. Lines with any other head are returned unread, except one that does not
-/// tokenize (an unterminated quote), which is an error whatever its head. Never throws except
-/// std::bad_alloc.
+/// Parses `text`, named `file` in messages, appends its valid `command`, `parse`, `frame`,
+/// `option` and `fatal` definitions to `into`, adds `limit` bindings and `field` captures, and
+/// applies its `map` and `doc` lines to definitions `into` already holds (also from an earlier
+/// call). A bad line is skipped and reported, leaving `into` as it was; so is a name `into`
+/// already holds or that `checks` rejects. Lines with any other head are returned unread, except
+/// one that does not tokenize (an unterminated quote), which is an error whatever its head. Never
+/// throws except std::bad_alloc.
 [[nodiscard]] LoadResult load(std::string_view file, std::string_view text, Profile& into,
                               const LoadChecks& checks = {});
 

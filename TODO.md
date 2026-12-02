@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **WKR-10.** Fatal error patterns and the Desynced state - size M - [detail](docs/todo/WKR-10-fatal-desync.md)
 - [ ] **WKR-11.** Profile request template for Rapfi V3 - size M - [detail](docs/todo/WKR-11-profile-request-template.md)
 - [ ] **WKR-12.** gomo_json writer and reader - size M - [detail](docs/todo/WKR-12-json-layer.md)
 - [ ] **WKR-13.** Handle-based JSON C API - size M - [detail](docs/todo/WKR-13-c-api.md)
@@ -63,3 +62,4 @@
 - [x] **WKR-07.** Typed field captures in profile frames - size M - [detail](docs/todo/WKR-07-frame-typed-fields.md)
 - [x] **WKR-08.** Capabilities declared in the profile - size M - [detail](docs/todo/WKR-08-capabilities.md)
 - [x] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)
+- [x] **WKR-10.** Fatal error patterns and the Desynced state - size M - [detail](docs/todo/WKR-10-fatal-desync.md)

@@ -73,6 +73,8 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
     [[nodiscard]] StopResult requestStop() override;
     /// Returns the wrapped engine's learned identity, if any.
     [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
+    /// Returns the engine's current lifecycle state, reflecting Desynced, Closed or Busy.
+    [[nodiscard]] EngineState state() const override;
     /// Forwards to the wrapped engine once idle, including after a timed-out search has ended.
     [[nodiscard]] std::expected<void, EngineError> setOption(std::string_view name,
                                                              const Value&     value) override;
@@ -121,7 +123,7 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
 #endif
     Scheduler&                scheduler_;
     Relay                     relay_{*this};
-    detail::Mutex             mutex_;
+    mutable detail::Mutex     mutex_;
     detail::ConditionVariable cv_;
     bool                      quit_{false};
     // The one live timer. A task whose generation differs is stale and does nothing.
