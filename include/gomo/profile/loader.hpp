@@ -28,6 +28,11 @@
 //   capabilities [can_stop=<bool>] [blocks_host=<bool>] [enforceable_deadline=<bool>]
 //                [rectangular=<bool>] [max_multi_pv=<int>] [analysis=<bool>]   (WKR-08, ADR-08)
 //       Declares engine capabilities; omitted keys keep adapter defaults or earlier declarations.
+//   option <name> type=<int|double|bool|string> [min=<value>] [max=<value>] [default=<value>]
+//          setter="command {value}"   (WKR-09, ADR-08)
+//       Bounds are inclusive and numeric. Defaults describe engine settings for introspection.
+//       The setter is a single line with one {value}, replaced using gomo::format(Value).
+//       The standard name pvCount accepts positive integers.
 //   winrate [perspective=side-to-move|black|white|unknown] [scale=<positive number>]
 //       Declares the engine's viewpoint (ADR-10) and raw value for a probability of 1 (ADR-11).
 //       At least one key is required. Mapped win rates are left as reported if scale is omitted.
@@ -83,13 +88,13 @@ struct LoadChecks {
     std::function<std::optional<std::string>(std::string_view name)> shapeName{};
 };
 
-/// Parses `text`, named `file` in messages, appends its valid `command`, `parse` and `frame`
-/// definitions to `into`, adds `field` captures to the preceding frame, and applies its `map` and
-/// `doc` lines to definitions `into` already
-/// holds (also from an earlier call). A bad line is skipped and reported, leaving `into` as it
-/// was; so is a name `into` already holds or that `checks` rejects. Lines with any
-/// other head are returned unread, except one that does not tokenize (an unterminated quote),
-/// which is an error whatever its head. Never throws except std::bad_alloc.
+/// Parses `text`, named `file` in messages, appends its valid `command`, `parse`, `frame` and
+/// `option` definitions to `into`, adds `field` captures to the preceding frame, and applies its
+/// `map` and `doc` lines to definitions `into` already holds (also from an earlier call). A bad
+/// line is skipped and reported, leaving `into` as it was; so is a name `into` already holds or
+/// that `checks` rejects. Lines with any other head are returned unread, except one that does not
+/// tokenize (an unterminated quote), which is an error whatever its head. Never throws except
+/// std::bad_alloc.
 [[nodiscard]] LoadResult load(std::string_view file, std::string_view text, Profile& into,
                               const LoadChecks& checks = {});
 

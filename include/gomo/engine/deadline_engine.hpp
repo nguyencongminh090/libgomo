@@ -73,6 +73,9 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
     [[nodiscard]] StopResult requestStop() override;
     /// Returns the wrapped engine's learned identity, if any.
     [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
+    /// Forwards to the wrapped engine once idle, including after a timed-out search has ended.
+    [[nodiscard]] std::expected<void, EngineError> setOption(std::string_view name,
+                                                             const Value&     value) override;
     /// Forwards to the wrapped engine; its errors pass through.
     [[nodiscard]] std::expected<void, EngineError> sendRaw(std::string_view line) override;
 

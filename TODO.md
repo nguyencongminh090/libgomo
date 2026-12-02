@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)
 - [ ] **WKR-10.** Fatal error patterns and the Desynced state - size M - [detail](docs/todo/WKR-10-fatal-desync.md)
 - [ ] **WKR-11.** Profile request template for Rapfi V3 - size M - [detail](docs/todo/WKR-11-profile-request-template.md)
 - [ ] **WKR-12.** gomo_json writer and reader - size M - [detail](docs/todo/WKR-12-json-layer.md)
@@ -9,6 +8,7 @@
 - [ ] **WKR-14.** Emscripten preset and Worker transport - size M - [detail](docs/todo/WKR-14-wasm-preset-worker-transport.md)
 
 ## Active
+- [~] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)

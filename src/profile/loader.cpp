@@ -469,6 +469,47 @@ std::expected<void, std::string> parseCapabilitiesLine(std::span<const Token> wo
     return {};
 }
 
+std::expected<OptionDef, std::string> parseOptionLine(std::span<const Token> words,
+                                                      const OptionTable&     known) {
+    constexpr std::string_view keys[] = {"type", "min", "max", "default", "setter"};
+    if (words.empty() || words.front().quoted || !isName(words.front().text)) {
+        return Fail("expected an option name");
+    }
+    const std::string& name = words.front().text;
+    if (known.find(name)) return Fail("option '" + name + "' already defined");
+    const auto options = keyValues(words.subspan(1), keys);
+    if (!options) return Fail(options.error());
+
+    const auto* typeToken = options->get("type");
+    const auto  type      = typeToken ? typeNamed(typeToken->text) : std::nullopt;
+    if (!type) return Fail("option type must be int, double, bool or string");
+    OptionDef def;
+    def.schema.name = name;
+    switch (*type) {
+    case ArgType::Int: def.schema.type = OptionSchema::Type::Int; break;
+    case ArgType::Double: def.schema.type = OptionSchema::Type::Double; break;
+    case ArgType::Bool: def.schema.type = OptionSchema::Type::Bool; break;
+    case ArgType::String: def.schema.type = OptionSchema::Type::String; break;
+    default: return Fail("option type must be int, double, bool or string");
+    }
+    const auto readValue = [&](std::string_view      key,
+                               std::optional<Value>& value) -> std::expected<void, std::string> {
+        if (const auto* token = options->get(key)) {
+            value = fieldValue(*type, token->text);
+            if (!value) return Fail("bad option " + std::string(key) + " '" + token->text + "'");
+        }
+        return {};
+    };
+    if (auto valid = readValue("min", def.schema.min); !valid) return Fail(valid.error());
+    if (auto valid = readValue("max", def.schema.max); !valid) return Fail(valid.error());
+    if (auto valid = readValue("default", def.schema.defaultValue); !valid) {
+        return Fail(valid.error());
+    }
+    if (const auto* setter = options->get("setter")) def.setter = setter->text;
+    if (auto valid = checkOptionDef(def); !valid) return Fail(valid.error());
+    return def;
+}
+
 constexpr std::string_view kWinrateKeys[] = {"perspective", "scale"};
 
 std::optional<WinratePerspective> parsePerspective(std::string_view text) noexcept {
@@ -579,6 +620,12 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
             if (auto documented = parseDocLine(rest, into); !documented) fail(documented.error());
         } else if (!head.quoted && head.text == "capabilities") {
             if (auto caps = parseCapabilitiesLine(rest, into); !caps) fail(caps.error());
+        } else if (!head.quoted && head.text == "option") {
+            if (auto def = parseOptionLine(rest, into.options)) {
+                into.options.definitions.push_back(std::move(*def));
+            } else {
+                fail(def.error());
+            }
         } else if (!head.quoted && head.text == "winrate") {
             if (auto wr = parseWinrateLine(rest, into); !wr) fail(wr.error());
         } else {

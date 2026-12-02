@@ -35,6 +35,17 @@ StopResult DeadlineEngine::requestStop() { return inner_.requestStop(); }
 
 std::optional<EngineInfo> DeadlineEngine::engineInfo() const { return inner_.engineInfo(); }
 
+std::expected<void, EngineError> DeadlineEngine::setOption(std::string_view name,
+                                                           const Value&     value) {
+    {
+        detail::LockGuard lock(mutex_);
+        if (detached_ || terminalPending_ || flushing_ || sink_) {
+            return std::unexpected(EngineError::Busy);
+        }
+    }
+    return inner_.setOption(name, value);
+}
+
 std::expected<void, EngineError> DeadlineEngine::startSearch(const Position& position,
                                                              const Limits&   limits,
                                                              EventSink&      sink) {

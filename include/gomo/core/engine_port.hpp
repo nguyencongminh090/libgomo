@@ -10,6 +10,7 @@
 #include "gomo/core/position.hpp"
 #include "gomo/core/rules.hpp"
 #include "gomo/core/search_event.hpp"
+#include "gomo/core/value.hpp"
 
 namespace gomo {
 
@@ -71,6 +72,13 @@ class EnginePort {
     /// Returns the identity learned from the engine's identification reply, or empty if none has
     /// been received yet (ADR-08).
     [[nodiscard]] virtual std::optional<EngineInfo> engineInfo() const { return std::nullopt; }
+
+    /// Sends a typed engine setting. Unknown options and invalid values return Unsupported.
+    /// Returns Busy while searching. A successful write does not wait for acknowledgment.
+    [[nodiscard]] virtual std::expected<void, EngineError> setOption(std::string_view,
+                                                                     const Value&) {
+        return std::unexpected(EngineError::Unsupported);
+    }
 
     /// Sends a line as is. Replies arrive as events (usually MessageEvent or UnparsedEvent);
     /// nothing is promised. Errors: TransportFailed when the line cannot be written.

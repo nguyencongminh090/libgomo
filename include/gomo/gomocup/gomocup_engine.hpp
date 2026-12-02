@@ -13,6 +13,7 @@
 #include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/frame.hpp"
 #include "gomo/parse/line_parser.hpp"
+#include "gomo/profile/options.hpp"
 #include "gomo/transport/transport.hpp"
 
 namespace gomo {
@@ -73,10 +74,12 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     /// and no stop() lands inside it. Any other line is one writeLine. Applies to every script
     /// sent.
     /// `capabilities` defaults to defaultCapabilities() (ADR-08).
+    /// `options` declares the typed settings that setOption can send (ADR-08).
     explicit GomocupEngine(Transport& transport, parse::LineParser parser = {},
                            RequestEncoder encoder = {}, GomocupFrames frames = {},
-                           encode::BlockRule blocks       = encode::gomocupBlocks(),
-                           Capabilities      capabilities = defaultCapabilities());
+                           encode::BlockRule    blocks       = encode::gomocupBlocks(),
+                           Capabilities         capabilities = defaultCapabilities(),
+                           profile::OptionTable options      = {});
 
     /// Binds the engine to `transport` with the given declared capabilities and default parser,
     /// encoder, frames and block rules (ADR-08).
@@ -117,6 +120,11 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     [[nodiscard]] StopResult requestStop() override;
     /// Returns the identity learned from the engine's ABOUT reply, if one has been received.
     [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
+    /// Writes one validated option line while idle. Returns NotReady before open or after close,
+    /// Busy during a search or command, Unsupported on type/range/name errors, or TransportFailed.
+    /// For pvCount, a positive declared maxMultiPv also caps the setting.
+    [[nodiscard]] std::expected<void, EngineError> setOption(std::string_view name,
+                                                             const Value&     value) override;
     /// Writes the line to the engine, never inside a script being written. Errors:
     /// TransportFailed.
     [[nodiscard]] std::expected<void, EngineError> sendRaw(std::string_view line) override;
@@ -187,6 +195,7 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     RequestEncoder            encoder_;
     encode::BlockRule         blocks_;
     Capabilities              capabilities_;
+    profile::OptionTable      options_;
     bool                      customEncoder_;
     mutable detail::Mutex     mutex_;
     Rules                     rules_{};

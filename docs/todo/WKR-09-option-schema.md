@@ -2,7 +2,7 @@
 id: WKR-09-option-schema
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -24,6 +24,10 @@ Depends on WKR-08. `defaultGomocupRequest` keeps working for profiles without th
 Features are in `docs/features.json` (added by the owner 2026-12-02). A feature checked by `ctest -R <prefix>` needs CTest entries or doctest cases named with that prefix, e.g. `wkr01_`; create the files the other checks name (scripts, fix-log, note).
 
 ## Evidence
+
+- `wkr09_option` passed. It checks loader validation and reads the Gomocup wire through
+  `PumpTransport`, including Busy through `DeadlineEngine`, invalid values, no queued write,
+  and recovery after a refused transport write.
 
 ## Links
 [ADR-08-engine-capabilities-and-options](../adr/ADR-08-engine-capabilities-and-options.md)

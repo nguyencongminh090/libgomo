@@ -15,6 +15,7 @@
 #include "gomo/core/score.hpp"
 #include "gomo/core/search_event.hpp"
 #include "gomo/core/value.hpp"
+#include "gomo/profile/options.hpp"
 
 namespace gomo::profile {
 
@@ -188,6 +189,7 @@ struct Profile {
     /// Whose point of view the engine's reported win rate uses (ADR-10).
     WinratePerspective    winratePerspective{WinratePerspective::Unknown};
     std::optional<double> winrateScale{};  ///< Raw value that represents a win probability of 1.0.
+    OptionTable           options{};       ///< Typed settings declared by the profile.
 
     /// The command called `name`, or nullptr.
     [[nodiscard]] const CommandDef* find(std::string_view name) const;

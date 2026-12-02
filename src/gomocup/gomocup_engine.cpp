@@ -9,11 +9,11 @@ namespace gomo {
 
 GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, RequestEncoder encoder,
                              GomocupFrames frames, encode::BlockRule blocks,
-                             Capabilities capabilities)
+                             Capabilities capabilities, profile::OptionTable options)
     : transport_(transport),
       parser_(parser ? std::move(parser) : parse::LineParser{parse::parseGomocupLine}),
       frames_(std::move(frames)), framed_(frames_.framer.kindCount() > 0),
-      blocks_(std::move(blocks)), capabilities_(capabilities),
+      blocks_(std::move(blocks)), capabilities_(capabilities), options_(std::move(options)),
       customEncoder_(static_cast<bool>(encoder)) {
     encoder_ = customEncoder_ ? std::move(encoder) : RequestEncoder{encode::defaultGomocupRequest};
     if (framed_) {
@@ -30,6 +30,7 @@ GomocupEngine::GomocupEngine(Transport& transport, Capabilities capabilities)
 
 std::expected<void, EngineError> GomocupEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
+    detail::LockGuard lock(mutex_);
     opened_ = true;
     return {};
 }
@@ -109,6 +110,35 @@ StopResult GomocupEngine::requestStop() {
 std::optional<EngineInfo> GomocupEngine::engineInfo() const {
     detail::LockGuard lock(mutex_);
     return engineInfo_;
+}
+
+std::expected<void, EngineError> GomocupEngine::setOption(std::string_view name,
+                                                          const Value&     value) {
+    // A progress callback can run while the search script still holds the write lock.
+    {
+        detail::LockGuard lock(mutex_);
+        if (!opened_ || closed_) return std::unexpected(EngineError::NotReady);
+        if (sink_) return std::unexpected(EngineError::Busy);
+    }
+    const auto* def = options_.find(name);
+    if (!def) return std::unexpected(EngineError::Unsupported);
+    if (name == kPvCountOption && capabilities_.maxMultiPv > 0) {
+        const auto* count = std::get_if<std::int64_t>(&value);
+        if (!count || *count > capabilities_.maxMultiPv) {
+            return std::unexpected(EngineError::Unsupported);
+        }
+    }
+    const auto line = profile::optionLine(*def, value);
+    if (!line) return std::unexpected(EngineError::Unsupported);
+
+    detail::LockGuard writeLock(writeMutex_);
+    {
+        detail::LockGuard lock(mutex_);
+        if (closed_) return std::unexpected(EngineError::NotReady);
+        if (sink_) return std::unexpected(EngineError::Busy);
+    }
+    if (!transport_.writeLine(*line)) return std::unexpected(EngineError::TransportFailed);
+    return {};
 }
 
 std::expected<void, EngineError> GomocupEngine::sendRaw(std::string_view line) {
