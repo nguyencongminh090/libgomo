@@ -304,6 +304,13 @@ TEST_CASE("cli08_score: Eval, MateIn and MatedIn scores and counts are formatted
     CHECK(gomo::cli::formatCount(1'200'000'000) == "1.20G");
 }
 
+TEST_CASE("wkr05_cli_score: MateUnknown and MatedUnknown format as +M* and -M*") {
+    CHECK(gomo::cli::formatScore(Score{Score::Kind::MateUnknown, 0}) == "+M*");
+    CHECK(gomo::cli::formatScore(Score{Score::Kind::MatedUnknown, 0}) == "-M*");
+    CHECK(gomo::cli::formatScore(Score{Score::Kind::MateUnknown, 7}) == "+M*");
+    CHECK(gomo::cli::formatScore(Score{Score::Kind::MatedUnknown, 7}) == "-M*");
+}
+
 TEST_CASE("cli08_select: the table selection steps, clamps and starts at either end") {
     using gomo::cli::stepRow;
     CHECK(stepRow(std::nullopt, 1, 0) == std::nullopt);

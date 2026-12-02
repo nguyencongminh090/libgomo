@@ -3,6 +3,7 @@
 // Gomocup line builders (adapter layer): the default search script and reusable blocks for
 // custom RequestEncoders.
 
+#include <cstddef>
 #include <expected>
 #include <optional>
 #include <span>
@@ -13,6 +14,28 @@
 #include "gomo/core/search_request.hpp"
 
 namespace gomo::encode {
+
+/// Which lines of a flat script form one unit that must reach the engine in one write: a head line
+/// up to and including the terminator line (`BOARD` ... `DONE`). Lines match exactly.
+struct BlockRule {
+    std::vector<std::string> heads{};       ///< Lines that open a block.
+    std::string              terminator{};  ///< The line that closes it; empty: no blocks.
+};
+
+/// The Gomocup blocks: BOARD, YXBOARD, SWAP2BOARD and YXBLOCK, each closed by DONE.
+[[nodiscard]] const BlockRule& gomocupBlocks();
+
+/// A run of lines `[begin, end)` of a script that is written as one unit.
+struct UnitRange {
+    std::size_t begin{};
+    std::size_t end{};
+};
+
+/// Splits `lines` into consecutive units: each block of `rule` (head to terminator, inclusive; a
+/// block with no terminator runs to the end) is one unit, every other line is a unit of its own.
+/// The ranges cover `lines` in order without gaps.
+[[nodiscard]] std::vector<UnitRange> groupUnits(std::span<const std::string> lines,
+                                                const BlockRule&             rule);
 
 /// Gomocup `INFO rule` id of `rules`, ignoring extensions. Empty when Gomocup has no id for the
 /// board and opening rule pair (Standard or Renju with a swap opening).

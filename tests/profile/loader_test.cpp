@@ -227,3 +227,39 @@ TEST_CASE("ep03_errors: a name already in the profile is rejected, the rest stil
     CHECK(profile.commandNames() == std::vector<std::string>{"one", "three"});
     CHECK(profile.shapes.size() == 1);
 }
+
+TEST_CASE("wkr06_profile: winrate perspective loads, validates and combines with blackView") {
+    Profile def;
+    CHECK(def.winratePerspective == gomo::WinratePerspective::Unknown);
+
+    for (const auto& [text, expected] : {
+             std::pair{"winrate perspective=side-to-move\n", gomo::WinratePerspective::SideToMove},
+             std::pair{"winrate perspective=black\n", gomo::WinratePerspective::Black},
+             std::pair{"winrate perspective=white\n", gomo::WinratePerspective::White},
+             std::pair{"winrate perspective=unknown\n", gomo::WinratePerspective::Unknown},
+         }) {
+        Profile    p;
+        LoadResult r = loadInto(p, text);
+        CHECK(r.errors.empty());
+        CHECK(r.unknown.empty());
+        CHECK(p.winratePerspective == expected);
+    }
+
+    Profile rapfi;
+    REQUIRE(loadInto(rapfi, "winrate perspective=side-to-move\n").errors.empty());
+    CHECK(gomo::blackView(0.386, gomo::Side::Black, rapfi.winratePerspective) ==
+          doctest::Approx(0.386));
+    CHECK(gomo::blackView(0.386, gomo::Side::White, rapfi.winratePerspective) ==
+          doctest::Approx(0.614));
+
+    Profile blackOnly;
+    REQUIRE(loadInto(blackOnly, "winrate perspective=black\n").errors.empty());
+    CHECK(gomo::blackView(0.386, gomo::Side::White, blackOnly.winratePerspective) ==
+          doctest::Approx(0.386));
+
+    CHECK(onlyError("winrate\n") ==
+          "t.ext:1: missing perspective=<side-to-move|black|white|unknown>");
+    CHECK(onlyError("winrate perspective=bogus\n") ==
+          "t.ext:1: bad perspective 'bogus' (side-to-move, black, white or unknown)");
+    CHECK(onlyError("winrate foo=bar\n") == "t.ext:1: unknown key 'foo' (perspective)");
+}

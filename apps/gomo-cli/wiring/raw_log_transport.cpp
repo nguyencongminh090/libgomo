@@ -29,6 +29,15 @@ std::expected<void, TransportError> RawLogTransport::writeLine(std::string_view 
     return inner_.writeLine(line);
 }
 
+std::expected<void, TransportError> RawLogTransport::writeLines(
+    std::span<const std::string_view> lines) {
+    std::scoped_lock lock(writeMutex_);
+    for (std::string_view line : lines) {
+        queue_.push(RawLine{generation_, LineDirection::Sent, std::string{line}, LineKind::Sent});
+    }
+    return inner_.writeLines(lines);
+}
+
 void RawLogTransport::close() { inner_.close(); }
 
 void RawLogTransport::onLine(std::string_view line) {

@@ -19,17 +19,44 @@ bool getsReply(std::string_view line) {
     return first != std::string_view::npos && line[first] != '#';
 }
 
+// Strips optional GTP id, blanks and trailing comment to identify `name` / `version` commands.
+std::string_view gtpCommandWord(std::string_view line) {
+    if (const auto hash = line.find('#'); hash != std::string_view::npos)
+        line = line.substr(0, hash);
+    const auto trim = [](std::string_view& s) {
+        while (!s.empty() && (s.front() == ' ' || s.front() == '\t' || s.front() == '\r')) {
+            s.remove_prefix(1);
+        }
+        while (!s.empty() && (s.back() == ' ' || s.back() == '\t' || s.back() == '\r')) {
+            s.remove_suffix(1);
+        }
+    };
+    trim(line);
+    std::size_t digits = 0;
+    while (digits < line.size() && line[digits] >= '0' && line[digits] <= '9') ++digits;
+    if (digits > 0 && digits < line.size() && (line[digits] == ' ' || line[digits] == '\t')) {
+        line.remove_prefix(digits);
+        trim(line);
+    }
+    return line;
+}
+
 }  // namespace
 
-GtpEngine::GtpEngine(Transport& transport, parse::LineParser parser, RequestEncoder encoder)
+GtpEngine::GtpEngine(Transport& transport, parse::LineParser parser, RequestEncoder encoder,
+                     Capabilities capabilities)
     : transport_(transport), parser_(std::move(parser)), customEncoder_(static_cast<bool>(encoder)),
       encoder_(customEncoder_ ? std::move(encoder) : RequestEncoder{[this](const SearchRequest& r) {
           return encode::defaultGtpRequest(r, analyzeInterval_);
-      }}) {
+      }}),
+      capabilities_(capabilities) {
     // Cannot fail: one kind with a unique name and non-empty tests. No terminal test: in GTP
     // only a reply ends a search.
     (void)framer_.add(parse::gtpReplyFrame());
 }
+
+GtpEngine::GtpEngine(Transport& transport, Capabilities capabilities)
+    : GtpEngine(transport, {}, {}, capabilities) {}
 
 std::expected<void, EngineError> GtpEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
@@ -74,7 +101,7 @@ std::expected<void, EngineError> GtpEngine::startSearch(const Position& position
         analyzing_ = commands->back().starts_with("kata-genmove_analyze");
         firstId_   = nextId_;
         for (const auto& c : *commands) lines.push_back(std::format("{} {}", nextId_++, c));
-        pending_.insert(pending_.end(), lines.size(), false);
+        pending_.insert(pending_.end(), lines.size(), PendingKind::Search);
         lastId_   = nextId_ - 1;
         sink_     = &sink;
         position_ = position;
@@ -104,13 +131,30 @@ void GtpEngine::setAnalyze(std::optional<std::chrono::milliseconds> interval) {
 
 void GtpEngine::stop() {}  // See the class comment: a running genmove cannot be interrupted.
 
+Capabilities GtpEngine::capabilities() const { return capabilities_; }
+
+StopResult GtpEngine::requestStop() {
+    if (!capabilities_.canStop) return StopResult::Unsupported;
+    stop();
+    return StopResult::Sent;
+}
+
+std::optional<EngineInfo> GtpEngine::engineInfo() const {
+    std::lock_guard lock(mutex_);
+    return engineInfo_;
+}
+
 std::expected<void, EngineError> GtpEngine::sendRaw(std::string_view line) {
     const std::size_t replies = getsReply(line) ? 1 : 0;
+    const auto        word    = replies ? gtpCommandWord(line) : std::string_view{};
+    const PendingKind kind    = word == "name"      ? PendingKind::IdentifyName
+                                : word == "version" ? PendingKind::IdentifyVersion
+                                                    : PendingKind::Raw;
     std::lock_guard   writeLock(writeMutex_);
     {
         // Queued before the write: the reply may be read before writeLine returns.
         std::lock_guard lock(mutex_);
-        pending_.insert(pending_.end(), replies, true);
+        pending_.insert(pending_.end(), replies, kind);
     }
     if (!transport_.writeLine(line)) {
         std::lock_guard lock(mutex_);
@@ -123,12 +167,20 @@ std::expected<void, EngineError> GtpEngine::sendRaw(std::string_view line) {
 
 void GtpEngine::onReply(bool ok, std::optional<int> id, const std::string& text,
                         EventSink*& deliver, std::optional<SearchEvent>& event) {
-    bool raw = false;
+    PendingKind kind = PendingKind::Search;
     if (!pending_.empty()) {
-        raw = pending_.front();
+        kind = pending_.front();
         pending_.pop_front();
     }
-    if (raw) {  // the answer to a raw command, with or without an id: never the search's end
+    if (kind != PendingKind::Search) {
+        if (ok && kind == PendingKind::IdentifyName) {
+            if (!engineInfo_) engineInfo_.emplace();
+            engineInfo_->name = text;
+        } else if (ok && kind == PendingKind::IdentifyVersion) {
+            if (!engineInfo_) engineInfo_.emplace();
+            engineInfo_->version = text;
+        }
+        // The answer to a raw command, with or without an id: never the search's end.
         if (!sink_) return;
         std::string header = ok ? "=" : "?";
         if (id) header += std::to_string(*id);
@@ -186,7 +238,12 @@ void GtpEngine::onLine(std::string_view line) {
                 EventSink* deliver = nullptr;
                 {
                     std::lock_guard lock(mutex_);
-                    if (sink_ && lastId_ == searchId) deliver = sink_;
+                    if (sink_ && lastId_ == searchId) {
+                        deliver = sink_;
+                        if (auto* info = std::get_if<InfoEvent>(&custom); info && position_) {
+                            info->sideToMove = position_->sideToMove();
+                        }
+                    }
                 }
                 if (deliver) deliver->onEvent(custom);
                 return;
@@ -217,6 +274,9 @@ void GtpEngine::onLine(std::string_view line) {
             // out of the reply text and the final `play X` remains the whole move text.
             deliver = sink_;
             event   = parse::parseGtpAnalyzeLine(line, position_->width(), position_->height());
+            if (auto* info = std::get_if<InfoEvent>(&*event); info && position_) {
+                info->sideToMove = position_->sideToMove();
+            }
         } else {
             const parse::FrameStep step = framer_.feed(line);
             // Body: the frame copied the line. Outside cannot happen while a frame is open, since
@@ -272,9 +332,13 @@ std::expected<void, EngineError> GtpEngine::execute(const Command& command, Even
 std::expected<void, EngineError> GtpEngine::writeCommand(const std::vector<std::string>& lines) {
     for (const auto& l : lines) {
         const std::size_t replies = getsReply(l) ? 1 : 0;
+        const auto        word    = replies ? gtpCommandWord(l) : std::string_view{};
+        const PendingKind kind    = word == "name"      ? PendingKind::IdentifyName
+                                    : word == "version" ? PendingKind::IdentifyVersion
+                                                        : PendingKind::Raw;
         {
             std::lock_guard lock(mutex_);
-            pending_.insert(pending_.end(), replies, true);
+            pending_.insert(pending_.end(), replies, kind);
         }
         if (!transport_.writeLine(l)) {
             std::lock_guard lock(mutex_);

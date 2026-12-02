@@ -51,6 +51,10 @@ namespace gomo {
 [[nodiscard]] std::expected<GomocupFrames, std::string> gomocupProfileFrames(
     const profile::Profile& profile, parse::LineParser protect = {});
 
+/// Resolves `profile.capabilities` on top of GomocupEngine::defaultCapabilities() (ADR-08).
+/// A profile without a `capabilities` line gives GomocupEngine's adapter defaults.
+[[nodiscard]] Capabilities gomocupProfileCapabilities(const profile::Profile& profile) noexcept;
+
 }  // namespace gomo
 
 namespace gomo::encode {

@@ -116,6 +116,10 @@ std::expected<GomocupFrames, std::string> gomocupProfileFrames(const profile::Pr
     return frames;
 }
 
+Capabilities gomocupProfileCapabilities(const profile::Profile& profile) noexcept {
+    return profile.capabilities.resolve(GomocupEngine::defaultCapabilities());
+}
+
 }  // namespace gomo
 
 namespace gomo::encode {

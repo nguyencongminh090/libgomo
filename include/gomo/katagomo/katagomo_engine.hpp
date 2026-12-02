@@ -29,14 +29,32 @@ namespace gomo {
 /// The engine has no deadline of its own; see DeadlineEngine.
 class KataGomoEngine final : public EnginePort, public CommandPort, private TransportListener {
   public:
+    /// Adapter defaults when no profile declares capabilities (ADR-08): `canStop = false`,
+    /// `blocksHost = false`, `enforceableDeadline = false`, `rectangularBoards = false`,
+    /// `maxMultiPv = 0`, `analysisCommand = false`.
+    [[nodiscard]] static constexpr Capabilities defaultCapabilities() noexcept {
+        return Capabilities{.canStop             = false,
+                            .blocksHost          = false,
+                            .enforceableDeadline = false,
+                            .rectangularBoards   = false,
+                            .maxMultiPv          = 0,
+                            .analysisCommand     = false};
+    }
+
     /// Binds the engine to `transport`; nothing is read or sent until open().
     /// `parser` reads every engine line (except `OK`) on the reader thread; empty means
     /// parseGomocupLine. To add to the default instead of replacing it, pass
     /// chainParsers(custom, parseGomocupLine). The illegal-move check still runs on the result.
     /// `encoder` builds the search script under the engine lock. It must be pure and must not
     /// call back into the engine. An empty encoder uses encode::defaultKataGomoRequest.
+    /// `capabilities` defaults to defaultCapabilities() (`canStop = false`, ADR-08).
     explicit KataGomoEngine(Transport& transport, parse::LineParser parser = {},
-                            RequestEncoder encoder = {});
+                            RequestEncoder encoder      = {},
+                            Capabilities   capabilities = defaultCapabilities());
+
+    /// Binds the engine to `transport` with the given declared capabilities and default parser
+    /// and encoder (ADR-08).
+    KataGomoEngine(Transport& transport, Capabilities capabilities);
 
     /// Closes the transport if open() succeeded; see the class comment.
     ~KataGomoEngine() override;
@@ -62,6 +80,13 @@ class KataGomoEngine final : public EnginePort, public CommandPort, private Tran
                                                                EventSink&      sink) override;
     /// Does nothing: the engine cannot be interrupted during a search.
     void stop() override;
+    /// Returns this engine's declared capabilities (defaultCapabilities() unless overridden).
+    [[nodiscard]] Capabilities capabilities() const override;
+    /// Returns StopResult::Unsupported when capabilities().canStop is false; otherwise calls
+    /// stop() and returns StopResult::Sent.
+    [[nodiscard]] StopResult requestStop() override;
+    /// Returns the identity learned from an ABOUT reply, if one has been received.
+    [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
     /// Writes the line to the engine. Errors: TransportFailed.
     [[nodiscard]] std::expected<void, EngineError> sendRaw(std::string_view line) override;
 
@@ -107,16 +132,18 @@ class KataGomoEngine final : public EnginePort, public CommandPort, private Tran
                                                   std::uint64_t id, bool none, EventSink*& dropped);
 
     // open() succeeded: the transport calls back into this engine.
-    bool                    opened_{false};
-    Transport&              transport_;
-    parse::LineParser       parser_;
-    bool                    customEncoder_;
-    RequestEncoder          encoder_;
-    std::mutex              mutex_;
-    Rules                   rules_{};
-    bool                    closed_{false};
-    EventSink*              sink_{nullptr};  // non-null while a search or command runs
-    std::optional<Position> position_;
+    bool                      opened_{false};
+    Transport&                transport_;
+    parse::LineParser         parser_;
+    bool                      customEncoder_;
+    RequestEncoder            encoder_;
+    Capabilities              capabilities_;
+    mutable std::mutex        mutex_;
+    Rules                     rules_{};
+    bool                      closed_{false};
+    EventSink*                sink_{nullptr};  // non-null while a search or command runs
+    std::optional<Position>   position_;
+    std::optional<EngineInfo> engineInfo_;
     // counts started searches, so a failed start clears only its own
     std::uint64_t searchId_{0};
     // The running Until command's predicate; empty for a search or a Search command.

@@ -840,3 +840,65 @@ TEST_CASE("ext09_gtp: a 15x10 position sends boardsize 15 10 and formats vertice
     CHECK(r.t.lines() == Lines{"1 boardsize 15 10", "2 clear_board", "3 FREESTYLE", "4 play B A10",
                                "5 play W P1", "6 genmove B"});
 }
+
+TEST_CASE("wkr06_gtp: InfoEvent sideToMove is stamped from search position for analyze and custom "
+          "parsers") {
+    Rig r;
+    r.e.setAnalyze(std::chrono::milliseconds{100});
+
+    // Empty board: Black to move.
+    const auto blackPos = Position::create(15, 15);
+    REQUIRE(blackPos);
+    REQUIRE(r.e.startSearch(*blackPos, {}, r.sink));
+    r.t.reply("=1");
+    r.t.reply("=2");
+    r.t.reply("=3");
+    r.t.say("=4");
+    r.t.say("info move H8 visits 120 winrate 0.60 order 0 pv H8");
+    r.t.say("play H8");
+    r.t.say("");
+    REQUIRE(r.sink.events.size() == 2);
+    const auto* blackInfo = std::get_if<InfoEvent>(&r.sink.events[0]);
+    REQUIRE(blackInfo);
+    CHECK(blackInfo->sideToMove == Side::Black);
+
+    // One move played: White to move.
+    auto whitePos = Position::create(15, 15);
+    REQUIRE(whitePos);
+    REQUIRE(whitePos->play({7, 7}));
+    Collect whiteSink;
+    REQUIRE(r.e.startSearch(*whitePos, {}, whiteSink));
+    r.t.reply("=5");
+    r.t.reply("=6");
+    r.t.reply("=7");
+    r.t.reply("=8");
+    r.t.say("=9");
+    r.t.say("info move G8 visits 80 winrate 0.40 order 0 pv G8");
+    r.t.say("play G8");
+    r.t.say("");
+    REQUIRE(whiteSink.events.size() == 2);
+    const auto* whiteInfo = std::get_if<InfoEvent>(&whiteSink.events[0]);
+    REQUIRE(whiteInfo);
+    CHECK(whiteInfo->sideToMove == Side::White);
+
+    // Custom parser emitting InfoEvent also gets sideToMove stamped.
+    FakeTransport t;
+    GtpEngine     custom{t, [](std::string_view line) -> SearchEvent {
+                         if (line == "CUSTOMINFO") return InfoEvent{.depth = 7};
+                         return UnparsedEvent{std::string{line}};
+                     }};
+    REQUIRE(custom.open());
+    Collect customSink;
+    REQUIRE(custom.startSearch(*whitePos, {}, customSink));
+    t.say("CUSTOMINFO");
+    t.reply("=1");
+    t.reply("=2");
+    t.reply("=3");
+    t.reply("=4");
+    t.reply("=5 G8");
+    REQUIRE(customSink.events.size() == 2);
+    const auto* customInfo = std::get_if<InfoEvent>(&customSink.events[0]);
+    REQUIRE(customInfo);
+    CHECK(customInfo->depth == 7);
+    CHECK(customInfo->sideToMove == Side::White);
+}

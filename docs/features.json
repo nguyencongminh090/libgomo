@@ -3574,7 +3574,7 @@
         "ctest --preset default -R 'wkr05_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr05_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-05-switches",
@@ -3584,7 +3584,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-06-stamp",
@@ -3594,7 +3594,7 @@
         "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-06-blackview",
@@ -3604,7 +3604,7 @@
         "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-06-compat",
@@ -3614,7 +3614,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-07-syntax",
@@ -3644,7 +3644,7 @@
         "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-08-info",
@@ -3654,7 +3654,7 @@
         "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-09-set-option",
@@ -3834,7 +3834,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-06-suite",
@@ -3844,7 +3844,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-07-suite",
@@ -3864,7 +3864,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-09-suite",

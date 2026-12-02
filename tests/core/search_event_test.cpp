@@ -1,5 +1,6 @@
 #include <doctest.h>
 
+#include <limits>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -207,4 +208,64 @@ TEST_CASE("ext02_value: format covers every alternative") {
     CHECK(format(Value{std::vector<Coord>{}}).empty());
     CHECK(format(Value{std::vector<Move>{{{1, 2}, Side::Black}, {{3, 4}, Side::White}}}) ==
           "1,2,1 3,4,2");
+}
+
+TEST_CASE("wkr06_compat: InfoEvent sideToMove and pvCount default empty and compare by value") {
+    InfoEvent empty{};
+    CHECK_FALSE(empty.sideToMove.has_value());
+    CHECK_FALSE(empty.pvCount.has_value());
+
+    InfoEvent positional{10, 500, Score{Score::Kind::Eval, 12}, 50ms, {{7, 7}}};
+    CHECK_FALSE(positional.sideToMove.has_value());
+    CHECK_FALSE(positional.pvCount.has_value());
+
+    InfoEvent withSide  = positional;
+    withSide.sideToMove = Side::White;
+    CHECK(withSide != positional);
+
+    InfoEvent withPvCount = positional;
+    withPvCount.pvCount   = 3;
+    CHECK(withPvCount != positional);
+    CHECK(withPvCount == InfoEvent{withPvCount});
+}
+
+TEST_CASE(
+    "wkr06_blackview: blackView converts Score and win rate for both sides and perspectives") {
+    CHECK(blackView(Score{Score::Kind::Eval, 34}, Side::Black) == Score{Score::Kind::Eval, 34});
+    CHECK(blackView(Score{Score::Kind::Eval, -61}, Side::Black) == Score{Score::Kind::Eval, -61});
+    CHECK(blackView(Score{Score::Kind::MateIn, 3}, Side::Black) == Score{Score::Kind::MateIn, 3});
+    CHECK(blackView(Score{Score::Kind::MatedIn, 2}, Side::Black) == Score{Score::Kind::MatedIn, 2});
+    CHECK(blackView(Score{Score::Kind::MateUnknown}, Side::Black) ==
+          Score{Score::Kind::MateUnknown});
+    CHECK(blackView(Score{Score::Kind::MatedUnknown}, Side::Black) ==
+          Score{Score::Kind::MatedUnknown});
+
+    CHECK(blackView(Score{Score::Kind::Eval, 34}, Side::White) == Score{Score::Kind::Eval, -34});
+    CHECK(blackView(Score{Score::Kind::Eval, -61}, Side::White) == Score{Score::Kind::Eval, 61});
+    CHECK(blackView(Score{Score::Kind::Eval, 0}, Side::White) == Score{Score::Kind::Eval, 0});
+    CHECK(blackView(Score{Score::Kind::Eval, std::numeric_limits<int>::min()}, Side::White) ==
+          Score{Score::Kind::Eval, std::numeric_limits<int>::max()});
+    CHECK(blackView(Score{Score::Kind::MateIn, 3}, Side::White) == Score{Score::Kind::MatedIn, 3});
+    CHECK(blackView(Score{Score::Kind::MatedIn, 2}, Side::White) == Score{Score::Kind::MateIn, 2});
+    CHECK(blackView(Score{Score::Kind::MateUnknown}, Side::White) ==
+          Score{Score::Kind::MatedUnknown});
+    CHECK(blackView(Score{Score::Kind::MatedUnknown}, Side::White) ==
+          Score{Score::Kind::MateUnknown});
+
+    CHECK(blackView(0.75, Side::Black, WinratePerspective::SideToMove) == doctest::Approx(0.75));
+    CHECK(blackView(0.75, Side::White, WinratePerspective::SideToMove) == doctest::Approx(0.25));
+    CHECK(blackView(0.75, Side::White) == doctest::Approx(0.25));
+    CHECK_FALSE(blackView(0.75, std::nullopt, WinratePerspective::SideToMove).has_value());
+
+    CHECK(blackView(0.75, Side::Black, WinratePerspective::Black) == doctest::Approx(0.75));
+    CHECK(blackView(0.75, Side::White, WinratePerspective::Black) == doctest::Approx(0.75));
+    CHECK(blackView(0.75, std::nullopt, WinratePerspective::Black) == doctest::Approx(0.75));
+
+    CHECK(blackView(0.75, Side::Black, WinratePerspective::White) == doctest::Approx(0.25));
+    CHECK(blackView(0.75, Side::White, WinratePerspective::White) == doctest::Approx(0.25));
+    CHECK(blackView(0.75, std::nullopt, WinratePerspective::White) == doctest::Approx(0.25));
+
+    CHECK_FALSE(blackView(0.75, Side::Black, WinratePerspective::Unknown).has_value());
+    CHECK_FALSE(blackView(0.75, Side::White, WinratePerspective::Unknown).has_value());
+    CHECK_FALSE(blackView(0.75, std::nullopt, WinratePerspective::Unknown).has_value());
 }

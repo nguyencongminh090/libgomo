@@ -11,6 +11,8 @@
 #include <utility>
 #include <vector>
 
+#include "gomo/core/capabilities.hpp"
+#include "gomo/core/score.hpp"
 #include "gomo/core/search_event.hpp"
 #include "gomo/core/value.hpp"
 
@@ -143,13 +145,37 @@ struct FrameDef {
 /// The field names a FrameDef's map reads, in this order: `open`, `lines`, `close` (all String).
 [[nodiscard]] std::span<const std::string_view> frameFields();
 
+/// Capability declarations from a profile; omitted fields keep the adapter's default (ADR-08).
+struct CapabilitiesPatch {
+    std::optional<bool> canStop{};              ///< Overrides Capabilities::canStop.
+    std::optional<bool> blocksHost{};           ///< Overrides Capabilities::blocksHost.
+    std::optional<bool> enforceableDeadline{};  ///< Overrides Capabilities::enforceableDeadline.
+    std::optional<bool> rectangularBoards{};    ///< Overrides Capabilities::rectangularBoards.
+    std::optional<int>  maxMultiPv{};           ///< Overrides Capabilities::maxMultiPv.
+    std::optional<bool> analysisCommand{};      ///< Overrides Capabilities::analysisCommand.
+
+    /// Returns true if no capability field has been declared.
+    [[nodiscard]] bool empty() const noexcept;
+
+    /// Applies declared fields on top of `defaults` and returns the resolved Capabilities.
+    /// If enforceableDeadline is not explicitly set and the resolved engine cannot stop and
+    /// blocks the host, enforceableDeadline becomes false (ADR-06, ADR-08).
+    [[nodiscard]] Capabilities resolve(Capabilities defaults = {}) const noexcept;
+
+    /// Compares every optional field.
+    bool operator==(const CapabilitiesPatch&) const = default;
+};
+
 /// Everything known about one engine: its protocol plus the definitions loaded on top of it.
 /// Plain data and copyable; introspection is reading it.
 struct Profile {
-    std::string             protocol{};  ///< The protocol it extends (`gomocup`); may be empty.
-    std::vector<CommandDef> commands{};  ///< In load order.
-    std::vector<ShapeDef>   shapes{};    ///< In load order; tried in this order.
-    std::vector<FrameDef>   frames{};    ///< In load order; the first whose open test fits wins.
+    std::string             protocol{};      ///< The protocol it extends (`gomocup`); may be empty.
+    CapabilitiesPatch       capabilities{};  ///< Capability overrides declared by the profile.
+    std::vector<CommandDef> commands{};      ///< In load order.
+    std::vector<ShapeDef>   shapes{};        ///< In load order; tried in this order.
+    std::vector<FrameDef>   frames{};  ///< In load order; the first whose open test fits wins.
+    /// Whose point of view the engine's reported win rate uses (ADR-10).
+    WinratePerspective winratePerspective{WinratePerspective::Unknown};
 
     /// The command called `name`, or nullptr.
     [[nodiscard]] const CommandDef* find(std::string_view name) const;

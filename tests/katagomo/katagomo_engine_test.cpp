@@ -381,3 +381,46 @@ TEST_CASE("ext09_kata: a 15x10 position is Unsupported and nothing is written") 
     CHECK(r.e.startSearch(*p, {}, sink).error() == EngineError::Unsupported);
     CHECK(r.t.lines().empty());
 }
+
+TEST_CASE("wkr06_katagomo: InfoEvent sideToMove is stamped from search position and empty for "
+          "commands") {
+    Rig r;
+
+    // Empty board: Black to move.
+    const auto blackPos = Position::create(15, 15);
+    REQUIRE(blackPos);
+    Collect blackSink;
+    REQUIRE(r.e.startSearch(*blackPos, Limits{}, blackSink));
+    r.t.say("MESSAGE depth 6 ev 15 n 500 tm 20 pv H8");
+    r.t.say("7,7");
+    const auto blackEvents = blackSink.get();
+    REQUIRE(blackEvents.size() == 2);
+    const auto* blackInfo = std::get_if<InfoEvent>(&blackEvents[0]);
+    REQUIRE(blackInfo);
+    CHECK(blackInfo->sideToMove == Side::Black);
+
+    // Three moves played: White to move.
+    Collect whiteSink;
+    REQUIRE(r.e.startSearch(threeMoves(), Limits{}, whiteSink));
+    r.t.say("MESSAGE depth 6 ev -15 n 500 tm 20 pv G8");
+    r.t.say("6,6");
+    const auto whiteEvents = whiteSink.get();
+    REQUIRE(whiteEvents.size() == 2);
+    const auto* whiteInfo = std::get_if<InfoEvent>(&whiteEvents[0]);
+    REQUIRE(whiteInfo);
+    CHECK(whiteInfo->sideToMove == Side::White);
+
+    // Command without a position: sideToMove stays empty.
+    Command cmd;
+    cmd.name       = "YXANALZ";
+    cmd.completion = Command::Search{};
+    Collect cmdSink;
+    REQUIRE(r.e.execute(cmd, cmdSink));
+    r.t.say("MESSAGE depth 6 ev 10 n 500 tm 20 pv H8");
+    r.t.say("7,7");
+    const auto cmdEvents = cmdSink.get();
+    REQUIRE(cmdEvents.size() == 2);
+    const auto* cmdInfo = std::get_if<InfoEvent>(&cmdEvents[0]);
+    REQUIRE(cmdInfo);
+    CHECK_FALSE(cmdInfo->sideToMove.has_value());
+}

@@ -198,6 +198,27 @@ const Value* lookup(std::span<const std::pair<std::string, Value>> fields, std::
 
 }  // namespace
 
+bool CapabilitiesPatch::empty() const noexcept {
+    return !canStop && !blocksHost && !enforceableDeadline && !rectangularBoards && !maxMultiPv &&
+           !analysisCommand;
+}
+
+Capabilities CapabilitiesPatch::resolve(Capabilities defaults) const noexcept {
+    Capabilities out = defaults;
+    if (canStop) out.canStop = *canStop;
+    if (blocksHost) out.blocksHost = *blocksHost;
+    if (enforceableDeadline) {
+        out.enforceableDeadline = *enforceableDeadline;
+    } else if (!out.canStop && out.blocksHost) {
+        // ADR-06 / ADR-08: an engine that cannot stop and blocks the host cannot enforce deadlines.
+        out.enforceableDeadline = false;
+    }
+    if (rectangularBoards) out.rectangularBoards = *rectangularBoards;
+    if (maxMultiPv) out.maxMultiPv = *maxMultiPv;
+    if (analysisCommand) out.analysisCommand = *analysisCommand;
+    return out;
+}
+
 const CommandDef* Profile::find(std::string_view name) const {
     auto it = std::ranges::find(commands, name, &CommandDef::name);
     return it == commands.end() ? nullptr : &*it;

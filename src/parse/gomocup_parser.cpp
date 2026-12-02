@@ -309,4 +309,25 @@ const ShapeSet& builtinShapes() {
 
 SearchEvent parseGomocupLine(std::string_view line) { return builtinShapes().parse(line); }
 
+std::optional<EngineInfo> parseGomocupAbout(std::string_view line) {
+    static const RecordSpec aboutSpec{
+        .pairs       = PairForm::Equals,
+        .delimiter   = ",",
+        .keys        = {{"name", TokenKind::Text},
+                        {"version", TokenKind::Text},
+                        {"author", TokenKind::Text}},
+        .keepUnknown = false,
+        .leadingKey  = false,
+    };
+    const auto record = grammar::readRecord(aboutSpec, line);
+    if (!record) return std::nullopt;
+    const auto* name = record->find("name");
+    if (!name || name->text.empty()) return std::nullopt;
+    EngineInfo info;
+    info.name = std::string(name->text);
+    if (const auto* version = record->find("version")) info.version = std::string(version->text);
+    if (const auto* author = record->find("author")) info.author = std::string(author->text);
+    return info;
+}
+
 }  // namespace gomo::parse

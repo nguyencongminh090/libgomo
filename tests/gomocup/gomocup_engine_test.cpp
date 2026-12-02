@@ -546,3 +546,48 @@ TEST_CASE("ext09_gomocup: an empty rectangular board uses BEGIN; a square board 
     REQUIRE(square.e.startSearch(threeMoves(12, 12), Limits{}, sink));
     CHECK(square.t.lines().front() == "START 12");
 }
+
+TEST_CASE("wkr06_gomocup: InfoEvent sideToMove is stamped from search position and empty for "
+          "commands") {
+    Rig r;
+
+    // Empty board: Black to move.
+    const auto blackPos = Position::create(15, 15);
+    REQUIRE(blackPos);
+    Collect blackSink;
+    REQUIRE(r.e.startSearch(*blackPos, Limits{}, blackSink));
+    r.t.say("MESSAGE depth 4 ev -61 n 100 tm 5 pv H8");
+    r.t.say("7,7");
+    const auto blackEvents = blackSink.get();
+    REQUIRE(blackEvents.size() == 2);
+    const auto* blackInfo = std::get_if<InfoEvent>(&blackEvents[0]);
+    REQUIRE(blackInfo);
+    CHECK(blackInfo->sideToMove == Side::Black);
+    CHECK(blackInfo->score == Score{Score::Kind::Eval, -61});
+
+    // Three moves played: White to move.
+    Collect whiteSink;
+    REQUIRE(r.e.startSearch(threeMoves(), Limits{}, whiteSink));
+    r.t.say("MESSAGE depth 4 ev -61 n 100 tm 5 pv G8");
+    r.t.say("6,6");
+    const auto whiteEvents = whiteSink.get();
+    REQUIRE(whiteEvents.size() == 2);
+    const auto* whiteInfo = std::get_if<InfoEvent>(&whiteEvents[0]);
+    REQUIRE(whiteInfo);
+    CHECK(whiteInfo->sideToMove == Side::White);
+    CHECK(whiteInfo->score == Score{Score::Kind::Eval, -61});
+
+    // Command without a position: sideToMove stays empty.
+    Command cmd;
+    cmd.name       = "YXANALZ";
+    cmd.completion = Command::Search{};
+    Collect cmdSink;
+    REQUIRE(r.e.execute(cmd, cmdSink));
+    r.t.say("MESSAGE depth 4 ev 20 n 100 tm 5 pv H8");
+    r.t.say("7,7");
+    const auto cmdEvents = cmdSink.get();
+    REQUIRE(cmdEvents.size() == 2);
+    const auto* cmdInfo = std::get_if<InfoEvent>(&cmdEvents[0]);
+    REQUIRE(cmdInfo);
+    CHECK_FALSE(cmdInfo->sideToMove.has_value());
+}

@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <iosfwd>
 #include <mutex>
+#include <span>
 #include <thread>
 
 #include "gomo/transport/transport.hpp"
@@ -46,6 +47,10 @@ class StreamTransport final : public Transport {
     [[nodiscard]] std::expected<void, TransportError> start(TransportListener& listener) override;
     /// Writes the line and flushes. Fails with NotStarted, InvalidLine, Closed or IoError.
     [[nodiscard]] std::expected<void, TransportError> writeLine(std::string_view line) override;
+    /// Writes all lines under one lock hold, so no other writer lands between them. A line with a
+    /// newline sends nothing.
+    [[nodiscard]] std::expected<void, TransportError> writeLines(
+        std::span<const std::string_view> lines) override;
     /// Stops writing and silences the listener at once; does not wait for the reader thread.
     void close() override;
 

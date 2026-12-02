@@ -33,6 +33,18 @@ namespace gomo {
 /// startSearch.
 class GtpEngine final : public EnginePort, public CommandPort, private TransportListener {
   public:
+    /// Adapter defaults when no profile declares capabilities (ADR-08): `canStop = false`,
+    /// `blocksHost = false`, `enforceableDeadline = false`, `rectangularBoards = true`,
+    /// `maxMultiPv = 0`, `analysisCommand = true`.
+    [[nodiscard]] static constexpr Capabilities defaultCapabilities() noexcept {
+        return Capabilities{.canStop             = false,
+                            .blocksHost          = false,
+                            .enforceableDeadline = false,
+                            .rectangularBoards   = true,
+                            .maxMultiPv          = 0,
+                            .analysisCommand     = true};
+    }
+
     /// Binds the engine to `transport`; nothing is read or sent until open().
     /// `parser`, if set, runs on the reader thread (outside the lock) during a search for each
     /// non-empty reply body line and non-header free-text line, never on reply headers or blank
@@ -45,8 +57,14 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
     /// one reply (no blank or comment lines).
     /// The last command requests the move. If it starts with `kata-genmove_analyze`, its reply
     /// may stream `info` lines and ends with `play X`.
+    /// `capabilities` defaults to defaultCapabilities() (`canStop = false`, ADR-08).
     explicit GtpEngine(Transport& transport, parse::LineParser parser = {},
-                       RequestEncoder encoder = {});
+                       RequestEncoder encoder      = {},
+                       Capabilities   capabilities = defaultCapabilities());
+
+    /// Binds the engine to `transport` with the given declared capabilities and default parser
+    /// and encoder (ADR-08).
+    GtpEngine(Transport& transport, Capabilities capabilities);
 
     /// Closes the transport if open() succeeded; see the class comment.
     ~GtpEngine() override;
@@ -77,6 +95,13 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
                                                                EventSink&      sink) override;
     /// Does nothing: a running `genmove` cannot be interrupted (see the class comment).
     void stop() override;
+    /// Returns this engine's declared capabilities (defaultCapabilities() unless overridden).
+    [[nodiscard]] Capabilities capabilities() const override;
+    /// Returns StopResult::Unsupported when capabilities().canStop is false; otherwise calls
+    /// stop() and returns StopResult::Sent.
+    [[nodiscard]] StopResult requestStop() override;
+    /// Returns the name and version learned from GTP `name` / `version` replies, if any.
+    [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
     /// Writes the line to the engine as is. GTP answers in order, so its reply is known by its
     /// place: a MessageEvent during a search, dropped otherwise (docs/audit/AUD-04). Errors:
     /// TransportFailed.
@@ -111,25 +136,28 @@ class GtpEngine final : public EnginePort, public CommandPort, private Transport
                  std::optional<SearchEvent>& event);
 
     // open() succeeded: the transport calls back into this engine.
-    bool                    opened_{false};
-    Transport&              transport_;
-    parse::LineParser       parser_;
-    bool                    customEncoder_;
-    RequestEncoder          encoder_;
-    std::mutex              mutex_;
-    Rules                   rules_{};
-    bool                    closed_{false};
-    EventSink*              sink_{nullptr};  // non-null while a search runs
-    std::optional<Position> position_;
-    int                     nextId_{1};
+    bool                      opened_{false};
+    Transport&                transport_;
+    parse::LineParser         parser_;
+    bool                      customEncoder_;
+    RequestEncoder            encoder_;
+    Capabilities              capabilities_;
+    mutable std::mutex        mutex_;
+    Rules                     rules_{};
+    bool                      closed_{false};
+    EventSink*                sink_{nullptr};  // non-null while a search runs
+    std::optional<Position>   position_;
+    std::optional<EngineInfo> engineInfo_;
+    int                       nextId_{1};
     int firstId_{0};  // ids of the running search: [firstId_, lastId_]; lastId_ requests the move
     int lastId_{0};
     std::optional<std::chrono::milliseconds> analyzeInterval_{};  // setting for the next search
     bool                                     analyzing_{false};   // the running search uses analyze
-    // Unanswered commands in write order, true for a raw one (AUD-04). writeMutex_ is taken
-    // before mutex_ and held over a queue push and its write, so the queue matches the wire.
-    std::deque<bool> pending_{};
-    std::mutex       writeMutex_;
+    // Unanswered commands in write order (AUD-04). writeMutex_ is taken before mutex_ and held
+    // over a queue push and its write, so the queue matches the wire.
+    enum class PendingKind { Search, Raw, IdentifyName, IdentifyVersion };
+    std::deque<PendingKind> pending_{};
+    std::mutex              writeMutex_;
 
     // Reply framing (ADR-04 rule 5): the GTP envelope frame, fed on the reader thread under
     // mutex_. replyId_ caches the id of the open frame's header; read only while one is open.

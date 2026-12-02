@@ -90,3 +90,34 @@ TEST_CASE("parse_unknown: any line is total and keeps its text") {
     CHECK(as<UnparsedEvent>(parseGomocupLine("OK")));
     CHECK(as<MessageEvent>(parseGomocupLine("MESSAGE Depth five | Eval x | Time soon")));
 }
+
+TEST_CASE("wkr05_parse: Gomocup parser maps ev +M* and -M* and keeps existing score forms") {
+    const auto win = parseGomocupLine("MESSAGE depth 2-2 ev +M* n 120 tm 10 pv G8");
+    REQUIRE(as<InfoEvent>(win));
+    CHECK(as<InfoEvent>(win)->score == Score{Score::Kind::MateUnknown, 0});
+
+    const auto loss = parseGomocupLine("MESSAGE depth 2-2 ev -M* n 120 tm 10 pv G8");
+    REQUIRE(as<InfoEvent>(loss));
+    CHECK(as<InfoEvent>(loss)->score == Score{Score::Kind::MatedUnknown, 0});
+
+    const auto ranked = parseGomocupLine("MESSAGE multipv 2 depth 4 ev +M* pv H8");
+    REQUIRE(as<InfoEvent>(ranked));
+    REQUIRE(as<InfoEvent>(ranked)->candidates.size() == 1);
+    CHECK(as<InfoEvent>(ranked)->candidates[0].score == Score{Score::Kind::MateUnknown, 0});
+
+    const auto normal = parseGomocupLine("MESSAGE Depth 5 | Eval -M* | Node 10");
+    REQUIRE(as<InfoEvent>(normal));
+    CHECK(as<InfoEvent>(normal)->score == Score{Score::Kind::MatedUnknown, 0});
+
+    const auto mate3 = parseGomocupLine("MESSAGE depth 2-2 ev +M3 n 50 tm 5 pv G8");
+    REQUIRE(as<InfoEvent>(mate3));
+    CHECK(as<InfoEvent>(mate3)->score == Score{Score::Kind::MateIn, 3});
+
+    const auto mated2 = parseGomocupLine("MESSAGE depth 2-2 ev -M2 n 50 tm 5 pv G8");
+    REQUIRE(as<InfoEvent>(mated2));
+    CHECK(as<InfoEvent>(mated2)->score == Score{Score::Kind::MatedIn, 2});
+
+    const auto eval = parseGomocupLine("MESSAGE depth 2-2 ev -61 n 50 tm 5 pv G8");
+    REQUIRE(as<InfoEvent>(eval));
+    CHECK(as<InfoEvent>(eval)->score == Score{Score::Kind::Eval, -61});
+}

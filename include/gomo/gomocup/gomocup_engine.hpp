@@ -10,6 +10,7 @@
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/engine_port.hpp"
 #include "gomo/core/search_request.hpp"
+#include "gomo/gomocup/gomocup_encode.hpp"
 #include "gomo/parse/frame.hpp"
 #include "gomo/parse/line_parser.hpp"
 #include "gomo/transport/transport.hpp"
@@ -43,6 +44,18 @@ struct GomocupFrames {
 /// it in DeadlineEngine (gomo/engine/deadline_engine.hpp) to get one.
 class GomocupEngine final : public EnginePort, public CommandPort, private TransportListener {
   public:
+    /// Adapter defaults when no profile declares capabilities (ADR-08): `canStop = true`,
+    /// `blocksHost = false`, `enforceableDeadline = true`, `rectangularBoards = true`,
+    /// `maxMultiPv = 0`, `analysisCommand = false`.
+    [[nodiscard]] static constexpr Capabilities defaultCapabilities() noexcept {
+        return Capabilities{.canStop             = true,
+                            .blocksHost          = false,
+                            .enforceableDeadline = true,
+                            .rectangularBoards   = true,
+                            .maxMultiPv          = 0,
+                            .analysisCommand     = false};
+    }
+
     /// Binds the engine to `transport`; nothing is read or sent until open().
     /// `parser` reads every engine line on the reader thread; empty means parseGomocupLine.
     /// To add to the default instead of replacing it, pass chainParsers(custom, parseGomocupLine).
@@ -55,8 +68,19 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     /// terminal event or the close's ErrorEvent, to the same sink. A frame still open when the
     /// running work ends otherwise (an Until command ended by a line outside the frame, a failed
     /// write) keeps assembling: its event goes to the sink running at its close line, or none.
+    /// `blocks` names the multi-line units (BOARD..DONE by default): each is handed to the
+    /// transport in one writeLines call, so a peer that takes one command per call gets it whole,
+    /// and no stop() lands inside it. Any other line is one writeLine. Applies to every script
+    /// sent.
+    /// `capabilities` defaults to defaultCapabilities() (ADR-08).
     explicit GomocupEngine(Transport& transport, parse::LineParser parser = {},
-                           RequestEncoder encoder = {}, GomocupFrames frames = {});
+                           RequestEncoder encoder = {}, GomocupFrames frames = {},
+                           encode::BlockRule blocks       = encode::gomocupBlocks(),
+                           Capabilities      capabilities = defaultCapabilities());
+
+    /// Binds the engine to `transport` with the given declared capabilities and default parser,
+    /// encoder, frames and block rules (ADR-08).
+    GomocupEngine(Transport& transport, Capabilities capabilities);
 
     /// Closes the transport if open() succeeded; see the class comment.
     ~GomocupEngine() override;
@@ -83,9 +107,16 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     [[nodiscard]] std::expected<void, EngineError> startSearch(const Position& position,
                                                                const Limits&   limits,
                                                                EventSink&      sink) override;
-    /// Sends YXSTOP if a search runs; the engine is expected to answer with a move, which ends it.
+    /// Sends YXSTOP if a search runs and capabilities().canStop is true; otherwise does nothing.
     /// Waits until a search script or command being written by another thread is complete.
     void stop() override;
+    /// Returns this engine's declared capabilities (defaultCapabilities() unless overridden).
+    [[nodiscard]] Capabilities capabilities() const override;
+    /// Returns StopResult::Unsupported without writing YXSTOP when capabilities().canStop is
+    /// false; otherwise calls stop() and returns StopResult::Sent.
+    [[nodiscard]] StopResult requestStop() override;
+    /// Returns the identity learned from the engine's ABOUT reply, if one has been received.
+    [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
     /// Writes the line to the engine, never inside a script being written. Errors:
     /// TransportFailed.
     [[nodiscard]] std::expected<void, EngineError> sendRaw(std::string_view line) override;
@@ -141,6 +172,8 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     bool          finishLocked();
     void          flushQueued();
     EventSink*    failLocked();
+    // Caller holds writeMutex_. Writes `lines` unit by unit; stops at the first refused write.
+    bool                             writeUnits(const std::vector<std::string>& lines);
     std::expected<void, EngineError> writeCommand(const std::vector<std::string>& lines,
                                                   std::uint64_t id, bool none, EventSink*& dropped);
 
@@ -149,15 +182,18 @@ class GomocupEngine final : public EnginePort, public CommandPort, private Trans
     Transport&        transport_;
     parse::LineParser parser_;
     // Reader thread only (onLine, onClosed), never under a lock: the transport serialises them.
-    GomocupFrames           frames_;
-    bool                    framed_;
-    RequestEncoder          encoder_;
-    bool                    customEncoder_;
-    std::mutex              mutex_;
-    Rules                   rules_{};
-    bool                    closed_{false};
-    EventSink*              sink_{nullptr};  // non-null while a search or command runs
-    std::optional<Position> position_;
+    GomocupFrames             frames_;
+    bool                      framed_;
+    RequestEncoder            encoder_;
+    encode::BlockRule         blocks_;
+    Capabilities              capabilities_;
+    bool                      customEncoder_;
+    mutable std::mutex        mutex_;
+    Rules                     rules_{};
+    bool                      closed_{false};
+    EventSink*                sink_{nullptr};  // non-null while a search or command runs
+    std::optional<Position>   position_;
+    std::optional<EngineInfo> engineInfo_;
     // counts started searches, so a failed start clears only its own
     std::uint64_t searchId_{0};
     // The running Until command's predicate; empty for a search or a Search command.

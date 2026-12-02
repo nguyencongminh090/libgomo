@@ -1,9 +1,32 @@
 #include "gomo/gomocup/gomocup_encode.hpp"
 
+#include <algorithm>
+
 #include "gomo/core/command_port.hpp"
 #include "gomo/core/token.hpp"
 
 namespace gomo::encode {
+
+const BlockRule& gomocupBlocks() {
+    static const BlockRule rule{{"BOARD", "YXBOARD", "SWAP2BOARD", "YXBLOCK"}, "DONE"};
+    return rule;
+}
+
+std::vector<UnitRange> groupUnits(std::span<const std::string> lines, const BlockRule& rule) {
+    std::vector<UnitRange> units;
+    std::size_t            i = 0;
+    while (i < lines.size()) {
+        std::size_t end = i + 1;
+        const bool  head =
+            !rule.terminator.empty() && std::ranges::find(rule.heads, lines[i]) != rule.heads.end();
+        if (head) {
+            while (end < lines.size() && lines[end - 1] != rule.terminator) ++end;
+        }
+        units.push_back({i, end});
+        i = end;
+    }
+    return units;
+}
 
 std::optional<int> gomocupRuleId(const Rules& r) {
     if (r.opening == OpeningRule::FreeOpen) {

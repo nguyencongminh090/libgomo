@@ -155,8 +155,9 @@ TEST_CASE("gram07_engine_analysis: info lines of the move reply are events, othe
         r.t.say("play H9");
         r.t.say(info);  // after `play`: still an event, not reply text
         r.t.say("");
-        CHECK(r.sink.events ==
-              Events{parse::parseGtpAnalyzeLine(info, 15, 15), BestMoveEvent{Coord{7, 6}}});
+        SearchEvent expected                     = parse::parseGtpAnalyzeLine(info, 15, 15);
+        std::get<InfoEvent>(expected).sideToMove = Side::Black;
+        CHECK(r.sink.events == Events{expected, BestMoveEvent{Coord{7, 6}}});
         REQUIRE(r.sink.events.size() == 2);
         CHECK(std::holds_alternative<InfoEvent>(r.sink.events[0]));
     }

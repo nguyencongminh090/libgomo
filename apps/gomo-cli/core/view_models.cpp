@@ -206,6 +206,8 @@ std::string formatScore(const Score& score) {
         return score.value > 0 ? std::format("+{}", score.value) : std::to_string(score.value);
     case Score::Kind::MateIn: return std::format("+M{}", score.value);
     case Score::Kind::MatedIn: return std::format("-M{}", score.value);
+    case Score::Kind::MateUnknown: return "+M*";
+    case Score::Kind::MatedUnknown: return "-M*";
     }
     return "?";
 }

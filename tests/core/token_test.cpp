@@ -366,3 +366,25 @@ TEST_CASE("gram01_value: formatters print what format(Value) prints") {
     for (const auto point : points) { CHECK(lex::formatCoord(point) == format(Value{point})); }
     CHECK(format(Value{true}) == "1");
 }
+
+TEST_CASE("wkr05_score: MateUnknown and MatedUnknown parse, format and round-trip") {
+    CHECK(lex::parseScore("+M*") == Score{Score::Kind::MateUnknown, 0});
+    CHECK(lex::parseScore("-M*") == Score{Score::Kind::MatedUnknown, 0});
+    CHECK(lex::parseScore("+M3") == Score{Score::Kind::MateIn, 3});
+    CHECK(lex::parseScore("-M2") == Score{Score::Kind::MatedIn, 2});
+    CHECK(lex::parseScore("-61") == Score{Score::Kind::Eval, -61});
+    for (const char* bad : {"+M**", "-M**", "+M*1", "-M*x", "M*", "+m*", "-m*"}) {
+        INFO(bad);
+        CHECK_FALSE(lex::parseScore(bad));
+    }
+    CHECK(lex::formatScore(Score{Score::Kind::MateUnknown, 0}) == "+M*");
+    CHECK(lex::formatScore(Score{Score::Kind::MatedUnknown, 0}) == "-M*");
+    CHECK(lex::formatScore(Score{Score::Kind::MateUnknown, 99}) == "+M*");
+    CHECK(lex::formatScore(Score{Score::Kind::MatedUnknown, 99}) == "-M*");
+    for (const Score score : {Score{Score::Kind::MateUnknown}, Score{Score::Kind::MatedUnknown}}) {
+        CHECK(lex::parseScore(lex::formatScore(score)) == score);
+    }
+    const auto tok = lex::parseToken(lex::TokenKind::Score, "+M*");
+    REQUIRE(tok);
+    CHECK(lex::formatToken(*tok) == "+M*");
+}

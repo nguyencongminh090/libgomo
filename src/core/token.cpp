@@ -127,7 +127,12 @@ std::optional<Range> parseRange(std::string_view text) {
 
 std::optional<Score> parseScore(std::string_view text) {
     if (text.starts_with("+M") || text.starts_with("-M")) {
-        const auto distance = parseNatural(text.substr(2));
+        const auto rest = text.substr(2);
+        if (rest == "*") {
+            return Score{text.front() == '+' ? Score::Kind::MateUnknown : Score::Kind::MatedUnknown,
+                         0};
+        }
+        const auto distance = parseNatural(rest);
         if (!distance) return std::nullopt;
         return Score{text.front() == '+' ? Score::Kind::MateIn : Score::Kind::MatedIn, *distance};
     }
@@ -198,8 +203,13 @@ std::string formatRange(const Range& range) {
 }
 
 std::string formatScore(const Score& score) {
-    if (score.kind == Score::Kind::MateIn) return std::format("+M{}", score.value);
-    if (score.kind == Score::Kind::MatedIn) return std::format("-M{}", score.value);
+    switch (score.kind) {
+    case Score::Kind::Eval: return formatInt(score.value);
+    case Score::Kind::MateIn: return std::format("+M{}", score.value);
+    case Score::Kind::MatedIn: return std::format("-M{}", score.value);
+    case Score::Kind::MateUnknown: return "+M*";
+    case Score::Kind::MatedUnknown: return "-M*";
+    }
     return formatInt(score.value);
 }
 

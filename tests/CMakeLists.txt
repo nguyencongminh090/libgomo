@@ -40,6 +40,8 @@ endforeach()
 foreach(group guess tokens equality fallback)
   add_test(NAME gram04_${group} COMMAND gomo_core_tests "-tc=gram04_${group}*")
 endforeach()
+add_test(NAME wkr05_score COMMAND gomo_core_tests "-tc=wkr05_*")
+add_test(NAME wkr06_core COMMAND gomo_core_tests "-tc=wkr06_*")
 add_test(NAME core_tests COMMAND gomo_core_tests)
 
 add_executable(gomo_transport_tests
@@ -76,6 +78,21 @@ add_test(NAME ep05_completion COMMAND gomo_profile_tests "-tc=ep05_completion*")
 foreach(group frame map doc)
   add_test(NAME ep07_${group} COMMAND gomo_profile_tests "-tc=ep07_${group}*")
 endforeach()
+add_test(NAME wkr06_profile COMMAND gomo_profile_tests "-tc=wkr06_*")
+
+# WKR-08: capabilities declared in profiles, adapter defaults, requestStop and EngineInfo.
+add_executable(gomo_wkr08_tests main.cpp profile/wkr08_capabilities_test.cpp)
+target_link_libraries(gomo_wkr08_tests PRIVATE gomo::core gomo::profile gomo::parse gomo::gomocup
+                                               gomo::gtp gomo::katagomo gomo::engine)
+if(UNIX)
+  target_link_libraries(gomo_wkr08_tests PRIVATE gomo::process)
+  add_dependencies(gomo_wkr08_tests fake_gomocup)
+  target_compile_definitions(gomo_wkr08_tests PRIVATE GOMO_FAKE_GOMOCUP="$<TARGET_FILE:fake_gomocup>")
+endif()
+target_include_directories(gomo_wkr08_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+gomo_enable_warnings(gomo_wkr08_tests)
+add_test(NAME wkr08_declare COMMAND gomo_wkr08_tests "-tc=wkr08_declare*")
+add_test(NAME wkr08_info COMMAND gomo_wkr08_tests "-tc=wkr08_info*")
 
 add_executable(gomo_smoke smoke/smoke.cpp)
 target_link_libraries(gomo_smoke PRIVATE gomo::core)
@@ -115,6 +132,7 @@ endforeach()
 foreach(group same fixtures deviation tokens bench)
   add_test(NAME gram06_${group} COMMAND gomo_parse_tests "-tc=gram06_${group}*")
 endforeach()
+add_test(NAME wkr05_parse COMMAND gomo_parse_tests "-tc=wkr05_*")
 
 add_executable(gomo_engine_tests
   main.cpp
@@ -137,10 +155,13 @@ add_executable(gomo_gomocup_tests
   gomocup/gomocup_command_test.cpp
   gomocup/gomocup_profile_test.cpp
   gomocup/gomocup_profile_command_test.cpp
-  gomocup/gomocup_frames_test.cpp)
+  gomocup/gomocup_frames_test.cpp
+  gomocup/wkr04_test.cpp)
 target_link_libraries(gomo_gomocup_tests PRIVATE gomo::gomocup gomo::engine)
 target_include_directories(gomo_gomocup_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_gomocup_tests)
+add_test(NAME wkr04_gomocup COMMAND gomo_gomocup_tests "-tc=wkr04_*")
+add_test(NAME wkr06_gomocup COMMAND gomo_gomocup_tests "-tc=wkr06_*")
 foreach(group sequence rules events warning stop closed rect deadline)
   add_test(NAME gomo_${group} COMMAND gomo_gomocup_tests "-tc=gomo_${group}*")
 endforeach()
@@ -169,6 +190,7 @@ if(UNIX)
     add_test(NAME proc_${group} COMMAND gomo_process_tests "-tc=proc_${group}*")
   endforeach()
   add_test(NAME trans01_close_callback COMMAND gomo_process_tests "-tc=trans01_*")
+  add_test(NAME wkr04_process COMMAND gomo_process_tests "-tc=wkr04_process*")
   add_executable(gomo_trans02_tests
     main.cpp
     process/trans02_deadline_test.cpp)
@@ -243,6 +265,7 @@ add_test(NAME ext09_gtp COMMAND gomo_gtp_tests "-tc=ext09_gtp*")
 foreach(group default builder custom analyze refuse)
   add_test(NAME ext08_gtp_${group} COMMAND gomo_gtp_tests "-tc=ext08_gtp_${group}*")
 endforeach()
+add_test(NAME wkr06_gtp COMMAND gomo_gtp_tests "-tc=wkr06_*")
 
 add_executable(gomo_katagomo_tests
   main.cpp
@@ -260,6 +283,7 @@ add_test(NAME ext09_kata COMMAND gomo_katagomo_tests "-tc=ext09_kata*")
 foreach(group default builder custom refuse)
   add_test(NAME ext08_kata_${group} COMMAND gomo_katagomo_tests "-tc=ext08_kata_${group}*")
 endforeach()
+add_test(NAME wkr06_katagomo COMMAND gomo_katagomo_tests "-tc=wkr06_*")
 foreach(group sequence stream errors)
   add_test(NAME gtp3_${group} COMMAND gomo_gtp_tests "-tc=gtp3_${group}*")
 endforeach()
@@ -485,6 +509,7 @@ if(TARGET gomo_cli_core)
   foreach(group setup request analyze extension)
     add_test(NAME gram10_${group} COMMAND gomo_cli_tests "-tc=gram10_${group}*")
   endforeach()
+  add_test(NAME wkr05_cli COMMAND gomo_cli_tests "-tc=wkr05_*")
 endif()
 add_test(NAME cli01_deps COMMAND ${PROJECT_SOURCE_DIR}/scripts/check-cli-deps.sh)
 

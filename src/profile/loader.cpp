@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <expected>
+#include <limits>
 #include <regex>
 #include <span>
 #include <utility>
@@ -398,6 +399,70 @@ std::expected<void, std::string> parseDocLine(std::span<const Token> words, Prof
     return {};
 }
 
+constexpr std::string_view kCapabilityKeys[] = {
+    "can_stop", "blocks_host", "enforceable_deadline", "rectangular", "max_multi_pv", "analysis"};
+
+std::expected<void, std::string> parseCapabilitiesLine(std::span<const Token> words,
+                                                       Profile&               into) {
+    if (words.empty()) {
+        return Fail("missing capability key=value (can_stop, blocks_host, enforceable_deadline, "
+                    "rectangular, max_multi_pv, analysis)");
+    }
+    auto options = keyValues(words, kCapabilityKeys);
+    if (!options) return std::unexpected(options.error());
+
+    CapabilitiesPatch patch        = into.capabilities;
+    auto              parseBoolKey = [&](std::string_view     key,
+                            std::optional<bool>& slot) -> std::expected<void, std::string> {
+        const Token* token = options->get(key);
+        if (!token) return {};
+        const auto value = toBool(token->text);
+        if (!value) {
+            return Fail(std::string(key) + " must be a boolean, got '" + token->text + "'");
+        }
+        slot = *value;
+        return {};
+    };
+    if (auto ok = parseBoolKey("can_stop", patch.canStop); !ok) return ok;
+    if (auto ok = parseBoolKey("blocks_host", patch.blocksHost); !ok) return ok;
+    if (auto ok = parseBoolKey("enforceable_deadline", patch.enforceableDeadline); !ok) return ok;
+    if (auto ok = parseBoolKey("rectangular", patch.rectangularBoards); !ok) return ok;
+    if (auto ok = parseBoolKey("analysis", patch.analysisCommand); !ok) return ok;
+    if (const Token* mpv = options->get("max_multi_pv")) {
+        const auto value = lex::parseInt(mpv->text);
+        if (!value || *value < 0 || *value > std::numeric_limits<int>::max()) {
+            return Fail("max_multi_pv must be a non-negative integer, got '" + mpv->text + "'");
+        }
+        patch.maxMultiPv = static_cast<int>(*value);
+    }
+    into.capabilities = patch;
+    return {};
+}
+
+constexpr std::string_view kWinrateKeys[] = {"perspective"};
+
+std::optional<WinratePerspective> parsePerspective(std::string_view text) noexcept {
+    if (text == "side-to-move") return WinratePerspective::SideToMove;
+    if (text == "black") return WinratePerspective::Black;
+    if (text == "white") return WinratePerspective::White;
+    if (text == "unknown") return WinratePerspective::Unknown;
+    return std::nullopt;
+}
+
+std::expected<void, std::string> parseWinrateLine(std::span<const Token> words, Profile& into) {
+    auto options = keyValues(words, kWinrateKeys);
+    if (!options) return std::unexpected(options.error());
+    const Token* perspective = options->get("perspective");
+    if (!perspective) return Fail("missing perspective=<side-to-move|black|white|unknown>");
+    const auto parsed = parsePerspective(perspective->text);
+    if (!parsed) {
+        return Fail("bad perspective '" + perspective->text +
+                    "' (side-to-move, black, white or unknown)");
+    }
+    into.winratePerspective = *parsed;
+    return {};
+}
+
 }  // namespace
 
 std::string LoadError::message() const {
@@ -455,6 +520,10 @@ LoadResult load(std::string_view file, std::string_view text, Profile& into,
             if (auto mapped = parseMapLine(rest, into, checks); !mapped) fail(mapped.error());
         } else if (!head.quoted && head.text == "doc") {
             if (auto documented = parseDocLine(rest, into); !documented) fail(documented.error());
+        } else if (!head.quoted && head.text == "capabilities") {
+            if (auto caps = parseCapabilitiesLine(rest, into); !caps) fail(caps.error());
+        } else if (!head.quoted && head.text == "winrate") {
+            if (auto wr = parseWinrateLine(rest, into); !wr) fail(wr.error());
         } else {
             result.unknown.push_back(UnknownLine{std::move(source), std::move(*words)});
         }

@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string>
 #include <thread>
 #include <vector>
@@ -58,6 +59,10 @@ class ProcessTransport final : public Transport {
     /// Writes the line to the child's stdin; blocks while the pipe is full. Fails with
     /// InvalidLine, NotStarted, Closed or IoError (including a child that already exited).
     [[nodiscard]] std::expected<void, TransportError> writeLine(std::string_view line) override;
+    /// Writes all lines in one pass under the write lock, so no other writer lands between them.
+    /// Fails as writeLine does; a line with a newline sends nothing.
+    [[nodiscard]] std::expected<void, TransportError> writeLines(
+        std::span<const std::string_view> lines) override;
     /// Ends the child (see the class comment); blocks until it is reaped unless called from the
     /// listener. Idempotent.
     void close() override;

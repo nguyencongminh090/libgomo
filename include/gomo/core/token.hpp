@@ -80,7 +80,8 @@ struct RelativeMove {
 [[nodiscard]] std::optional<std::int64_t> parseCount(std::string_view text);
 /// Range `low-high` or `low`, both Natural.
 [[nodiscard]] std::optional<Range> parseRange(std::string_view text);
-/// Score: an int (Eval), `+M<n>` (MateIn n) or `-M<n>` (MatedIn n), n Natural.
+/// Score: an int (Eval), `+M<n>` (MateIn n), `-M<n>` (MatedIn n), `+M*` (MateUnknown) or `-M*`
+/// (MatedUnknown), n Natural.
 [[nodiscard]] std::optional<Score> parseScore(std::string_view text);
 /// Point `x,y`, both Natural (0-based). No label form, no blanks.
 [[nodiscard]] std::optional<Coord> parseCoord(std::string_view text);
@@ -104,7 +105,8 @@ struct RelativeMove {
 [[nodiscard]] std::string formatCount(std::int64_t count);
 /// `low-high`, or `low` when there is no high end.
 [[nodiscard]] std::string formatRange(const Range& range);
-/// Eval as its integer, MateIn as `+M<n>`, MatedIn as `-M<n>`.
+/// Eval as its integer, MateIn as `+M<n>`, MatedIn as `-M<n>`, MateUnknown as `+M*`, MatedUnknown
+/// as `-M*`.
 [[nodiscard]] std::string formatScore(const Score& score);
 /// `x,y`, as gomo::format(Value) prints a Coord.
 [[nodiscard]] std::string formatCoord(Coord coord);

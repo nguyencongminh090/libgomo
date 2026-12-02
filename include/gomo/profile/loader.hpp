@@ -20,6 +20,11 @@
 //       field. A command waiting for `custom:<rule>` then needs the new tag.
 //   doc <command> <text>...   (EP-07) One help line for an earlier command (words joined by one
 //       space).
+//   capabilities [can_stop=<bool>] [blocks_host=<bool>] [enforceable_deadline=<bool>]
+//                [rectangular=<bool>] [max_multi_pv=<int>] [analysis=<bool>]   (WKR-08, ADR-08)
+//       Declares engine capabilities; omitted keys keep adapter defaults or earlier declarations.
+//   winrate perspective=side-to-move|black|white|unknown   (WKR-06, ADR-10)
+//       Declares whose point of view the engine's reported win rate uses.
 // Any other head (`rule`, `layout`, ...) is returned to the caller as an UnknownLine.
 #pragma once
 

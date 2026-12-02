@@ -24,6 +24,7 @@
 #include <functional>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <string_view>
 
 #include "core/event_queue.hpp"
@@ -56,6 +57,11 @@ class RawLogTransport final : public Transport, private TransportListener {
     /// Records the line as Sent, then writes it, both under one lock. Any thread. A line the
     /// inner transport refuses is still recorded (it was attempted); the error is returned.
     [[nodiscard]] std::expected<void, TransportError> writeLine(std::string_view line) override;
+
+    /// Records each line as Sent, then forwards them to the inner writeLines as one unit, all under
+    /// one lock. Recorded even when the inner transport refuses them.
+    [[nodiscard]] std::expected<void, TransportError> writeLines(
+        std::span<const std::string_view> lines) override;
 
     /// Closes the inner transport; its onClosed is recorded and forwarded as usual.
     void close() override;

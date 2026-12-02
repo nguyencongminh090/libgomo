@@ -59,6 +59,12 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
                                                                EventSink&      sink) override;
     /// Forwards to the wrapped engine's stop().
     void stop() override;
+    /// Returns the wrapped engine's declared capabilities.
+    [[nodiscard]] Capabilities capabilities() const override;
+    /// Forwards to the wrapped engine's requestStop().
+    [[nodiscard]] StopResult requestStop() override;
+    /// Returns the wrapped engine's learned identity, if any.
+    [[nodiscard]] std::optional<EngineInfo> engineInfo() const override;
     /// Forwards to the wrapped engine; its errors pass through.
     [[nodiscard]] std::expected<void, EngineError> sendRaw(std::string_view line) override;
 

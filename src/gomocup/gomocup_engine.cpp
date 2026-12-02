@@ -8,10 +8,12 @@
 namespace gomo {
 
 GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, RequestEncoder encoder,
-                             GomocupFrames frames)
+                             GomocupFrames frames, encode::BlockRule blocks,
+                             Capabilities capabilities)
     : transport_(transport),
       parser_(parser ? std::move(parser) : parse::LineParser{parse::parseGomocupLine}),
       frames_(std::move(frames)), framed_(frames_.framer.kindCount() > 0),
+      blocks_(std::move(blocks)), capabilities_(capabilities),
       customEncoder_(static_cast<bool>(encoder)) {
     encoder_ = customEncoder_ ? std::move(encoder) : RequestEncoder{encode::defaultGomocupRequest};
     if (framed_) {
@@ -22,6 +24,9 @@ GomocupEngine::GomocupEngine(Transport& transport, parse::LineParser parser, Req
             })));
     }
 }
+
+GomocupEngine::GomocupEngine(Transport& transport, Capabilities capabilities)
+    : GomocupEngine(transport, {}, {}, {}, encode::gomocupBlocks(), capabilities) {}
 
 std::expected<void, EngineError> GomocupEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
@@ -69,16 +74,13 @@ std::expected<void, EngineError> GomocupEngine::startSearch(const Position& posi
         id        = ++searchId_;
     }
     std::expected<void, EngineError> result{};
-    for (const auto& l : lines) {
-        if (!transport_.writeLine(l)) {
-            std::lock_guard lock(mutex_);
-            // The search already ended (a close or terminal line gave the sink its terminal
-            // event): that is its one outcome, so report success, not a second one (PORT-03).
-            if (sink_ && searchId_ == id) {
-                dropped = failLocked();
-                result  = std::unexpected(EngineError::TransportFailed);
-            }
-            break;
+    if (!writeUnits(lines)) {
+        std::lock_guard lock(mutex_);
+        // The search already ended (a close or terminal line gave the sink its terminal
+        // event): that is its one outcome, so report success, not a second one (PORT-03).
+        if (sink_ && searchId_ == id) {
+            dropped = failLocked();
+            result  = std::unexpected(EngineError::TransportFailed);
         }
     }
     writeLock.unlock();
@@ -87,12 +89,26 @@ std::expected<void, EngineError> GomocupEngine::startSearch(const Position& posi
 }
 
 void GomocupEngine::stop() {
+    if (!capabilities_.canStop) return;
     std::lock_guard writeLock(writeMutex_);  // never inside another thread's script
     {
         std::lock_guard lock(mutex_);
         if (!sink_ || sink_ == &discard_) return;
     }
     (void)transport_.writeLine("YXSTOP");
+}
+
+Capabilities GomocupEngine::capabilities() const { return capabilities_; }
+
+StopResult GomocupEngine::requestStop() {
+    if (!capabilities_.canStop) return StopResult::Unsupported;
+    stop();
+    return StopResult::Sent;
+}
+
+std::optional<EngineInfo> GomocupEngine::engineInfo() const {
+    std::lock_guard lock(mutex_);
+    return engineInfo_;
 }
 
 std::expected<void, EngineError> GomocupEngine::sendRaw(std::string_view line) {
@@ -120,6 +136,10 @@ void GomocupEngine::onLine(std::string_view line) {
         case parse::FrameRole::Outside: break;
         }
     }
+    if (auto info = parse::parseGomocupAbout(line)) {
+        std::lock_guard lock(mutex_);
+        engineInfo_ = std::move(*info);
+    }
     deliver(line, parser_(line));  // reader thread, outside the lock
 }
 
@@ -138,6 +158,9 @@ void GomocupEngine::deliver(std::string_view line, SearchEvent event) {
         sink = sink_;
         // Engine banner or reply outside a search; a None command's reply is not awaited.
         if (!sink || sink == &discard_) return;
+        if (auto* info = std::get_if<InfoEvent>(&event); info && position_) {
+            info->sideToMove = position_->sideToMove();
+        }
         if (std::holds_alternative<ErrorEvent>(event)) {
             // Engines such as Rapfi print non-fatal ERROR lines and still answer with a move.
             event = MessageEvent{std::string{line}};
@@ -237,7 +260,7 @@ std::expected<void, EngineError> GomocupEngine::execute(const Command& command, 
     // Written outside mutex_: a transport may answer on this thread. If the move arrives
     // before YXSTOP is written, the side that finishes last (this thread or the reader, once the
     // old sink has its terminal event) writes the command, so YXSTOP never follows it.
-    (void)transport_.writeLine("YXSTOP");
+    if (capabilities_.canStop) (void)transport_.writeLine("YXSTOP");
     writeLock.unlock();  // flushQueued takes it again
     bool flush = false;
     {
@@ -294,12 +317,7 @@ void GomocupEngine::flushQueued() {
     EventSink* report = nullptr;
     {
         std::lock_guard writeLock(writeMutex_);
-        for (const auto& l : lines) {
-            if (!transport_.writeLine(l)) {
-                failed = true;
-                break;
-            }
-        }
+        failed = !writeUnits(lines);
         std::lock_guard lock(mutex_);
         if (queued_ && queued_->activeId == id) queued_.reset();
         // Not ours any more: a close or the command's own terminal event already ended it.
@@ -320,24 +338,36 @@ void GomocupEngine::flushQueued() {
 std::expected<void, EngineError> GomocupEngine::writeCommand(const std::vector<std::string>& lines,
                                                              std::uint64_t id, bool none,
                                                              EventSink*& dropped) {
-    for (const auto& l : lines) {
-        if (!transport_.writeLine(l)) {
-            std::lock_guard lock(mutex_);
-            if (none) {
-                if (sink_ == &discard_ && searchId_ == id) dropped = failLocked();
-                return std::unexpected(EngineError::TransportFailed);
-            }
-            // As in startSearch: an ended command already had its one outcome (PORT-03).
-            if (!sink_ || searchId_ != id) return {};
-            dropped = failLocked();
+    if (!writeUnits(lines)) {
+        std::lock_guard lock(mutex_);
+        if (none) {
+            if (sink_ == &discard_ && searchId_ == id) dropped = failLocked();
             return std::unexpected(EngineError::TransportFailed);
         }
+        // As in startSearch: an ended command already had its one outcome (PORT-03).
+        if (!sink_ || searchId_ != id) return {};
+        dropped = failLocked();
+        return std::unexpected(EngineError::TransportFailed);
     }
     if (none) {
         std::lock_guard lock(mutex_);
         if (sink_ == &discard_ && searchId_ == id) sink_ = nullptr;
     }
     return {};
+}
+
+// Caller holds writeMutex_. A block of `blocks_` goes out in one writeLines call (ADR-07).
+bool GomocupEngine::writeUnits(const std::vector<std::string>& lines) {
+    for (const encode::UnitRange& unit : encode::groupUnits(lines, blocks_)) {
+        if (unit.end - unit.begin == 1) {
+            if (!transport_.writeLine(lines[unit.begin])) return false;
+            continue;
+        }
+        std::vector<std::string_view> views(lines.begin() + static_cast<std::ptrdiff_t>(unit.begin),
+                                            lines.begin() + static_cast<std::ptrdiff_t>(unit.end));
+        if (!transport_.writeLines(views)) return false;
+    }
+    return true;
 }
 
 // Caller holds mutex_. Ends the running work after a failed write. An unclaimed queued command

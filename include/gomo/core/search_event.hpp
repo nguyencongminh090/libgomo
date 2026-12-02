@@ -10,6 +10,7 @@
 
 #include "gomo/core/coord.hpp"
 #include "gomo/core/score.hpp"
+#include "gomo/core/side.hpp"
 #include "gomo/core/token.hpp"
 #include "gomo/core/value.hpp"
 
@@ -38,6 +39,9 @@ struct InfoEvent {
     std::optional<std::chrono::milliseconds> elapsed{};  ///< Time since the search started.
     std::vector<Coord> principalVariation{};  ///< Best line, first move first; empty if not sent.
     std::vector<Candidate> candidates{};      ///< Candidate moves in this report; empty if none.
+    /// Side to move at search start, stamped by the adapter; empty without a position (ADR-10).
+    std::optional<Side> sideToMove{};
+    std::optional<int>  pvCount{};  ///< Total PV lines in this iteration, when reported (ADR-10).
 
     bool operator==(const InfoEvent&) const = default;
 };

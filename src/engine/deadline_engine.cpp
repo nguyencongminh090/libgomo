@@ -36,6 +36,12 @@ std::expected<void, EngineError> DeadlineEngine::sendRaw(std::string_view line) 
 
 void DeadlineEngine::stop() { inner_.stop(); }
 
+Capabilities DeadlineEngine::capabilities() const { return inner_.capabilities(); }
+
+StopResult DeadlineEngine::requestStop() { return inner_.requestStop(); }
+
+std::optional<EngineInfo> DeadlineEngine::engineInfo() const { return inner_.engineInfo(); }
+
 std::expected<void, EngineError> DeadlineEngine::startSearch(const Position& position,
                                                              const Limits&   limits,
                                                              EventSink&      sink) {

@@ -26,13 +26,21 @@ std::expected<void, TransportError> StreamTransport::start(TransportListener& li
 }
 
 std::expected<void, TransportError> StreamTransport::writeLine(std::string_view line) {
+    const std::string_view one[] = {line};
+    return writeLines(one);
+}
+
+std::expected<void, TransportError> StreamTransport::writeLines(
+    std::span<const std::string_view> lines) {
     if (listener_.load() == nullptr) return std::unexpected(TransportError::NotStarted);
-    if (line.find('\n') != std::string_view::npos) {
-        return std::unexpected(TransportError::InvalidLine);
+    for (std::string_view line : lines) {
+        if (line.find('\n') != std::string_view::npos) {
+            return std::unexpected(TransportError::InvalidLine);
+        }
     }
     std::scoped_lock lock(writeMutex_);
     if (closed_.load()) return std::unexpected(TransportError::Closed);
-    out_ << line << '\n';
+    for (std::string_view line : lines) out_ << line << '\n';
     out_.flush();
     if (!out_) return std::unexpected(TransportError::IoError);
     return {};

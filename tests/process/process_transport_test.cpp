@@ -336,3 +336,51 @@ TEST_CASE("trans01_close_callback: closing an inner transport from the outer onC
         closer.detach();  // deadlocked: leak the thread, the test already failed
     }
 }
+
+TEST_CASE("wkr04_process: writeLines keeps a unit whole while other threads write") {
+    ProcessOptions o;
+    o.program = "cat";
+    ProcessTransport t(o);
+    Recorder         r;
+    REQUIRE(t.start(r));
+    std::atomic<int>         failures{0};
+    std::vector<std::thread> ws;
+    for (int w = 0; w < 4; ++w) {
+        ws.emplace_back([&, w] {
+            const std::string      tag = std::to_string(w);
+            const std::string      a = "BOARD" + tag, b = "m" + tag, c = "DONE" + tag;
+            const std::string_view unit[] = {a, b, c};
+            for (int i = 0; i < 50; ++i) {
+                if (!t.writeLines(unit)) ++failures;
+            }
+        });
+    }
+    for (auto& w : ws) w.join();
+    CHECK(failures == 0);
+    REQUIRE(r.waitLines(600));
+    t.close();
+    std::lock_guard lock(r.m);
+    REQUIRE(r.lines.size() == 600);
+    for (std::size_t i = 0; i < r.lines.size(); i += 3) {
+        const char tag = r.lines[i].back();
+        CHECK(r.lines[i] == std::string{"BOARD"} + tag);
+        CHECK(r.lines[i + 1] == std::string{"m"} + tag);
+        CHECK(r.lines[i + 2] == std::string{"DONE"} + tag);
+    }
+}
+
+TEST_CASE("wkr04_process: a newline in any line sends nothing") {
+    ProcessOptions o;
+    o.program = "cat";
+    ProcessTransport t(o);
+    Recorder         r;
+    REQUIRE(t.start(r));
+    const std::string_view bad[] = {"ok", "a\nb"};
+    auto                   sent  = t.writeLines(bad);
+    REQUIRE_FALSE(sent);
+    CHECK(sent.error() == TransportError::InvalidLine);
+    REQUIRE(t.writeLine("after"));
+    REQUIRE(r.waitLines(1));
+    t.close();
+    CHECK(r.lines == std::vector<std::string>{"after"});
+}

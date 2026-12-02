@@ -197,7 +197,8 @@ struct AnalysisView {
 };
 
 /// Returns a score as the table shows it: an Eval with its sign (`+34`, `-12`, `0`), MateIn as
-/// `+M5` and MatedIn as `-M5` (moves, from the side to move's point of view).
+/// `+M5`, MatedIn as `-M5`, MateUnknown as `+M*` and MatedUnknown as `-M*` (moves, from the side
+/// to move's point of view).
 [[nodiscard]] std::string formatScore(const Score& score);
 
 /// Returns a count with an SI suffix past four digits: `950`, `9999`, `12.3K`, `4.56M`, `1.20G`.

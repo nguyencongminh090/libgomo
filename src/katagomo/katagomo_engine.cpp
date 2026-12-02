@@ -10,12 +10,16 @@
 namespace gomo {
 
 KataGomoEngine::KataGomoEngine(Transport& transport, parse::LineParser parser,
-                               RequestEncoder encoder)
+                               RequestEncoder encoder, Capabilities capabilities)
     : transport_(transport),
       parser_(parser ? std::move(parser) : parse::LineParser{parse::parseGomocupLine}),
       customEncoder_(static_cast<bool>(encoder)),
       encoder_(customEncoder_ ? std::move(encoder)
-                              : RequestEncoder{encode::defaultKataGomoRequest}) {}
+                              : RequestEncoder{encode::defaultKataGomoRequest}),
+      capabilities_(capabilities) {}
+
+KataGomoEngine::KataGomoEngine(Transport& transport, Capabilities capabilities)
+    : KataGomoEngine(transport, {}, {}, capabilities) {}
 
 std::expected<void, EngineError> KataGomoEngine::open() {
     if (!transport_.start(*this)) return std::unexpected(EngineError::NotReady);
@@ -79,6 +83,19 @@ std::expected<void, EngineError> KataGomoEngine::startSearch(const Position& pos
 
 void KataGomoEngine::stop() {}
 
+Capabilities KataGomoEngine::capabilities() const { return capabilities_; }
+
+StopResult KataGomoEngine::requestStop() {
+    if (!capabilities_.canStop) return StopResult::Unsupported;
+    stop();
+    return StopResult::Sent;
+}
+
+std::optional<EngineInfo> KataGomoEngine::engineInfo() const {
+    std::lock_guard lock(mutex_);
+    return engineInfo_;
+}
+
 std::expected<void, EngineError> KataGomoEngine::sendRaw(std::string_view line) {
     if (!transport_.writeLine(line)) return std::unexpected(EngineError::TransportFailed);
     return {};
@@ -86,6 +103,10 @@ std::expected<void, EngineError> KataGomoEngine::sendRaw(std::string_view line) 
 
 void KataGomoEngine::onLine(std::string_view line) {
     if (line == "OK") return;  // reply to START, not an event
+    if (auto info = parse::parseGomocupAbout(line)) {
+        std::lock_guard lock(mutex_);
+        engineInfo_ = std::move(*info);
+    }
     SearchEvent                             event = parser_(line);
     EventSink*                              sink  = nullptr;
     std::function<bool(const SearchEvent&)> until;
@@ -96,6 +117,9 @@ void KataGomoEngine::onLine(std::string_view line) {
         sink = sink_;
         // Banner or reply outside a search; a None command's reply is not awaited.
         if (!sink || sink == &discard_) return;
+        if (auto* info = std::get_if<InfoEvent>(&event); info && position_) {
+            info->sideToMove = position_->sideToMove();
+        }
         if (auto* best = std::get_if<BestMoveEvent>(&event)) {
             // A Search command has no position to check against.
             if (position_ &&

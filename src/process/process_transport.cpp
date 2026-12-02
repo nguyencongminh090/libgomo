@@ -136,12 +136,22 @@ std::expected<void, TransportError> ProcessTransport::start(TransportListener& l
 }
 
 std::expected<void, TransportError> ProcessTransport::writeLine(std::string_view line) {
-    if (line.find('\n') != std::string_view::npos) {
-        return std::unexpected(TransportError::InvalidLine);
+    const std::string_view one[] = {line};
+    return writeLines(one);
+}
+
+// One buffer and one lock hold for the whole unit, so stop() and other writers cannot split it.
+std::expected<void, TransportError> ProcessTransport::writeLines(
+    std::span<const std::string_view> lines) {
+    std::string data;
+    for (std::string_view line : lines) {
+        if (line.find('\n') != std::string_view::npos) {
+            return std::unexpected(TransportError::InvalidLine);
+        }
+        data.append(line);
+        data.push_back('\n');
     }
     if (!started_) return std::unexpected(TransportError::NotStarted);
-    std::string data(line);
-    data.push_back('\n');
 
     std::lock_guard lock(writeMutex_);
     if (requested_ || stdinFd_ < 0) return std::unexpected(TransportError::Closed);

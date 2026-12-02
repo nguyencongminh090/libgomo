@@ -1,8 +1,11 @@
 #pragma once
 
 #include <expected>
+#include <optional>
 #include <string_view>
 
+#include "gomo/core/capabilities.hpp"
+#include "gomo/core/engine_info.hpp"
 #include "gomo/core/limits.hpp"
 #include "gomo/core/position.hpp"
 #include "gomo/core/rules.hpp"
@@ -51,6 +54,23 @@ class EnginePort {
     /// May be called from any thread. An engine whose protocol cannot interrupt a search lets it
     /// run to its own end; the terminal event still arrives.
     virtual void stop() = 0;
+
+    /// Returns the engine's declared capabilities (ADR-08).
+    /// Defaulted to an all-unknown Capabilities{} so existing EnginePort implementers stay valid.
+    [[nodiscard]] virtual Capabilities capabilities() const { return Capabilities{}; }
+
+    /// Requests the engine to interrupt a running search, reporting whether stop is supported.
+    /// Returns StopResult::Unsupported without calling stop() when capabilities().canStop is
+    /// false; otherwise calls stop() and returns StopResult::Sent.
+    [[nodiscard]] virtual StopResult requestStop() {
+        if (!capabilities().canStop) return StopResult::Unsupported;
+        stop();
+        return StopResult::Sent;
+    }
+
+    /// Returns the identity learned from the engine's identification reply, or empty if none has
+    /// been received yet (ADR-08).
+    [[nodiscard]] virtual std::optional<EngineInfo> engineInfo() const { return std::nullopt; }
 
     /// Sends a line as is. Replies arrive as events (usually MessageEvent or UnparsedEvent);
     /// nothing is promised. Errors: TransportFailed when the line cannot be written.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <expected>
+#include <span>
 #include <string_view>
 
 namespace gomo {
@@ -47,6 +48,19 @@ class Transport {
 
     /// Sends one line; the terminator is added by the transport. Safe to call from any thread.
     [[nodiscard]] virtual std::expected<void, TransportError> writeLine(std::string_view line) = 0;
+
+    /// Sends `lines` as one unit, in order; each line gets its terminator. The default writes them
+    /// one by one with writeLine (another thread's line may land between them); a transport that
+    /// can do better overrides it so the unit is atomic against other writers and, where the peer
+    /// takes one command per call (a Worker), reaches it in one call. A line with a newline fails
+    /// with InvalidLine and nothing is sent (the default may already have sent earlier lines).
+    [[nodiscard]] virtual std::expected<void, TransportError> writeLines(
+        std::span<const std::string_view> lines) {
+        for (std::string_view line : lines) {
+            if (auto sent = writeLine(line); !sent) return sent;
+        }
+        return {};
+    }
 
     /// Stops the transport. Idempotent. After it returns, writeLine fails with Closed and the
     /// listener gets no further lines.

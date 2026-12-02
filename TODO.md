@@ -1,16 +1,11 @@
 # TODO
 
 ## Backlog
-- [x] **TRANS-01.** Closing a ProcessTransport from another transport's onClosed callback deadlocks - size M - [detail](docs/todo/TRANS-01-process-transport-close-callback-deadlock.md)
-- [x] **TRANS-02.** The deadline fires when a stdin write is blocked - size M - [detail](docs/todo/TRANS-02-deadline-blocked-write.md)
 - [ ] **WKR-01.** Scheduler interface under DeadlineEngine - size M - [detail](docs/todo/WKR-01-scheduler-interface.md)
 - [ ] **WKR-02.** PumpTransport helper for single-thread hosts - size M - [detail](docs/todo/WKR-02-pump-transport.md)
 - [ ] **WKR-03.** Split thread-using code from thread-free targets - size M - [detail](docs/todo/WKR-03-thread-free-targets.md)
 - [ ] **WKR-04.** Transport::writeLines and profile-driven unit grouping - size M - [detail](docs/todo/WKR-04-transport-write-lines.md)
-- [ ] **WKR-05.** Score kinds MateUnknown and MatedUnknown - size M - [detail](docs/todo/WKR-05-score-mate-unknown.md)
-- [ ] **WKR-06.** InfoEvent sideToMove, pvCount and blackView - size M - [detail](docs/todo/WKR-06-info-event-side-to-move-field.md)
 - [ ] **WKR-07.** Typed field captures in profile frames - size M - [detail](docs/todo/WKR-07-frame-typed-fields.md)
-- [ ] **WKR-08.** Capabilities declared in the profile - size M - [detail](docs/todo/WKR-08-capabilities.md)
 - [ ] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)
 - [ ] **WKR-10.** Fatal error patterns and the Desynced state - size M - [detail](docs/todo/WKR-10-fatal-desync.md)
 - [ ] **WKR-11.** Profile request template for Rapfi V3 - size M - [detail](docs/todo/WKR-11-profile-request-template.md)
@@ -63,3 +58,8 @@
 - [x] **LIVE-02.** A failed ext09_live aborts with "pure virtual method called" - size M - [detail](docs/todo/LIVE-02-ext09-live-abort-on-failure.md)
 - [x] **LIVE-03.** The dev Rapfi V3 build-release binary gives no answer on a 15x10 board - size M - [detail](docs/todo/LIVE-03-dev-v3-no-answer-15x10.md)
 - [x] **LIVE-04.** Engine destructors close their transport - size M - [detail](docs/todo/LIVE-04-engine-destructor-closes-transport.md)
+- [x] **TRANS-01.** Closing a ProcessTransport from another transport's onClosed callback deadlocks - size M - [detail](docs/todo/TRANS-01-process-transport-close-callback-deadlock.md)
+- [x] **TRANS-02.** The deadline fires when a stdin write is blocked - size M - [detail](docs/todo/TRANS-02-deadline-blocked-write.md)
+- [x] **WKR-05.** Score kinds MateUnknown and MatedUnknown - size M - [detail](docs/todo/WKR-05-score-mate-unknown.md)
+- [x] **WKR-06.** InfoEvent sideToMove, pvCount and blackView - size M - [detail](docs/todo/WKR-06-info-event-side-to-move-field.md)
+- [x] **WKR-08.** Capabilities declared in the profile - size M - [detail](docs/todo/WKR-08-capabilities.md)
