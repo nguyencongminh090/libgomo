@@ -50,7 +50,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- 2026-12-02 (gomoku-vn browser use): seven plannings approved 2026-12-02 (open questions resolved in each Decision); next ADRs,
+- 2026-12-02 (gomoku-vn browser use): seven plannings approved 2026-12-02 (open questions resolved in each Decision); ADR-06..ADR-12 written (one per planning); next
   then todos of at most M: `single-thread-event-model`, `transport-block-write`,
   `engine-capabilities-options`, `info-event-side-to-move`, `profile-request-encoder`,
   `frame-typed-fields`, `language-bindings`. Suggested order is in the feedback report. Open
