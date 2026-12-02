@@ -2,7 +2,7 @@
 id: TRANS-02-deadline-blocked-write
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -24,6 +24,7 @@ Closing the transport frees the write (review evidence); check what the engine r
 Features are in `docs/features.json` (added by the owner 2026-12-02). A feature checked by `ctest -R <prefix>` needs CTest entries or doctest cases named with that prefix, e.g. `wkr01_`; create the files the other checks name (scripts, fix-log, note).
 
 ## Evidence
+Fix: deadline `stop()` runs on a stopper thread in DeadlineEngine; fix-log `docs/fix-log/TRANS-02-deadline-blocked-write.md`; regression `trans02_full_pipe`. Clean worktree at c7790f3: default suite 360 entries, 0 failed (7 live skipped); core-deps, format, harness checks OK.
 
 ## Links
 [ADR-06-single-thread-pump-and-scheduler](../adr/ADR-06-single-thread-pump-and-scheduler.md)
