@@ -2,7 +2,7 @@
 id: WKR-09-option-schema
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -33,6 +33,12 @@ Features are in `docs/features.json` (added by the owner 2026-12-02). A feature 
   returned `Unsupported` before writing, and an empty table kept the legacy encoder behavior.
 - A native caller loaded `rapfi-v3.ext`, enabled detail with `setOption` and searched with all
   four mapped limits. Live Rapfi V3 returned `8,6` and six typed `InfoEvent`s.
+- A `gomo-cli --batch --json` run against live Rapfi V3 used profile templates with uppercase
+  keys. The wire contained all four uppercase `INFO` lines in order and the engine returned
+  `i9` at depth 4.
+- The full `WKR-09-suite` command passed. CTest passed 379/379, including the Release build,
+  installed-package consumer, all seven live Rapfi entries and the style checks. The separate
+  core dependency, format and harness checks passed.
 
 ## Links
 [ADR-08-engine-capabilities-and-options](../adr/ADR-08-engine-capabilities-and-options.md)

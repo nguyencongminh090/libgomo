@@ -8,7 +8,6 @@
 - [ ] **WKR-14.** Emscripten preset and Worker transport - size M - [detail](docs/todo/WKR-14-wasm-preset-worker-transport.md)
 
 ## Active
-- [~] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -63,3 +62,4 @@
 - [x] **WKR-06.** InfoEvent sideToMove, pvCount and blackView - size M - [detail](docs/todo/WKR-06-info-event-side-to-move-field.md)
 - [x] **WKR-07.** Typed field captures in profile frames - size M - [detail](docs/todo/WKR-07-frame-typed-fields.md)
 - [x] **WKR-08.** Capabilities declared in the profile - size M - [detail](docs/todo/WKR-08-capabilities.md)
+- [x] **WKR-09.** OptionSchema and setOption from the profile - size M - [detail](docs/todo/WKR-09-option-schema.md)

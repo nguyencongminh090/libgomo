@@ -12,6 +12,13 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-02 WKR-09 done. `setOption` validates typed profile settings and returns `Busy`
+during a search. The Gomocup request encoder reads all four search-limit bindings from the
+profile. Native and CLI searches against live Rapfi V3 passed. CTest passed 379/379, including
+Release, the installed-package check and all live entries. Core dependency, format and harness
+checks passed. `pvCount` is the standard setting name. Rapfi V3's `YXNBEST` starts a search,
+so a V3 multi-PV request goes through the search command path. See AUD-16 for syntax and semantics.
+
 2026-12-02 WKR-07 done. The shipped `rapfi-v3.ext` profile mapped 79 detail blocks from the
 four gomoku-vn transcripts, one typed `InfoEvent` per block with no unparsed search output.
 CLI replay and a live Rapfi V3 search passed. The full suite passed 377/377, including the
@@ -84,7 +91,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- WKR-09 is the next worker todo.
+- WKR-10 is the next worker todo.
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed
