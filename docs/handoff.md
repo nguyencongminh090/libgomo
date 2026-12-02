@@ -54,8 +54,8 @@ LIVE-03 and LIVE-02 before it.
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed
   frames, capabilities, options, desync, request template, JSON layer, C API, WASM preset).
-  Their features are not in `docs/features.json` yet: the owner adds them when a todo turns
-  active. Start with TRANS-01. The gomoku-vn session (`gomoku-vn-86`) waits for the JSON schema
+  Their features are in `docs/features.json` (all `passes: false`, test-name prefixes like `wkr01_`);
+  start with TRANS-01. The gomoku-vn session (`gomoku-vn-86`) waits for the JSON schema
   draft (WKR-12).
 - 2026-12-02: no L work started; each needs a planning decision first (single-thread/timer
   event model, canStop capabilities, side to move on InfoEvent, JSON C API). Order in the report.

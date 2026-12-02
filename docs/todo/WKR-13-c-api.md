@@ -21,7 +21,7 @@ No struct ABI. Do not freeze before the gomoku-vn P3 replay.
 Depends on WKR-01 to WKR-12. Send the schema draft to gomoku-vn first.
 
 ## Done-when
-Features are added to `docs/features.json` by the owner when this todo becomes active.
+Features are in `docs/features.json` (added by the owner 2026-12-02). A feature checked by `ctest -R <prefix>` needs CTest entries or doctest cases named with that prefix, e.g. `wkr01_`; create the files the other checks name (scripts, fix-log, note).
 
 ## Evidence
 

@@ -3445,6 +3445,486 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
       "passes": true
+    },
+    {
+      "id": "TRANS-01-regression",
+      "todo": "TRANS-01",
+      "description": "WHEN an outer ProcessTransport is closed and its onClosed callback closes an inner one THEN both close without deadlock within the test timeout",
+      "steps": [
+        "ctest --preset default -R 'trans01_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'trans01_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "TRANS-01-fixlog",
+      "todo": "TRANS-01",
+      "description": "WHEN the fix is looked up THEN a fix-log entry records the root cause and the regression test",
+      "steps": [
+        "f=$(ls docs/fix-log/*close-callback-deadlock*.md) && grep -q 'Root cause' $f"
+      ],
+      "checked_by": "f=$(ls docs/fix-log/*close-callback-deadlock*.md) && grep -q 'Root cause' $f",
+      "passes": false
+    },
+    {
+      "id": "TRANS-02-full-pipe",
+      "todo": "TRANS-02",
+      "description": "WHEN the child does not read stdin and the board is large (or one line is 2 MiB) THEN the search ends with a terminal event shortly after turnTime plus grace",
+      "steps": [
+        "ctest --preset default -R 'trans02_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'trans02_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "TRANS-02-fixlog",
+      "todo": "TRANS-02",
+      "description": "WHEN the fix is looked up THEN a fix-log entry records the root cause and the regression tests",
+      "steps": [
+        "f=$(ls docs/fix-log/*deadline-blocked-write*.md) && grep -q 'Root cause' $f"
+      ],
+      "checked_by": "f=$(ls docs/fix-log/*deadline-blocked-write*.md) && grep -q 'Root cause' $f",
+      "passes": false
+    },
+    {
+      "id": "WKR-01-scheduler",
+      "todo": "WKR-01",
+      "description": "WHEN a ManualScheduler advances time THEN DeadlineEngine stops and ends the search at turnTime plus grace without a real thread or sleep",
+      "steps": [
+        "ctest --preset default -R 'wkr01_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr01_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-01-default-compat",
+      "todo": "WKR-01",
+      "description": "WHEN existing DeadlineEngine tests run with the default ThreadScheduler THEN they pass unchanged",
+      "steps": [
+        "ctest --preset default -R 'deadline' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'deadline' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-02-pump",
+      "todo": "WKR-02",
+      "description": "WHEN a sink calls startSearch from a callback delivered by pump() THEN no deadlock occurs and no thread is created",
+      "steps": [
+        "ctest --preset default -R 'wkr02_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr02_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-02-order",
+      "todo": "WKR-02",
+      "description": "WHEN lines are fed THEN they are delivered only on pump(), in order, and never inside writeLine",
+      "steps": [
+        "ctest --preset default -R 'wkr02_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr02_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-03-no-threads",
+      "todo": "WKR-03",
+      "description": "WHEN the thread-free targets' link dependencies are checked THEN none links Threads or includes a thread or process header",
+      "steps": [
+        "scripts/check-thread-free-deps.sh"
+      ],
+      "checked_by": "scripts/check-thread-free-deps.sh",
+      "passes": false
+    },
+    {
+      "id": "WKR-03-install",
+      "todo": "WKR-03",
+      "description": "WHEN the install export consumer test runs THEN the installed package still builds and runs the first search",
+      "steps": [
+        "ctest --preset default -R 'dist01_install_consumer' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'dist01_install_consumer' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-04-default-loop",
+      "todo": "WKR-04",
+      "description": "WHEN a transport that only implements writeLine receives writeLines THEN each line is written in order",
+      "steps": [
+        "ctest --preset default -R 'wkr04_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr04_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-04-block-one-write",
+      "todo": "WKR-04",
+      "description": "WHEN the Gomocup adapter starts a search with a board block THEN every BOARD or YXBOARD block (head to DONE) reaches the transport in one writeLines call",
+      "steps": [
+        "ctest --preset default -R 'wkr04_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr04_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-05-parse",
+      "todo": "WKR-05",
+      "description": "WHEN the parser reads \"ev +M*\" and \"ev -M*\" THEN it yields MateUnknown and MatedUnknown, and existing +M3, -M2 and -61 still parse",
+      "steps": [
+        "ctest --preset default -R 'wkr05_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr05_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-05-switches",
+      "todo": "WKR-05",
+      "description": "WHEN the suite is built with warnings as errors THEN every switch over Score::Kind handles the new kinds",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-06-stamp",
+      "todo": "WKR-06",
+      "description": "WHEN an adapter delivers an InfoEvent for a search from a position THEN sideToMove is the side to move at search start, and empty without a position",
+      "steps": [
+        "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-06-blackview",
+      "todo": "WKR-06",
+      "description": "WHEN blackView is applied to a score or win rate THEN the result is from Black's point of view for both sides, with the profile's win-rate perspective",
+      "steps": [
+        "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr06_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-06-compat",
+      "todo": "WKR-06",
+      "description": "WHEN existing code builds InfoEvent by aggregate initialisation and compares with == THEN it compiles and behaves unchanged",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-07-syntax",
+      "todo": "WKR-07",
+      "description": "WHEN a profile frame declares typed field rules THEN the typed values reach the map, and a bad regex or type is a load error",
+      "steps": [
+        "ctest --preset default -R 'wkr07_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr07_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-07-rapfi-block",
+      "todo": "WKR-07",
+      "description": "WHEN the gomoku-vn detail-block fixtures are parsed with the Rapfi V3 frame THEN each block yields one InfoEvent with depth, score, winrate, rank = index + 1 and pvCount, and no line is Unparsed",
+      "steps": [
+        "ctest --preset default -R 'wkr07_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr07_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-08-declare",
+      "todo": "WKR-08",
+      "description": "WHEN a profile declares capabilities THEN capabilities() returns them, a profile without them gives adapter defaults, and requestStop returns Unsupported when canStop is false",
+      "steps": [
+        "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-08-info",
+      "todo": "WKR-08",
+      "description": "WHEN the engine replies to its identification command THEN EngineInfo has name, version and author",
+      "steps": [
+        "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr08_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-09-set-option",
+      "todo": "WKR-09",
+      "description": "WHEN setOption gets a value out of type or range THEN it is refused, a valid one is encoded by the setter template, and during a search it returns Busy",
+      "steps": [
+        "ctest --preset default -R 'wkr09_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr09_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-09-limits-table",
+      "todo": "WKR-09",
+      "description": "WHEN Limits are mapped through the profile table THEN turnTime, matchTime, maxDepth and maxNodes produce the same INFO lines as defaultGomocupRequest",
+      "steps": [
+        "ctest --preset default -R 'wkr09_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr09_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-10-desync",
+      "todo": "WKR-10",
+      "description": "WHEN the engine prints \"ERROR Unknown command: 3\" with a fatal pattern declared THEN the search ends with an ErrorEvent, state is Desynced and the next search answers NotReady; other ERROR lines stay non-terminal",
+      "steps": [
+        "ctest --preset default -R 'wkr10_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr10_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-11-script",
+      "todo": "WKR-11",
+      "description": "WHEN a rectangular, Caro, walled, portal or torus request is encoded by the profile template THEN the script equals the expected Rapfi V3 lines, with x,y,3 in every board block",
+      "steps": [
+        "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-11-root-exclusions",
+      "todo": "WKR-11",
+      "description": "WHEN rootExclusions is set THEN the script is YXBLOCKRESET, YXBLOCK with every cell, DONE, and an empty list writes no YXBLOCK",
+      "steps": [
+        "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr11_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-12-round-trip",
+      "todo": "WKR-12",
+      "description": "WHEN every event kind, rules, position, limits and capabilities are written to JSON and read back THEN they compare equal and carry schemaVersion",
+      "steps": [
+        "ctest --preset default -R 'wkr12_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr12_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-12-size",
+      "todo": "WKR-12",
+      "description": "WHEN gomo_json is built at -Oz THEN its size is recorded in a note and stays within the +0.5 MB raw budget with the adapter",
+      "steps": [
+        "f=$(ls docs/notes/*json-size*.md) && grep -q 'Result' $f"
+      ],
+      "checked_by": "f=$(ls docs/notes/*json-size*.md) && grep -q 'Result' $f",
+      "passes": false
+    },
+    {
+      "id": "WKR-13-native-drive",
+      "todo": "WKR-13",
+      "description": "WHEN a native test drives a Gomocup fake through the C API THEN a search returns the expected JSON events and the best move, and every returned string is valid until the next call or gomo_free",
+      "steps": [
+        "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-13-bad-input",
+      "todo": "WKR-13",
+      "description": "WHEN the C API gets invalid JSON, a null handle or a call during a search THEN it returns a JSON error and never crashes",
+      "steps": [
+        "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-14-build",
+      "todo": "WKR-14",
+      "description": "WHEN the wasm preset is built THEN gomo.wasm and its JS glue are produced and the size is recorded",
+      "steps": [
+        "cmake --preset wasm && cmake --build --preset wasm && test -f build/wasm/gomo.wasm"
+      ],
+      "checked_by": "cmake --preset wasm && cmake --build --preset wasm && test -f build/wasm/gomo.wasm",
+      "passes": false
+    },
+    {
+      "id": "WKR-14-replay",
+      "todo": "WKR-14",
+      "description": "WHEN the gomoku-vn golden fixtures are replayed through gomo.wasm in Node THEN the events match the expected JSON",
+      "steps": [
+        "manual: run the replay script with the gomoku-vn fixtures and compare the events"
+      ],
+      "checked_by": "manual: run the replay script with the gomoku-vn fixtures and compare the events",
+      "passes": false
+    },
+    {
+      "id": "TRANS-01-suite",
+      "todo": "TRANS-01",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "TRANS-02-suite",
+      "todo": "TRANS-02",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-01-suite",
+      "todo": "WKR-01",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-02-suite",
+      "todo": "WKR-02",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-03-suite",
+      "todo": "WKR-03",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-04-suite",
+      "todo": "WKR-04",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-05-suite",
+      "todo": "WKR-05",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-06-suite",
+      "todo": "WKR-06",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-07-suite",
+      "todo": "WKR-07",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-08-suite",
+      "todo": "WKR-08",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-09-suite",
+      "todo": "WKR-09",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-10-suite",
+      "todo": "WKR-10",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-11-suite",
+      "todo": "WKR-11",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-12-suite",
+      "todo": "WKR-12",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-13-suite",
+      "todo": "WKR-13",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
+    },
+    {
+      "id": "WKR-14-suite",
+      "todo": "WKR-14",
+      "description": "WHEN the whole suite, the release build and the style, core-deps and harness checks run THEN everything passes",
+      "steps": [
+        "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
+      ],
+      "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
+      "passes": false
     }
   ]
 }

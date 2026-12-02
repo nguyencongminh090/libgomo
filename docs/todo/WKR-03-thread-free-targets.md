@@ -21,7 +21,7 @@ No public header renames beyond what the split needs; keep the install/export na
 Depends on WKR-01 and WKR-02. Check the install export set.
 
 ## Done-when
-Features are added to `docs/features.json` by the owner when this todo becomes active.
+Features are in `docs/features.json` (added by the owner 2026-12-02). A feature checked by `ctest -R <prefix>` needs CTest entries or doctest cases named with that prefix, e.g. `wkr01_`; create the files the other checks name (scripts, fix-log, note).
 
 ## Evidence
 
