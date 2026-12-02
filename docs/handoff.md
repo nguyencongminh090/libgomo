@@ -12,6 +12,13 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-02 WKR-05 reverified on `8845cb8`. Commit `ada94b7` implements
+`MateUnknown` and `MatedUnknown`. Smoke and the three `wkr05_*` tests passed.
+The rebuilt CLI emitted both `+M*` and `-M*` in JSONL best-move records
+against the replay engine. The default suite passed 368 tests, including the Release build
+and installed-package consumer. Seven optional live tests skipped. The core dependency,
+formatting, and harness checks passed.
+
 2026-12-02 WKR-03 done. `GOMO_ENABLE_THREADS=OFF` builds the adapters with
 `gomo::pump` and `gomo::deadline`. The dependency check and both installed-package searches
 passed. The default suite passed with 368 tests and seven optional live skips, including
@@ -22,7 +29,9 @@ against Rapfi V2. Next worker todo is WKR-07.
 
 2026-12-02 WKR-02 written: `PumpTransport` and tests `wkr02_*` pass, features `WKR-02-pump`/`-order` true; `WKR-02-suite` waits for the WKR-01 session's uncommitted `deadline_engine` edits to land (then run the full suite and mark done). Files are uncommitted.
 
-2026-12-02 WKR-05 and WKR-06 done (uncommitted in shared worktree alongside WKR-04/WKR-08): `Score::Kind::MateUnknown`/`MatedUnknown` (`+M*`/`-M*` in `lex::parseScore`/`formatScore`, Gomocup parser, CLI `formatScore`, verified end-to-end with `gomo-cli --batch --json` emitting `+M*` and `-M*`), `InfoEvent::sideToMove` and `pvCount`, adapter `sideToMove` stamping in Gomocup/GTP/KataGomo (and `gram07_gtp_engine_test.cpp` updated), `WinratePerspective` + `blackView`, and profile `winrate perspective=...`. Full verification passed: `smoke` (1/1), `wkr05_*` (3/3), `wkr06_*` (5/5), full `ctest --preset default` (372/372, including `build_release` -O3 -Werror and `dist01_install_consumer`, 7 optional live tests skipped), `scripts/check-core-deps.sh` (OK), `scripts/check-format.sh` (OK), and `node scripts/harness/harness-check.mjs` (0 errors). All features (`WKR-05-parse`, `WKR-05-switches`, `WKR-05-suite`, `WKR-06-stamp`, `WKR-06-blackview`, `WKR-06-compat`, `WKR-06-suite`) are `passes: true` and both todos are `done`. Left uncommitted because WKR-04 and WKR-08 share uncommitted edits in the same worktree.
+2026-12-02 WKR-06 done in `ada94b7`. Adapter events carry `sideToMove` and
+`pvCount`. The profile declares the win-rate perspective for `blackView`.
+Verification is recorded in the WKR-06 todo.
 
 2026-12-02 WKR-08 done (uncommitted in shared worktree alongside WKR-04/WKR-05/WKR-06): fixed `SyncSink` race in `tests/profile/wkr08_capabilities_test.cpp` (waits for terminal event during search and snapshots under mutex; 20/20 default and 10/10 tsan pass). Full `WKR-08-suite` passed: 372/372 ctest (including `build_release`, `dist01_install_consumer`, 7 live skipped), `check-core-deps`, `check-format`, `check-doc-comments`, `check-line-length`, and `harness-check` (0 errors). All three features (`WKR-08-declare`, `WKR-08-info`, `WKR-08-suite`) are `passes: true` and WKR-08 is `done`. Left uncommitted because WKR-04/05/06 share uncommitted edits in the same worktree (WKR-05/WKR-06 can now rerun their full suite).
 
