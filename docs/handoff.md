@@ -50,13 +50,13 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- 2026-12-02 (gomoku-vn browser use): seven plannings approved 2026-12-02 (open questions resolved in each Decision); ADR-06..ADR-12 written (one per planning); next
-  then todos of at most M: `single-thread-event-model`, `transport-block-write`,
-  `engine-capabilities-options`, `info-event-side-to-move`, `profile-request-encoder`,
-  `frame-typed-fields`, `language-bindings`. Suggested order is in the feedback report. Open
-  items: new Score kinds MateUnknown/MatedUnknown, `pvCount` on InfoEvent, typed captures in
-  profile frames (a frame yields only three strings today), `ev +M*` parses to no score.
-  The gomoku-vn session (`gomoku-vn-86`) waits for the JSON schema after approval.
+- 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
+  todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
+  order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed
+  frames, capabilities, options, desync, request template, JSON layer, C API, WASM preset).
+  Their features are not in `docs/features.json` yet: the owner adds them when a todo turns
+  active. Start with TRANS-01. The gomoku-vn session (`gomoku-vn-86`) waits for the JSON schema
+  draft (WKR-12).
 - 2026-12-02: no L work started; each needs a planning decision first (single-thread/timer
   event model, canStop capabilities, side to move on InfoEvent, JSON C API). Order in the report.
   Open: KataGomoEngine and GtpEngine lack the blocked-cell check (encoders refuse walls today).

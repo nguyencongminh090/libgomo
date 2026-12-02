@@ -1,0 +1,29 @@
+---
+id: TRANS-02-deadline-blocked-write
+type: todo
+size: M
+status: backlog
+owner: claude
+created: 2026-12-02
+supersedes: []
+links: [ADR-06-single-thread-pump-and-scheduler]
+planning: 
+---
+# The deadline fires when a stdin write is blocked
+
+## Scope
+Fix review finding 2: `DeadlineEngine`'s watchdog calls `stop()` through the same write mutex the blocked search holds, so a full stdin pipe (or a 2 MiB line) stalls the deadline. Reproduce with `/bin/sleep 2` as a child that does not read; make the deadline end the search with a terminal event (e.g. close the transport or write without holding the lock `stop()` needs); regression test for a full pipe and a 2 MiB line; fix-log entry.
+
+## Don't
+No `Scheduler` yet (WKR-01). Do not change the default encoder.
+
+## Traps
+Closing the transport frees the write (review evidence); check what the engine reports afterwards.
+
+## Done-when
+Features are added to `docs/features.json` by the owner when this todo becomes active.
+
+## Evidence
+
+## Links
+[ADR-06-single-thread-pump-and-scheduler](../adr/ADR-06-single-thread-pump-and-scheduler.md)
