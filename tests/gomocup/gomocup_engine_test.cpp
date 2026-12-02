@@ -164,6 +164,30 @@ TEST_CASE("gomo_events: info then best move; swap; illegal move") {
     }
 }
 
+TEST_CASE("gomo_events: a move onto a blocked cell is an illegal move") {
+    FakeTransport t;
+    // The default encoder refuses a layout, so a custom one sends the walls' search.
+    GomocupEngine e{t, {}, [](const SearchRequest&) -> EncodedRequest {
+                        return std::vector<std::string>{"START 15", "BEGIN"};
+                    }};
+    REQUIRE(e.open());
+    auto position = Position::create(15, 15, BoardLayout{.blocked = {{7, 7}}});
+    REQUIRE(position);
+    REQUIRE_FALSE(position->play({7, 7}));  // the core rejects the wall
+
+    Collect sink;
+    REQUIRE(e.startSearch(*position, Limits{}, sink));
+    t.say("7,7");
+    REQUIRE(sink.get().size() == 1);
+    CHECK(std::holds_alternative<ErrorEvent>(sink.get()[0]));
+
+    Collect open;  // a free cell is still a move
+    REQUIRE(e.startSearch(*position, Limits{}, open));
+    t.say("7,8");
+    REQUIRE(open.get().size() == 1);
+    CHECK(std::get<BestMoveEvent>(open.get()[0]).coord == Coord{7, 8});
+}
+
 TEST_CASE("gomo_stop: YXSTOP is sent and the following move is delivered") {
     Rig     r;
     Collect sink;

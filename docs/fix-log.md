@@ -417,3 +417,28 @@ Widened the tab to 370 diagram units and regenerated the PNG with embedded sourc
 Export `docs/design/architecture.drawio` as a PNG at 125% with the diagram embedded.
 At native image size, verify the entire extension points caption sits inside the tab
 and its right edge clears the last character. The 2026-12-01 export clears it by 26 pixels.
+
+## GOMO-08-01-gomocup-move-on-wall-cell (2026-12-02, owner claude)
+
+### Symptom
+On a board with `blocked={{7,7}}` and a custom encoder, a Rapfi reply `7,7` reached the sink
+as `BestMoveEvent` although `Position::play({7,7})` refuses the cell (`Blocked`). Found by the
+2026-12-02 repository review (`docs/reports/repo-quality-2026-12-02.md`).
+
+### Real source
+`GomocupEngine::deliver` checked only `contains` and `occupied`; the core's own `Blocked` rule
+was not applied to the engine's reply. The first reproduction (fake transport, no real Rapfi)
+already shows it, so the layer is the adapter, not the parser.
+
+### Corrected fix
+`src/gomocup/gomocup_engine.cpp`: the illegal-move check also tests `position_->blocked(coord)`.
+Scope is the Gomocup adapter only. `KataGomoEngine` has the same two-term check
+(`katagomo_engine.cpp:101`) and `GtpEngine` checks only `occupied`, but their default encoders
+refuse a non-default layout, so a wall cannot reach them without a custom encoder; not changed
+here, record as a todo if wanted.
+
+### Check that would have caught it
+`gomo_events: a move onto a blocked cell is an illegal move` in
+`tests/gomocup/gomocup_engine_test.cpp` (covered by the existing `gomo_events*` ctest entry):
+red before the fix (CHECK on the `ErrorEvent` failed), green after. Full default suite:
+358 entries, 0 failed; `scripts/check-format.sh` OK.

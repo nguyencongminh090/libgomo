@@ -143,9 +143,11 @@ void GomocupEngine::deliver(std::string_view line, SearchEvent event) {
             event = MessageEvent{std::string{line}};
         }
         if (auto* best = std::get_if<BestMoveEvent>(&event)) {
-            // A Search command has no position to check against.
+            // A Search command has no position to check against. A WALL cell takes no stone
+            // (Position::play refuses it as Blocked), so it is as illegal as an occupied one.
             if (position_ &&
-                (!position_->contains(best->coord) || position_->occupied(best->coord))) {
+                (!position_->contains(best->coord) || position_->occupied(best->coord) ||
+                 position_->blocked(best->coord))) {
                 event = ErrorEvent{"engine returned an illegal move: " + std::string{line}};
             }
         }
