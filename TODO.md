@@ -9,7 +9,6 @@
 - [ ] **WKR-14.** Emscripten preset and Worker transport - size M - [detail](docs/todo/WKR-14-wasm-preset-worker-transport.md)
 
 ## Active
-- [~] **WKR-07.** Typed field captures in profile frames - size M - [detail](docs/todo/WKR-07-frame-typed-fields.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -62,4 +61,5 @@
 - [x] **WKR-04.** Transport::writeLines and profile-driven unit grouping - size M - [detail](docs/todo/WKR-04-transport-write-lines.md)
 - [x] **WKR-05.** Score kinds MateUnknown and MatedUnknown - size M - [detail](docs/todo/WKR-05-score-mate-unknown.md)
 - [x] **WKR-06.** InfoEvent sideToMove, pvCount and blackView - size M - [detail](docs/todo/WKR-06-info-event-side-to-move-field.md)
+- [x] **WKR-07.** Typed field captures in profile frames - size M - [detail](docs/todo/WKR-07-frame-typed-fields.md)
 - [x] **WKR-08.** Capabilities declared in the profile - size M - [detail](docs/todo/WKR-08-capabilities.md)

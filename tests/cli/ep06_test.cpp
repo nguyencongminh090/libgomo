@@ -108,6 +108,7 @@ std::vector<Value> argsFor(const profile::CommandDef& def) {
         case profile::ArgType::String: args.emplace_back(std::string{"two words"}); break;
         case profile::ArgType::Coord: args.emplace_back(Coord{3, 4}); break;
         case profile::ArgType::Coords: args.emplace_back(std::vector<Coord>{{1, 2}, {5, 6}}); break;
+        case profile::ArgType::Score: FAIL("score is an output field type"); break;
         }
     }
     return args;

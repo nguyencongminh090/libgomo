@@ -12,6 +12,13 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-02 WKR-07 done. The shipped `rapfi-v3.ext` profile mapped 79 detail blocks from the
+four gomoku-vn transcripts, one typed `InfoEvent` per block with no unparsed search output.
+CLI replay and a live Rapfi V3 search passed. The full suite passed 377/377, including the
+Release build, installed-package consumer and live tests. Core dependency, format and harness
+checks passed. The Rapfi rate uses scale 1 and its perspective is unknown. A later `MESSAGE`
+event can replace a candidate row's displayed win rate in the CLI.
+
 2026-12-02 WKR-05 reverified on `8845cb8`. Commit `ada94b7` implements
 `MateUnknown` and `MatedUnknown`. Smoke and the three `wkr05_*` tests passed.
 The rebuilt CLI emitted both `+M*` and `-M*` in JSONL best-move records
@@ -23,7 +30,7 @@ formatting, and harness checks passed.
 `gomo::pump` and `gomo::deadline`. The dependency check and both installed-package searches
 passed. The default suite passed with 368 tests and seven optional live skips, including
 a successful Release build and style checks. The native search example returned a move
-against Rapfi V2. Next worker todo is WKR-07.
+against Rapfi V2.
 
 2026-12-02 WKR-01 done (uncommitted, in the shared worktree with WKR-02 edits): `Scheduler`/`ThreadScheduler`/`ManualScheduler`, `DeadlineEngine` on timers instead of threads. Full suite 375/375. `dead1_callback` flakes about 4% now (was 0.5%): test race, see the todo Evidence. Next: WKR-02 (already in progress in the tree), then WKR-03.
 
@@ -77,6 +84,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
+- WKR-09 is the next worker todo.
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed

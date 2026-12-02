@@ -2,7 +2,7 @@
 id: WKR-07-frame-typed-fields
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -37,6 +37,12 @@ Features are in `docs/features.json` (added by the owner 2026-12-02). A feature 
 - `gomo-cli --batch --json` with the shipped profile returned `g8`, depth 26 and score `+M3`
   from a replay restricted to the mate fixture's detail feed and final move. With live Rapfi V3
   and `detail 2`, a depth-4 search after `play h8` and `play i8` returned `i9` and score `+106`.
+- The full `WKR-07-suite` command passed. CTest reported 377/377, including the Release build,
+  installed-package consumer, optional live Rapfi V2 and V3 tests, and style checks. The separate
+  core-dependency, format and harness commands passed. The CLI oracle switches fail explicitly
+  if the new output-only `Score` type reaches their command-argument cases.
+- The read-only review approved the implementation and fixture coverage. A subsequent Rapfi
+  `MESSAGE` event can replace the CLI's candidate row and clear its displayed win rate.
 
 ## Links
 [ADR-11-frame-typed-fields](../adr/ADR-11-frame-typed-fields.md)
