@@ -3,6 +3,7 @@
 #include "gomo/engine/manual_scheduler.hpp"
 #include "gomo/gomocup/gomocup_engine.hpp"
 #include "gomo/gtp/gtp_engine.hpp"
+#include "gomo/json/json.hpp"
 #include "gomo/katagomo/katagomo_engine.hpp"
 #include "gomo/profile/profile.hpp"
 #include "gomo/transport/pump_transport.hpp"
@@ -59,8 +60,9 @@ int main() {
     if (first.coord || scheduler.pending() != 1) return 1;
     pump.pump();
     pump.close();
+    const auto roundTrip = gomo::json::readLimits(gomo::json::toJson(limits));
     return first.coord == gomo::Coord{7, 7} && scheduler.pending() == 0 &&
-                   profile.commandNames().empty()
+                   profile.commandNames().empty() && roundTrip && *roundTrip == limits
                ? 0
                : 1;
 }

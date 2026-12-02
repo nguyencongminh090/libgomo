@@ -3714,7 +3714,7 @@
         "ctest --preset default -R 'wkr12_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr12_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-12-size",
@@ -3724,7 +3724,7 @@
         "f=$(ls docs/notes/*json-size*.md) && grep -q 'Result' $f"
       ],
       "checked_by": "f=$(ls docs/notes/*json-size*.md) && grep -q 'Result' $f",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-13-native-drive",
@@ -3904,7 +3904,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-13-suite",

@@ -12,6 +12,20 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-03 WKR-12 done. Added the pure, thread-free, exception-free `gomo_json` (`gomo::json`)
+target linking `gomo::core` (`include/gomo/json/{error,writer,reader,schema,json}.hpp` and
+`src/json/{writer,reader,schema}.cpp`): hand-written RFC 8259 writer and recursive-descent reader
+with nesting cap, UTF-16 surrogate pair handling, and versioned v1 schema codecs (`schemaVersion: 1`)
+for all 9 `SearchEvent` kinds (with derived `blackView` score/winrate helpers on `InfoEvent` and
+`Candidate`), `Rules`, `Position`/`BoardLayout`, `Limits`, `Capabilities`, `EngineInfo`,
+`ApiResult`, and `Options`. Verified with `wkr12_codec`, `wkr12_events`, `wkr12_types` (default and
+tsan), `scripts/check-thread-free-deps.sh`, Emscripten 6.0.10 `-Oz -flto` `.wasm` size measurement
+(`docs/notes/2026-12-03-json-size.md`: `adapter_plus_json` 371.6 KB raw / 172.4 KB gzip, full
+profile-driven Worker surface 486.7 KB raw / 216.7 KB gzip, `gomo_json` delta +35.8 KB on Worker
+surface / +60.7 KB all codecs, `-fno-exceptions -Werror` clean), and the full `WKR-12-suite`
+(387/387 CTest including Release build and installed-package consumer, 7 optional live skipped, plus
+core-deps, format, doc-comments, line-length and harness checks). See `AUD-19`.
+
 2026-12-03 WKR-11 done. Added `SearchRequest::rootExclusions` and `kRootExclusionsOption`, the
 declarative `RequestTemplate` model (`RuleMapping`, `LineStep`, `ForEachStep`, `LimitsStep`,
 `BlockStep`, `encodeRequest`, `requestEncoder`) and `rule-map` / `request` profile loader heads
@@ -125,7 +139,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- WKR-12 is the next worker todo (`gomo_json` writer and reader; gomoku-vn waits for the JSON schema draft).
+- WKR-13 is the next worker todo (handle-based JSON C API on top of `gomo_json`; share the v1 JSON schema in `docs/audit/AUD-19-json-layer-schema.md` with gomoku-vn).
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed

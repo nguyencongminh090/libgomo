@@ -546,3 +546,12 @@ target_include_directories(gomo_wkr02_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}
 gomo_enable_warnings(gomo_wkr02_tests)
 add_test(NAME wkr02_order COMMAND gomo_wkr02_tests "-tc=wkr02_order*")
 add_test(NAME wkr02_pump COMMAND gomo_wkr02_tests "-tc=wkr02_pump*")
+
+# WKR-12: gomo_json writer, reader and versioned schema codecs (include/gomo/json/).
+add_executable(gomo_json_tests main.cpp json/wkr12_json_test.cpp)
+target_link_libraries(gomo_json_tests PRIVATE gomo::json)
+target_include_directories(gomo_json_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+gomo_enable_warnings(gomo_json_tests)
+foreach(group codec events types)
+  add_test(NAME wkr12_${group} COMMAND gomo_json_tests "-tc=wkr12_${group}*")
+endforeach()
