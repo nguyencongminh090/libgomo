@@ -1,7 +1,7 @@
 # TODO
 
 ## Backlog
-- [ ] **TRANS-01.** Closing a ProcessTransport from another transport's onClosed callback deadlocks - size M - [detail](docs/todo/TRANS-01-process-transport-close-callback-deadlock.md)
+- [x] **TRANS-01.** Closing a ProcessTransport from another transport's onClosed callback deadlocks - size M - [detail](docs/todo/TRANS-01-process-transport-close-callback-deadlock.md)
 - [ ] **TRANS-02.** The deadline fires when a stdin write is blocked - size M - [detail](docs/todo/TRANS-02-deadline-blocked-write.md)
 - [ ] **WKR-01.** Scheduler interface under DeadlineEngine - size M - [detail](docs/todo/WKR-01-scheduler-interface.md)
 - [ ] **WKR-02.** PumpTransport helper for single-thread hosts - size M - [detail](docs/todo/WKR-02-pump-transport.md)
