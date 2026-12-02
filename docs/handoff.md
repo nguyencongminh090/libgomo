@@ -50,6 +50,13 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
+- 2026-12-02 (gomoku-vn browser use): seven draft plannings wait for owner approval, then ADRs,
+  then todos of at most M: `single-thread-event-model`, `transport-block-write`,
+  `engine-capabilities-options`, `info-event-side-to-move`, `profile-request-encoder`,
+  `frame-typed-fields`, `language-bindings`. Suggested order is in the feedback report. Open
+  items: new Score kinds MateUnknown/MatedUnknown, `pvCount` on InfoEvent, typed captures in
+  profile frames (a frame yields only three strings today), `ev +M*` parses to no score.
+  The gomoku-vn session (`gomoku-vn-86`) waits for the JSON schema after approval.
 - 2026-12-02: no L work started; each needs a planning decision first (single-thread/timer
   event model, canStop capabilities, side to move on InfoEvent, JSON C API). Order in the report.
   Open: KataGomoEngine and GtpEngine lack the blocked-cell check (encoders refuse walls today).
