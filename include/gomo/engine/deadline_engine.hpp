@@ -15,7 +15,9 @@ namespace gomo {
 
 /// Gives any EnginePort a search deadline. The wrapped engine is not owned and must outlive
 /// this object; destroy this object only after the engine has stopped delivering events
-/// (close its transport first).
+/// (close its transport first). If a write to
+/// the engine is blocked (full stdin pipe), the deadline still delivers its timeout error, but
+/// the destructor waits for that write: close the transport first.
 ///
 /// A search with `Limits::turnTime` > 0 has a deadline of turnTime + grace. At it the wrapped
 /// engine's stop() is called. After one more grace the watchdog commits to delivering
@@ -93,6 +95,7 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
     void finishSearch(std::unique_lock<std::mutex>& lock, const SearchEvent& event,
                       bool timedOut = false);
     void watchdog();
+    void stopper();
 
     using Clock = std::chrono::steady_clock;
 
@@ -102,6 +105,8 @@ class DeadlineEngine final : public EnginePort, public CommandPort {
     std::mutex              mutex_;
     std::condition_variable cv_;
     std::thread             watchdog_;
+    std::thread             stopper_;  // runs the deadline's inner stop(), off the watchdog
+    bool                    stopRequested_{false};
     bool                    quit_{false};
     EventSink*              sink_{nullptr};  // the caller's sink while a search runs
     bool detached_{false};  // a search timed out and the engine has not answered it yet

@@ -169,6 +169,13 @@ if(UNIX)
     add_test(NAME proc_${group} COMMAND gomo_process_tests "-tc=proc_${group}*")
   endforeach()
   add_test(NAME trans01_close_callback COMMAND gomo_process_tests "-tc=trans01_*")
+  add_executable(gomo_trans02_tests
+    main.cpp
+    process/trans02_deadline_test.cpp)
+  target_link_libraries(gomo_trans02_tests PRIVATE gomo::process gomo::gomocup gomo::engine)
+  target_include_directories(gomo_trans02_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+  gomo_enable_warnings(gomo_trans02_tests)
+  add_test(NAME trans02_full_pipe COMMAND gomo_trans02_tests "-tc=trans02_full_pipe*")
   foreach(group relative_program bare_name absolute_program)
     add_test(NAME cli12_${group} COMMAND gomo_process_tests "-tc=cli12_${group}*")
   endforeach()

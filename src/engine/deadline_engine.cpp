@@ -10,6 +10,7 @@ DeadlineEngine::DeadlineEngine(EnginePort& inner) : DeadlineEngine(inner, Option
 DeadlineEngine::DeadlineEngine(EnginePort& inner, Options options)
     : inner_(inner), options_(options) {
     commands_ = dynamic_cast<CommandPort*>(&inner_);
+    stopper_  = std::thread([this] { stopper(); });
     watchdog_ = std::thread([this] { watchdog(); });
 }
 
@@ -20,6 +21,7 @@ DeadlineEngine::~DeadlineEngine() {
     }
     cv_.notify_all();
     watchdog_.join();
+    stopper_.join();
 }
 
 bool DeadlineEngine::supports(const Rules& rules) const { return inner_.supports(rules); }
@@ -190,6 +192,20 @@ void DeadlineEngine::passOn(Queued queued) {
     if (!sent) queued.sink->onEvent(ErrorEvent{"command could not be sent"});
 }
 
+// Calls the wrapped stop() for the watchdog. A stop() can block behind a write that a full
+// stdin pipe stalls (TRANS-02); the watchdog must still reach its timeout meanwhile.
+void DeadlineEngine::stopper() {
+    std::unique_lock lock(mutex_);
+    while (!quit_) {
+        cv_.wait(lock, [this] { return quit_ || stopRequested_; });
+        if (quit_) return;
+        stopRequested_ = false;
+        lock.unlock();
+        inner_.stop();
+        lock.lock();
+    }
+}
+
 // One long-lived thread: it never joins itself, so a sink may start the next search from onEvent.
 void DeadlineEngine::watchdog() {
     std::unique_lock lock(mutex_);
@@ -205,11 +221,10 @@ void DeadlineEngine::watchdog() {
         if (changed) continue;
 
         if (!stopSent_) {
-            stopSent_ = true;
-            deadline_ = Clock::now() + options_.grace;
-            lock.unlock();
-            inner_.stop();
-            lock.lock();
+            stopSent_      = true;
+            deadline_      = Clock::now() + options_.grace;
+            stopRequested_ = true;  // the stopper calls it: stop() may block on a stalled write
+            cv_.notify_all();
             continue;
         }
         // sink_ is set here: every path that clears sink_ also resets deadline_.

@@ -3474,7 +3474,7 @@
         "ctest --preset default -R 'trans02_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'trans02_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "TRANS-02-fixlog",
@@ -3484,7 +3484,7 @@
         "f=$(ls docs/fix-log/*deadline-blocked-write*.md) && grep -q 'Root cause' $f"
       ],
       "checked_by": "f=$(ls docs/fix-log/*deadline-blocked-write*.md) && grep -q 'Root cause' $f",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-01-scheduler",

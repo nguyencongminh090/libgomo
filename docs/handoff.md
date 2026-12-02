@@ -14,6 +14,8 @@ Overwritten each session. Where the work stands between agent sessions.
 ## Doing now
 2026-12-02 TRANS-01 done: `ProcessTransport` join mutex is per instance, so an `onClosed` that closes another transport no longer deadlocks (test `trans01_close_callback`). Next: TRANS-02 (deadline stall on a full stdin pipe).
 
+2026-12-02 TRANS-02 fix written, not committed as done: `DeadlineEngine` runs its deadline `stop()` on a stopper thread, test `trans02_full_pipe` (red without the fix, green with), fix-log entry. `TRANS-02-suite` is still false: another session had WKR-04/05 edits open in the tree (`gomocup_engine.cpp` did not compile), so the full suite could not be judged. Rerun the suite once they land, then mark the todo done.
+
 2026-12-02 gomoku-vn asked what libgomo needs to run in a browser Web Worker. Feedback report:
 `docs/reports/libgomo-feedback-gomoku-vn-2026-12-02.md` (sent to the gomoku-vn session with the
 owner's answers received: V3 only, JSON C API, Black view on InfoEvent, timer-based deadline,
