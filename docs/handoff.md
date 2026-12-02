@@ -12,6 +12,18 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-02 gomoku-vn asked what libgomo needs to run in a browser Web Worker. Feedback report:
+`docs/reports/libgomo-feedback-gomoku-vn-2026-12-02.md` (sent to the gomoku-vn session with the
+owner's answers received: V3 only, JSON C API, Black view on InfoEvent, timer-based deadline,
+profile-driven options). Done: GOMO-08-01 (engine move onto a WALL cell, commit `ae99a79`) and
+the WASM size spike (`docs/notes/2026-12-02-spike-wasm-size.md`: core+parse 86 KB, with the
+Gomocup adapter 351 KB raw / 160 KB gzip at -Oz; C API and JSON not included).
+
+2026-12-02 repository review at `517f387` reproduced a cross-transport shutdown
+deadlock, a deadline stall on a full stdin pipe, and the known WALL move validation gap.
+All seven live Rapfi CTest entries passed, and gomo-cli batch returned a JSONL best move.
+Findings and verification are in [the review report](reports/repo-quality-2026-12-02.md).
+
 2026-12-01 workspace cleanup removed generated CMake build trees, the temporary
 install check, and the unpacked CLI package. The CLI archive was retained after
 checking its contents against the unpacked copy. Smoke passed before cleanup.
@@ -38,6 +50,10 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
+- 2026-12-02: no L work started; each needs a planning decision first (single-thread/timer
+  event model, canStop capabilities, side to move on InfoEvent, JSON C API). Order in the report.
+  Open: KataGomoEngine and GtpEngine lack the blocked-cell check (encoders refuse walls today).
+  Open: find why the Gomocup adapter adds about 265 KB to the .wasm (profile with a size tool).
 - 2026-12-01: EP-07/EP-09/EP-10 owner approved; engine-profile planning closed (a `## Closed`
   note; status stays `approved` for the gate). harness-archive moved 78 done todos to
   `docs/archive/2026/` (backtick paths to them rewritten).
