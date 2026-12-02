@@ -89,7 +89,7 @@ field eval regex="^EVAL (\S+)$" type=score
 field moves regex="^PV (.*)$" type=coords
 field label regex="^END (.+)$" type=string
 field absent regex="^ABSENT (\d+)$" type=int
-map report custom:analysis header=open body=lines footer=close rank=index score=eval pv=moves label=label missing=absent
+map report custom:analysis h=open b=lines f=close rank=index s=eval pv=moves l=label m=absent
 )ext");
     REQUIRE(result.errors.empty());
     REQUIRE(result.unknown.empty());
@@ -97,16 +97,15 @@ map report custom:analysis header=open body=lines footer=close rank=index score=
                                          "PV 4,5 wrong", "PV 4,5 6,7", "END done"};
     const auto                     events = frameEvents(profile, lines);
     REQUIRE(events.size() == 1);
-    CHECK(events[0] ==
-          SearchEvent{CustomEvent{"analysis",
-                                  {{"header", std::string{"BEGIN 2"}},
-                                   {"body", std::string{"EVAL bad\nEVAL +M*\nEVAL -M2\n"
-                                                        "PV 4,5 wrong\nPV 4,5 6,7"}},
-                                   {"footer", std::string{"END done"}},
-                                   {"rank", std::int64_t{2}},
-                                   {"score", Score{Score::Kind::MateUnknown, 0}},
-                                   {"pv", std::vector<Coord>{{4, 5}, {6, 7}}},
-                                   {"label", std::string{"done"}}}}});
+    CHECK(events[0] == SearchEvent{CustomEvent{"analysis",
+                                               {{"h", std::string{"BEGIN 2"}},
+                                                {"b", std::string{"EVAL bad\nEVAL +M*\nEVAL -M2\n"
+                                                                  "PV 4,5 wrong\nPV 4,5 6,7"}},
+                                                {"f", std::string{"END done"}},
+                                                {"rank", std::int64_t{2}},
+                                                {"s", Score{Score::Kind::MateUnknown, 0}},
+                                                {"pv", std::vector<Coord>{{4, 5}, {6, 7}}},
+                                                {"l", std::string{"done"}}}}});
 }
 
 TEST_CASE("wkr07_validation rejects invalid field rules at their source and keeps loading") {
@@ -151,10 +150,10 @@ TEST_CASE("wkr07_info maps zero-based index, typed score, PV count and scaled ra
 winrate perspective=unknown scale=100
 frame report open=^BEGIN close=^END
 field id regex="^BEGIN (\S+)$" type=int
-field score regex="^S (\S+)$" type=score
-field total regex="^N (\S+)$" type=int
-field rate regex="^W (\S+)$" type=double
-map report info pvCount=total score=score candidate.score=score candidate.index=id candidate.winrate=rate
+field s regex="^S (\S+)$" type=score
+field n regex="^N (\S+)$" type=int
+field w regex="^W (\S+)$" type=double
+map report info pvCount=n score=s candidate.score=s candidate.index=id candidate.winrate=w
 )ext");
     REQUIRE(result.errors.empty());
     REQUIRE(profile.frames.size() == 1);

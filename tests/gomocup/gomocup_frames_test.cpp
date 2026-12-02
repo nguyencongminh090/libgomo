@@ -1,6 +1,9 @@
 // EP-09: GomocupEngine assembles profile frames (GomocupFrames, gomocupProfileFrames).
 #include <doctest.h>
 
+#include <chrono>
+#include <fstream>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -81,6 +84,94 @@ TEST_CASE("ep09_frames a complete frame is one event, in line order with the lin
     say(r.t, {"MESSAGE a", "BOARDTEXT", "x o", ". x", "ENDTEXT", "MESSAGE b", "7,7"});
     CHECK(sink.get() == std::vector<SearchEvent>{single("MESSAGE a"), MessageEvent{"x o\n. x"},
                                                  single("MESSAGE b"), BestMoveEvent{{7, 7}}});
+}
+
+TEST_CASE("wkr07_rapfi complete V3 detail blocks become one InfoEvent each") {
+    std::ifstream profileFile(GOMO_WKR07_PROFILE);
+    REQUIRE(profileFile.is_open());
+    const std::string text{std::istreambuf_iterator<char>{profileFile}, {}};
+    const auto        profile = loaded(text);
+    REQUIRE(profile.winrateScale == 1.0);
+    REQUIRE(profile.frames.size() == 1);
+    const std::pair<const char*, int> fixtures[] = {{"error-and-block.txt", 5},
+                                                    {"mate-black-to-move.txt", 25},
+                                                    {"wall-portal-style1.txt", 27},
+                                                    {"white-to-move.txt", 22}};
+    for (const auto& [name, expected] : fixtures) {
+        CAPTURE(name);
+        std::ifstream replay(std::string{GOMO_WKR07_FIXTURES} + '/' + name);
+        REQUIRE(replay.is_open());
+        auto frames = gomocupProfileFrames(profile);
+        REQUIRE(frames.has_value());
+        Rig     rig{std::move(*frames)};
+        LogSink sink{rig.log, "search"};
+        REQUIRE(rig.e.startSearch(board(), Limits{}, sink));
+        std::string line;
+        // The first line acknowledges START, before the search stream begins.
+        REQUIRE(std::getline(replay, line));
+        REQUIRE(line == "OK");
+
+        std::vector<std::string> block;
+        int                      count = 0;
+        while (std::getline(replay, line)) {
+            CAPTURE(line);
+            // FakeTransport delivers to the sink on this thread.
+            const auto before = sink.events.size();
+            rig.t.say(line);
+            if (line == "INFO PV DONE") {
+                REQUIRE_FALSE(block.empty());
+                REQUIRE(sink.events.size() == before + 1);
+                const auto* info = std::get_if<InfoEvent>(&sink.events.back());
+                REQUIRE(info);
+                REQUIRE(info->candidates.size() == 1);
+                const auto read = [&](std::string_view label) {
+                    const std::string prefix = "INFO " + std::string(label) + ' ';
+                    for (const std::string& entry : block) {
+                        if (entry.starts_with(prefix)) return entry.substr(prefix.size());
+                    }
+                    FAIL("fixture block is missing " << label);
+                    return std::string{};
+                };
+                const int          rank      = std::stoi(read("PV")) + 1;
+                const auto         score     = lex::parseScore(read("EVAL"));
+                const auto         pathText  = read("BESTLINE");
+                const auto&        candidate = info->candidates.front();
+                std::vector<Coord> path;
+                for (const auto& cell : lex::splitLexemes(pathText)) {
+                    path.push_back(lex::parseCoord(cell.text).value());
+                }
+                REQUIRE(score.has_value());
+                REQUIRE_FALSE(path.empty());
+                CHECK(info->depth == std::stoi(read("DEPTH")));
+                CHECK(info->nodes == std::stoll(read("TOTALNODES")));
+                CHECK(info->elapsed == std::chrono::milliseconds{std::stoll(read("TOTALTIME"))});
+                CHECK(info->pvCount == std::stoi(read("NUMPV")));
+                CHECK(info->sideToMove == Side::Black);
+                CHECK(candidate.rank == rank);
+                CHECK(candidate.score == score);
+                CHECK(candidate.visits == std::stoll(read("NODES")));
+                CHECK(candidate.winrate == std::stod(read("WINRATE")));
+                CHECK(candidate.move == path.front());
+                CHECK(candidate.principalVariation == path);
+                CHECK(info->score == (rank == 1 ? score : std::nullopt));
+                CHECK(info->principalVariation == (rank == 1 ? path : std::vector<Coord>{}));
+                ++count;
+                block.clear();
+            } else if (line.starts_with("INFO ")) {
+                if (block.empty()) REQUIRE(line.starts_with("INFO PV "));
+                CHECK(sink.events.size() == before);
+                block.push_back(line);
+            } else {
+                REQUIRE(block.empty());
+                REQUIRE(sink.events.size() == before + 1);
+                CHECK_FALSE(std::holds_alternative<UnparsedEvent>(sink.events.back()));
+            }
+        }
+        CHECK(block.empty());
+        CHECK(count == expected);
+        REQUIRE_FALSE(sink.events.empty());
+        CHECK(std::holds_alternative<BestMoveEvent>(sink.events.back()));
+    }
 }
 
 TEST_CASE("ep09_frames a line failing the body test is parsed on its own, the frame stays open") {

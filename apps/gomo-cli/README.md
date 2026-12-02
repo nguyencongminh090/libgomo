@@ -172,6 +172,11 @@ rule caution_factor=1
   `body=` every line inside is body. A move, `SWAP` or `ERROR` cuts a frame short and its lines
   are read one by one. Frames need the Gomocup protocol; with `--protocol gtp|katagomo` each is
   reported and ignored.
+- `field <name> regex=<regex> type=<type>` goes directly after its `frame` line, before the
+  `map`. Write one capture group per field. The first valid capture from the open, body or close
+  lines is available to the map alongside the three text fields. Types include `score` for
+  evaluations and mates, and `coords` for a space-separated list of `x,y` cells.
+- `winrate scale=<number>` declares the raw value of a certain win when mapping a win rate.
 
 A bad line is skipped and reported as `file:line: text`: the first error on the status line, the
 rest on stderr when the app exits. The `command`, `parse`, `doc`, `map` and `frame` lines are the
@@ -189,3 +194,7 @@ it receives `YXSHOWINFO`. gomo-cli never sends it by itself; without it the Anal
 only the closing summary. Send it with `:raw YXSHOWINFO` or the `showinfo` command of
 `rapfi.ext`. On Rapfi V3 it switches to GUI mode, where unknown commands get no reply, so a later
 `analyze` (YXANALZ is unknown to V3) waits until `stop`.
+
+For Rapfi V3 detail blocks, load [`examples/rapfi-v3.ext`](examples/rapfi-v3.ext) with `--ext` and
+run `:detail 2` before searching. Each `INFO PV` block produces one analysis event with a ranked
+candidate, win rate and reported PV count.

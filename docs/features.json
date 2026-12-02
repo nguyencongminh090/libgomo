@@ -3634,7 +3634,7 @@
         "ctest --preset default -R 'wkr07_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr07_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-08-declare",

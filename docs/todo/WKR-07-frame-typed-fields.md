@@ -29,6 +29,14 @@ Features are in `docs/features.json` (added by the owner 2026-12-02). A feature 
   --output-on-failure` passed `wkr07_syntax`. All 10 targeted existing profile tests passed.
   The WKR-06 diagnostic now names `scale` as a valid key. The legacy encoder oracle continues
   to check its original value types and rejects the newly added `Score` type.
+- 2026-12-02: Both `wkr07_*` CTest entries passed. The replay test fed all four gomoku-vn
+  transcripts (workspace revision `449964b4`) through the Gomocup adapter with `rapfi-v3.ext`.
+  It observed 79 completed blocks and one `InfoEvent` per block, with no `UnparsedEvent` in
+  the search stream. Each candidate retained its own score and variation. Rank 1 supplied the
+  top-level score and variation, in keeping with ADR-01.
+- `gomo-cli --batch --json` with the shipped profile returned `g8`, depth 26 and score `+M3`
+  from a replay restricted to the mate fixture's detail feed and final move. With live Rapfi V3
+  and `detail 2`, a depth-4 search after `play h8` and `play i8` returned `i9` and score `+106`.
 
 ## Links
 [ADR-11-frame-typed-fields](../adr/ADR-11-frame-typed-fields.md)

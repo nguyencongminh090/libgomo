@@ -1,0 +1,18 @@
+# Rapfi V3 detail output. Run `detail 2` before searching to enable it.
+command detail name="INFO SHOW_DETAIL" args=int
+doc detail Set Rapfi detail mode (2 enables per-PV statistics).
+
+winrate perspective=unknown scale=1
+
+frame detail-pv open="^INFO PV [0-9]+$" body="^INFO " close="^INFO PV DONE$"
+field index regex="^INFO PV (\d+)$" type=int
+field count regex="^INFO NUMPV (\d+)$" type=int
+field depth regex="^INFO DEPTH (\d+)$" type=int
+field visits regex="^INFO NODES (\d+)$" type=int
+field nodes regex="^INFO TOTALNODES (\d+)$" type=int
+field time regex="^INFO TOTALTIME (\d+)$" type=int
+field eval regex="^INFO EVAL (\S+)$" type=score
+field rate regex="^INFO WINRATE (\S+)$" type=double
+field bestline regex="^INFO BESTLINE (.*)$" type=coords
+field move regex="^INFO BESTLINE (\d+,\d+)(?:\s|$)" type=coord
+map detail-pv info depth=depth nodes=nodes elapsed=time score=eval pv=bestline pvCount=count candidate.index=index candidate.move=move candidate.score=eval candidate.visits=visits candidate.winrate=rate candidate.pv=bestline

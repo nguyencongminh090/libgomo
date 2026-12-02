@@ -162,9 +162,13 @@ add_executable(gomo_gomocup_tests
   gomocup/wkr04_test.cpp)
 target_link_libraries(gomo_gomocup_tests PRIVATE gomo::gomocup gomo::engine)
 target_include_directories(gomo_gomocup_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+target_compile_definitions(gomo_gomocup_tests PRIVATE
+  GOMO_WKR07_FIXTURES="${PROJECT_SOURCE_DIR}/tests/fixtures/gomocup/rapfi-v3"
+  GOMO_WKR07_PROFILE="${PROJECT_SOURCE_DIR}/apps/gomo-cli/examples/rapfi-v3.ext")
 gomo_enable_warnings(gomo_gomocup_tests)
 add_test(NAME wkr04_gomocup COMMAND gomo_gomocup_tests "-tc=wkr04_*")
 add_test(NAME wkr06_gomocup COMMAND gomo_gomocup_tests "-tc=wkr06_*")
+add_test(NAME wkr07_rapfi_blocks COMMAND gomo_gomocup_tests "-tc=wkr07_*")
 foreach(group sequence rules events warning stop closed rect deadline)
   add_test(NAME gomo_${group} COMMAND gomo_gomocup_tests "-tc=gomo_${group}*")
 endforeach()
