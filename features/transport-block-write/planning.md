@@ -2,7 +2,7 @@
 id: transport-block-write
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -47,11 +47,11 @@ Which lines form a unit:
   breaking change for every custom encoder.
 
 ## Decision
-Proposed, not decided: **A + C**; D stays a possible later addition. Every YXBOARD unit written by
-the default path carries its `x,y,3` wall lines (see `profile-request-encoder`).
+Approved by the owner 2026-12-02: A + C; D stays a possible later addition. Every YXBOARD unit written by the default path carries its `x,y,3` wall lines (see `profile-request-encoder`).
+
+Resolved questions:
+- The method is `writeLines`.
+- Units stay atomic against `stop()` (one write lock per unit); in the single-thread Worker this is trivially true.
+- No other known engine needs a unit that is not `DONE`-terminated; revisit if one appears.
 
 ## Open questions
-- Is `writeLines` the right name, or `writeUnit`?
-- Should units be atomic against `stop()` (one write lock for the unit, as today) in the Worker,
-  where the question is moot because everything is one thread?
-- Does any other known engine need a unit that is not a `DONE`-terminated block?

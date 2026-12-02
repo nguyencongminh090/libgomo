@@ -2,7 +2,7 @@
 id: engine-capabilities-options
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -73,15 +73,12 @@ Desync:
   search, sets `Desynced` and answers `NotReady` until the transport is replaced.
 
 ## Decision
-Proposed, not decided: **A + C + E**, plus the capabilities and the Limits-to-options table
-above. D rejected. Needs the owner. Engine builds are separate profiles (multi: `canStop=true`,
-`blocksHost=false`; single: `canStop=false`, `blocksHost=true`).
+Approved by the owner 2026-12-02: A + C + E, plus the capabilities and the Limits-to-options table above. D rejected. Engine builds are separate profiles (multi: `canStop=true`, `blocksHost=false`; single: `canStop=false`, `blocksHost=true`).
+
+Resolved questions:
+- Capabilities come from the profile; an adapter may supply defaults for an engine whose profile omits them (GTP).
+- Profile files belong to the integrator (gomoku-vn passes the text to `gomo_create`); the library ships examples only.
+- An option sent while a search runs is refused with `Busy`; nothing is queued silently.
+- `Desynced` is entered only for an explicit engine ERROR line; a V3 command-drop race is reported through `Busy` and the search timeout.
 
 ## Open questions
-- Capabilities declared by the integrator through the profile only, or also by the adapter's own
-  knowledge (for GTP)?
-- Who owns the Rapfi V3 profile files, one per build (library repo or gomoku-vn)? gomoku-vn passes
-  the text at runtime (`gomo_create`).
-- Should an option sent while a search runs be queued, refused (`Busy`) or applied to the next
-  search? (Rapfi V3 drops commands while thinking, AUD-08.)
-- Is `Desynced` also entered for a V3 command-drop race, or only for the explicit ERROR line?

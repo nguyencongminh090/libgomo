@@ -2,7 +2,7 @@
 id: profile-request-encoder
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -58,13 +58,6 @@ Every search script begins with `YXBLOCKRESET` (the whole list is re-sent on a r
 gomoku-vn (2026-12-02).
 
 ## Decision
-Proposed, not decided: **C**, starting with A for Rapfi V3. Needs the `Rules` and
-`BoardLayout` extension keys named in the profile (`caro`, `yxblock`) agreed with gomoku-vn.
+Approved by the owner 2026-12-02: C, starting with A for Rapfi V3, with the `Rules` and `BoardLayout` extension keys (`caro`, `yxblock`) as accepted by gomoku-vn. `rootExclusions` is a full replace per search (`YXBLOCKRESET`, then `YXBLOCK` with every excluded cell, then `DONE`; an empty list writes no `YXBLOCK`); first-move zones stay app-side.
 
 ## Open questions
-- Answered by gomoku-vn: root exclusions are per search and the encoder resets with `YXBLOCKRESET`
-  at the start of every search script; key names accepted; first-move zones are app-side.
-- Answered by gomoku-vn: `rootExclusions` is the complete list for one search. A retry sends
-  `YXBLOCKRESET`, then `YXBLOCK` with every excluded cell so far plus the new one, then `DONE`;
-  nothing relies on engine-side accumulation. The next move starts with `YXBLOCKRESET` only. The
-  option is therefore a full replace per search, and an empty list writes no `YXBLOCK` block.

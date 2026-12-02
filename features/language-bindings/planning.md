@@ -2,7 +2,7 @@
 id: language-bindings
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -56,12 +56,11 @@ Event schema: versioned (`{"v":1,"type":"info",...}`), `sideToMove` and Black-vi
 every `info`, fields as in `search_event.hpp`.
 
 ## Decision
-Proposed, not decided: **A**, **C** with D as a thin wrapper, and a spike in gomoku-vn (P3) that
-replays its golden fixtures through `gomo.wasm` before the API is frozen.
+Approved by the owner 2026-12-02: A, C with D as a thin wrapper, and a spike in gomoku-vn (P3) that replays its golden fixtures through `gomo.wasm` before the API is frozen. The profile text is passed to `gomo_create` at runtime.
+
+Resolved questions:
+- First deliverable: a CMake preset producing `gomo.wasm` and its JS glue; an npm-style tarball comes later.
+- The JSON schema carries an integer `schemaVersion`; while there is no release, a breaking change bumps it and the C API follows the same number.
+- The JSON schema draft goes to gomoku-vn once these plannings are approved.
 
 ## Open questions
-- Is the first deliverable a CMake preset and an npm-style tarball, or only the two files?
-- Decided by gomoku-vn: the profile text is passed to `gomo_create` at runtime. Still to do: the
-  JSON schema (events, rules, position, limits, options, capabilities) is sent to gomoku-vn for
-  its P3 spike plan once these plannings are approved.
-- Versioning of the JSON schema and the C API while the library has no release.

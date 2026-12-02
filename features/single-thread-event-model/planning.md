@@ -2,7 +2,7 @@
 id: single-thread-event-model
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-11-29
 supersedes: []
@@ -79,16 +79,10 @@ Targets: split thread-using code (`gomo_transport` stream/process, blocking help
 `ThreadScheduler`) from thread-free code so a WASM build links no `Threads`.
 
 ## Decision
-Proposed, not decided: **A + D (+ F later)**, with the target split. The deadline stays
-best-effort: on a build that cannot stop and blocks the host, `DeadlineEngine` cannot fire, and the
-library says so through a capability (`engine-capabilities-options`) instead of promising it. A keeps the adapters' locking
-proven by tsan; D reuses the current deadline logic. Each of B, C, E remains open if the owner
-prefers it.
+Approved by the owner 2026-12-02: A + D (+ F later), with the target split. The deadline stays best-effort: on a build that cannot stop and blocks the host, `DeadlineEngine` cannot fire, and the library says so through a capability (`engine-capabilities-options`). A transport may be required never to call the listener inside `writeLine`; `blocking_search` is not needed in WASM.
+
+Resolved questions:
+- The Worker deadline is turnTime plus one stop; the server holds the hard deadline, so no `grace` semantics.
+- The blocked-write findings of the 2026-12-02 review are fixed first, each in its own todo.
 
 ## Open questions
-Answered by gomoku-vn (2026-12-02): a transport may be required never to call the listener inside
-`writeLine` (option A); `blocking_search` is not needed in WASM.
-
-- Does the soft deadline in the Worker also need `grace` semantics, or only turnTime plus one
-  stop (the server holds the hard deadline)?
-- Do the blocked-write findings of the 2026-12-02 review get fixed first, in their own todos?

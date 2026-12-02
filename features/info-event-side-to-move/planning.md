@@ -2,7 +2,7 @@
 id: info-event-side-to-move
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -64,16 +64,9 @@ Checked with libgomo's real `parseGomocupLine` on `gomoku-vn/server/tests/fixtur
   profile and read with the event, or normalise in a helper. Needs the Rapfi fixtures to decide.
 
 ## Decision
-Proposed, not decided: **A + the helper from C**, win rate perspective declared in the profile.
-The mate and win rate formats are now checked (evidence above); two parser/profile changes follow
-from it: `+M*`/`-M*` and the Rapfi V3 detail-block frame for win rate.
+Approved by the owner 2026-12-02: A + the helper from C, win rate perspective declared in the profile. Unknown-distance mate gets new kinds `Score::Kind::MateUnknown` and `MatedUnknown` (agreed with gomoku-vn); the todo lists the `switch` statements to update. The detail block is covered by `frame-typed-fields`.
+
+Resolved questions:
+- The side is the one to move at search start (the root); candidate lines of a ponder search keep that perspective.
 
 ## Open questions
-- Unknown-distance mate: decided with gomoku-vn: new kinds, not `MateIn` with an empty distance.
-  Proposed `Score::Kind::MateUnknown` and `MatedUnknown` (the pair mirrors `MateIn`/`MatedIn`,
-  `value` unused). Adding enumerators can break `switch` statements under warnings-as-errors
-  (CLI view models); the todo lists them.
-- The `INFO ... PV DONE` detail block: see `frame-typed-fields` (a frame cannot yield typed fields
-  today).
-- Is the side the one to move at search start, or at the PV's first move (they match for the
-  best line, not for candidate lines of a ponder search)?

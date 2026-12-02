@@ -2,7 +2,7 @@
 id: frame-typed-fields
 type: planning
 size: L
-status: draft
+status: approved
 owner: claude
 created: 2026-12-02
 supersedes: []
@@ -75,20 +75,10 @@ aggregator's rule; gomoku-vn's rule above is the first input to `library-use-cas
   does today; no gain for them.
 
 ## Decision
-Proposed, not decided: **A**. It keeps updates for new Rapfi versions in profile text, and the
-same mechanism covers any engine that prints a labelled block.
+Approved by the owner 2026-12-02: A. It keeps updates for new Rapfi versions in profile text, and the same mechanism covers any engine that prints a labelled block. The iteration rule belongs to the aggregator (`library-use-case-layer`); `NUMPV` becomes `std::optional<int> pvCount` on `InfoEvent` (settled with gomoku-vn 2026-12-02, rule in the planning history).
+
+Resolved questions:
+- The detail block and the `MESSAGE` line of one iteration give two events until an aggregator exists.
+- `INFO WINRATE 1` is 1.0 on a 0..1 scale; the profile declares the scale, so a build with another scale is a profile change.
 
 ## Open questions
-- Settled with gomoku-vn (2026-12-02): the iteration rule belongs to the aggregator
-  (`library-use-case-layer`), not to a frame. `NUMPV` becomes a typed optional member of
-  `InfoEvent` (proposed `std::optional<int> pvCount`, appended at the end so aggregate
-  initialisation and `==` keep working; shown in the JSON schema), not a `CustomEvent` field.
-  Their rule needs exactly three fields per event: PV index (candidate `rank` = index + 1), `pvCount`
-  and `depth`. An iteration starts when index 0 appears again and is complete with `pvCount`
-  distinct indexes. When `NUMPV` is missing from a block they treat that iteration as complete as it
-  is (Purpose.js: `size === (numpv || size)`, corrected by gomoku-vn); the aggregator should offer the
-  same fallback, which is one more reason to carry `pvCount` on every `InfoEvent`.
-- The block and the `MESSAGE` line of one iteration give two events; acceptable until an
-  aggregator exists?
-- Does `INFO WINRATE 1` mean 1.0 (a 0..1 fraction) in every build? (`0.385981` and `1` in the
-  fixtures.)
