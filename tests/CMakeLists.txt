@@ -555,3 +555,18 @@ gomo_enable_warnings(gomo_json_tests)
 foreach(group codec events types)
   add_test(NAME wkr12_${group} COMMAND gomo_json_tests "-tc=wkr12_${group}*")
 endforeach()
+
+# WKR-13: handle-based JSON C API (include/gomo/c/gomo.h).
+add_executable(gomo_c_tests main.cpp c/wkr13_c_api_test.cpp)
+target_link_libraries(gomo_c_tests PRIVATE gomo::c gomo::json)
+target_compile_definitions(gomo_c_tests PRIVATE
+  GOMO_WKR13_PROFILE="${PROJECT_SOURCE_DIR}/apps/gomo-cli/examples/rapfi-v3.ext")
+if(UNIX)
+  target_link_libraries(gomo_c_tests PRIVATE gomo::process)
+  add_dependencies(gomo_c_tests fake_gomocup)
+  target_compile_definitions(gomo_c_tests PRIVATE GOMO_FAKE_GOMOCUP="$<TARGET_FILE:fake_gomocup>")
+endif()
+target_include_directories(gomo_c_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
+gomo_enable_warnings(gomo_c_tests)
+add_test(NAME wkr13_drive COMMAND gomo_c_tests "-tc=wkr13_drive*")
+add_test(NAME wkr13_bad_input COMMAND gomo_c_tests "-tc=wkr13_bad_input*")

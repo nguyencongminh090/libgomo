@@ -116,6 +116,12 @@ add_library(gomo_katagomo STATIC src/katagomo/katagomo_engine.cpp src/katagomo/k
 gomo_configure_library(katagomo)
 target_link_libraries(gomo_katagomo PUBLIC gomo::core gomo::parse ${gomo_adapter_transport})
 
+# Handle-based JSON C API (ADR-12). Thread-free when GOMO_ENABLE_THREADS=OFF.
+add_library(gomo_c STATIC src/c/gomo_c.cpp)
+gomo_configure_library(c)
+target_link_libraries(gomo_c PRIVATE gomo::core gomo::parse gomo::profile gomo::json gomo::pump
+                                     gomo::deadline gomo::gomocup)
+
 if(GOMO_ENABLE_THREADS AND UNIX)
   add_library(gomo_process STATIC src/process/process_transport.cpp)
   gomo_configure_library(process)

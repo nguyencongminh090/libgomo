@@ -12,6 +12,18 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-03 WKR-13 done. Added the handle-based JSON C API target `gomo_c` (`gomo::c`) with pure
+ISO C11 header `include/gomo/c/gomo.h` and `src/c/gomo_c.cpp` (`gomo_schema_version`,
+`gomo_create`, `gomo_last_error`, `gomo_destroy`, `gomo_set_writer`, `gomo_poll_command`,
+`gomo_set_sink`, `gomo_poll`, `gomo_set_rules`, `gomo_set_options`, `gomo_start_search`,
+`gomo_feed_line`, `gomo_feed_closed`, `gomo_tick`, `gomo_stop`, `gomo_send_raw`,
+`gomo_capabilities`, `gomo_state`, `gomo_engine_info`, `gomo_free`), backed by a single-thread
+unit-preserving `UnitPumpTransport` and `ManualScheduler` under `DeadlineEngine`. Verified with C11
+header compile check, `wkr13_drive` and `wkr13_bad_input` (default and tsan, including driving
+`fake_gomocup` through the C API), `scripts/check-thread-free-deps.sh`, and the full `WKR-13-suite`
+(389/389 CTest including Release build and installed-package consumer, 7 optional live skipped, plus
+core-deps, format, doc-comments, line-length and harness checks). See `AUD-20`.
+
 2026-12-03 WKR-12 done. Added the pure, thread-free, exception-free `gomo_json` (`gomo::json`)
 target linking `gomo::core` (`include/gomo/json/{error,writer,reader,schema,json}.hpp` and
 `src/json/{writer,reader,schema}.cpp`): hand-written RFC 8259 writer and recursive-descent reader
@@ -139,7 +151,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- WKR-13 is the next worker todo (handle-based JSON C API on top of `gomo_json`; share the v1 JSON schema in `docs/audit/AUD-19-json-layer-schema.md` with gomoku-vn).
+- WKR-14 is the next worker todo (Emscripten preset producing `gomo.wasm` + JS glue and Worker transport; replay gomoku-vn golden fixtures before freezing the C API).
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed

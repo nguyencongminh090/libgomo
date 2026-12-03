@@ -3734,7 +3734,7 @@
         "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-13-bad-input",
@@ -3744,7 +3744,7 @@
         "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr13_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-14-build",
@@ -3914,7 +3914,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-14-suite",

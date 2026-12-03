@@ -1,3 +1,4 @@
+#include "gomo/c/gomo.h"
 #include "gomo/core/position.hpp"
 #include "gomo/engine/deadline_engine.hpp"
 #include "gomo/engine/manual_scheduler.hpp"
@@ -60,9 +61,13 @@ int main() {
     if (first.coord || scheduler.pending() != 1) return 1;
     pump.pump();
     pump.close();
-    const auto roundTrip = gomo::json::readLimits(gomo::json::toJson(limits));
+    const auto   roundTrip = gomo::json::readLimits(gomo::json::toJson(limits));
+    gomo_engine* cHandle   = gomo_create(nullptr);
+    const bool   cOk       = cHandle != nullptr && gomo_schema_version() == 1 &&
+                     gomo::json::readCapabilities(gomo_capabilities(cHandle)).has_value();
+    gomo_destroy(cHandle);
     return first.coord == gomo::Coord{7, 7} && scheduler.pending() == 0 &&
-                   profile.commandNames().empty() && roundTrip && *roundTrip == limits
+                   profile.commandNames().empty() && roundTrip && *roundTrip == limits && cOk
                ? 0
                : 1;
 }

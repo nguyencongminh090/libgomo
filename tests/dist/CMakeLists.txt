@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 project(libgomo_consumer LANGUAGES CXX)
 
 find_package(libgomo REQUIRED CONFIG PATHS "${package_dir}" NO_DEFAULT_PATH)
-foreach(name core pump parse json profile deadline gomocup gtp katagomo)
+foreach(name core pump parse json profile deadline gomocup gtp katagomo c)
   if(NOT TARGET gomo::${name})
     message(FATAL_ERROR "The package is missing gomo::${name}")
   endif()
@@ -25,7 +25,7 @@ endif()
 
 add_executable(consumer main.cpp)
 target_link_libraries(consumer PRIVATE gomo::gomocup gomo::gtp gomo::katagomo
-                                       gomo::deadline gomo::profile gomo::json)
+                                       gomo::deadline gomo::profile gomo::json gomo::c)
 if(expect_threads)
   target_link_libraries(consumer PRIVATE gomo::engine)
   target_compile_definitions(consumer PRIVATE GOMO_TEST_THREADS)

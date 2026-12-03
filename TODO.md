@@ -1,7 +1,6 @@
 # TODO
 
 ## Backlog
-- [ ] **WKR-13.** Handle-based JSON C API - size M - [detail](docs/todo/WKR-13-c-api.md)
 - [ ] **WKR-14.** Emscripten preset and Worker transport - size M - [detail](docs/todo/WKR-14-wasm-preset-worker-transport.md)
 
 ## Active
@@ -63,3 +62,4 @@
 - [x] **WKR-10.** Fatal error patterns and the Desynced state - size M - [detail](docs/todo/WKR-10-fatal-desync.md)
 - [x] **WKR-11.** Profile request template for Rapfi V3 - size M - [detail](docs/todo/WKR-11-profile-request-template.md)
 - [x] **WKR-12.** gomo_json writer and reader - size M - [detail](docs/todo/WKR-12-json-layer.md)
+- [x] **WKR-13.** Handle-based JSON C API - size M - [detail](docs/todo/WKR-13-c-api.md)
