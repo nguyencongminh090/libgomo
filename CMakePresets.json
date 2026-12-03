@@ -35,12 +35,32 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "wasm",
+      "displayName": "Emscripten WebAssembly (-Oz -flto), Ninja, thread-free",
+      "description": "Builds build/wasm/gomo.wasm and build/wasm/gomo.js with Emscripten (ADR-12).",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/wasm",
+      "toolchainFile": "${sourceDir}/cmake/emscripten-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "MinSizeRel",
+        "CMAKE_CXX_FLAGS_MINSIZEREL": "-Oz -flto -DNDEBUG",
+        "CMAKE_EXE_LINKER_FLAGS_MINSIZEREL": "-Oz -flto",
+        "GOMO_ENABLE_THREADS": "OFF",
+        "GOMO_BUILD_WASM": "ON",
+        "GOMO_WARNINGS_AS_ERRORS": "ON",
+        "BUILD_TESTING": "OFF",
+        "GOMO_BUILD_CLI": "OFF",
+        "GOMO_BUILD_EXAMPLES": "OFF"
+      }
     }
   ],
   "buildPresets": [
     { "name": "default", "configurePreset": "default" },
     { "name": "tsan", "configurePreset": "tsan" },
-    { "name": "release", "configurePreset": "release" }
+    { "name": "release", "configurePreset": "release" },
+    { "name": "wasm", "configurePreset": "wasm" }
   ],
   "testPresets": [
     {

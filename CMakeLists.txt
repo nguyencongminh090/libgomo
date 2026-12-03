@@ -16,6 +16,8 @@ option(BUILD_TESTING "Build the native test suite" ON)
 option(GOMO_BUILD_CLI "Build the gomo-cli terminal app (POSIX only)" OFF)
 # Example programs in examples/ (POSIX only); the presets turn it on so they cannot rot.
 option(GOMO_BUILD_EXAMPLES "Build the example programs" OFF)
+# WebAssembly module (gomo.wasm + gomo.js) built with Emscripten (ADR-12).
+option(GOMO_BUILD_WASM "Build gomo.wasm and its JS glue (Emscripten only)" OFF)
 
 function(gomo_enable_warnings target)
   if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -126,6 +128,36 @@ if(GOMO_ENABLE_THREADS AND UNIX)
   add_library(gomo_process STATIC src/process/process_transport.cpp)
   gomo_configure_library(process)
   target_link_libraries(gomo_process PUBLIC gomo::transport)
+endif()
+
+if(GOMO_BUILD_WASM)
+  if(NOT EMSCRIPTEN)
+    message(FATAL_ERROR "GOMO_BUILD_WASM requires the Emscripten toolchain (use --preset wasm).")
+  endif()
+  add_executable(gomo_wasm src/wasm/gomo_wasm.cpp)
+  target_link_libraries(gomo_wasm PRIVATE gomo::c)
+  gomo_enable_warnings(gomo_wasm)
+  set(gomo_wasm_exports
+    "_gomo_schema_version,_gomo_create,_gomo_last_error,_gomo_destroy,_gomo_set_writer,"
+    "_gomo_poll_command,_gomo_set_sink,_gomo_poll,_gomo_set_rules,_gomo_set_options,"
+    "_gomo_start_search,_gomo_feed_line,_gomo_feed_closed,_gomo_tick,_gomo_stop,"
+    "_gomo_send_raw,_gomo_capabilities,_gomo_state,_gomo_engine_info,_gomo_free,_malloc,_free")
+  string(JOIN "" gomo_wasm_exports_str ${gomo_wasm_exports})
+  set_target_properties(gomo_wasm PROPERTIES
+    OUTPUT_NAME "gomo"
+    SUFFIX ".js"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+  target_link_options(gomo_wasm PRIVATE
+    "--no-entry"
+    "-sMODULARIZE=1"
+    "-sEXPORT_NAME=createGomoModule"
+    "-sENVIRONMENT=web,worker,node"
+    "-sALLOW_MEMORY_GROWTH=1"
+    "-sALLOW_TABLE_GROWTH=1"
+    "-sFILESYSTEM=0"
+    "-sNO_EXIT_RUNTIME=1"
+    "-sEXPORTED_FUNCTIONS=${gomo_wasm_exports_str}"
+    "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,stringToUTF8,lengthBytesUTF8,addFunction,removeFunction")
 endif()
 
 set(GOMO_INSTALL_CMAKEDIR "${CMAKE_INSTALL_LIBDIR}/cmake/libgomo")

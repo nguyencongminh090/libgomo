@@ -3754,7 +3754,7 @@
         "cmake --preset wasm && cmake --build --preset wasm && test -f build/wasm/gomo.wasm"
       ],
       "checked_by": "cmake --preset wasm && cmake --build --preset wasm && test -f build/wasm/gomo.wasm",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-14-replay",
@@ -3764,7 +3764,7 @@
         "manual: run the replay script with the gomoku-vn fixtures and compare the events"
       ],
       "checked_by": "manual: run the replay script with the gomoku-vn fixtures and compare the events",
-      "passes": false
+      "passes": true
     },
     {
       "id": "TRANS-01-suite",
@@ -3924,7 +3924,7 @@
         "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs"
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
-      "passes": false
+      "passes": true
     }
   ]
 }

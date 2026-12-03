@@ -12,6 +12,19 @@ links: [LIVE-04-engine-destructor-closes-transport, AUD-13-engine-destructor-clo
 Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
+2026-12-03 WKR-14 done. Added the Emscripten `wasm` CMake preset (`CMakePresets.json`,
+`cmake/emscripten-toolchain.cmake`, `GOMO_BUILD_WASM` / `gomo_wasm` in `CMakeLists.txt`,
+`src/wasm/gomo_wasm.cpp`) producing `build/wasm/gomo.wasm` (549,617 B / 536.7 KiB raw, 234.8 KiB
+gzip -9) and `build/wasm/gomo.js` (15,782 B / 15.4 KiB raw, 5.2 KiB gzip -9) at `-Oz -flto`
+(`docs/notes/2026-12-03-wasm-size.md`), plus the JS `WorkerTransport`
+(`bindings/wasm/worker_transport.mjs`: `'\n'` unit grouping, buffered output pump during
+synchronous `sendCommand`, deadline `tick()`, single-thread `terminate()`). Verified all four
+gomoku-vn Rapfi V3 golden fixtures (79 detail blocks + 79 summary info events, `blackView` sign
+flip, `mateIn`, `BOARD`/`YXBLOCK` unit grouping, push `gomo_set_sink` callback) in Node via
+`tests/wasm/replay_fixtures.mjs`, `scripts/check-thread-free-deps.sh`, and the full `WKR-14-suite`
+(389/389 CTest including Release build and installed-package consumer, 7 optional live skipped,
+plus core-deps, format, doc-comments, line-length and harness checks). See `AUD-21`.
+
 2026-12-03 WKR-13 done. Added the handle-based JSON C API target `gomo_c` (`gomo::c`) with pure
 ISO C11 header `include/gomo/c/gomo.h` and `src/c/gomo_c.cpp` (`gomo_schema_version`,
 `gomo_create`, `gomo_last_error`, `gomo_destroy`, `gomo_set_writer`, `gomo_poll_command`,
@@ -151,7 +164,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- WKR-14 is the next worker todo (Emscripten preset producing `gomo.wasm` + JS glue and Worker transport; replay gomoku-vn golden fixtures before freezing the C API).
+- All WKR-01..WKR-14 worker todos are done. Next: owner review of `gomo.wasm` size (536.7 KiB raw / 234.8 KiB gzip -9 vs ~500 KiB raw reference) and gomoku-vn P3 integration spike before freezing the v1 C API / JSON schema.
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
   order (scheduler, pump, thread-free targets, writeLines, Score kinds, InfoEvent fields, typed
