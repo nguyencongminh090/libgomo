@@ -1,6 +1,8 @@
 #include <doctest.h>
 
 #include <chrono>
+#include <format>
+#include <limits>
 #include <string>
 
 #include "gomo/core/token.hpp"
@@ -264,6 +266,14 @@ TEST_CASE("gram01_double: decimal doubles need a digit, so inf and nan are rejec
     CHECK(lex::formatDouble(1e3) == "1000");
     for (const double value : {0.1, -1.5, 1e-7, 12345.678, 1e300}) {
         CHECK(lex::parseDouble(lex::formatDouble(value)) == value);
+    }
+}
+
+TEST_CASE("double tokens preserve default formatting at binary64 extremes") {
+    using Limits = std::numeric_limits<double>;
+    for (double value : {-0.0, 1e5, 1e-5, Limits::denorm_min(), Limits::min(), Limits::max(),
+                         Limits::lowest(), Limits::infinity(), Limits::quiet_NaN()}) {
+        CHECK(lex::formatDouble(value) == std::format("{}", value));
     }
 }
 

@@ -2,7 +2,6 @@
 
 #include <charconv>
 #include <cmath>
-#include <format>
 #include <limits>
 #include <string>
 
@@ -198,42 +197,47 @@ std::string formatInt(std::int64_t value) { return std::to_string(value); }
 std::string formatCount(std::int64_t count) { return formatInt(count); }
 
 std::string formatRange(const Range& range) {
-    if (range.high) return std::format("{}-{}", range.low, *range.high);
+    if (range.high) return formatInt(range.low) + "-" + formatInt(*range.high);
     return formatInt(range.low);
 }
 
 std::string formatScore(const Score& score) {
     switch (score.kind) {
     case Score::Kind::Eval: return formatInt(score.value);
-    case Score::Kind::MateIn: return std::format("+M{}", score.value);
-    case Score::Kind::MatedIn: return std::format("-M{}", score.value);
+    case Score::Kind::MateIn: return std::string{"+M"} + formatInt(score.value);
+    case Score::Kind::MatedIn: return std::string{"-M"} + formatInt(score.value);
     case Score::Kind::MateUnknown: return "+M*";
     case Score::Kind::MatedUnknown: return "-M*";
     }
     return formatInt(score.value);
 }
 
-std::string formatCoord(Coord coord) { return std::format("{},{}", coord.x, coord.y); }
+std::string formatCoord(Coord coord) { return formatInt(coord.x) + "," + formatInt(coord.y); }
 
 std::optional<std::string> formatLabel(Coord coord) {
     if (coord.x < 0 || coord.x > 25 || coord.y < 0 || coord.y == std::numeric_limits<int>::max()) {
         return std::nullopt;
     }
-    return std::format("{}{}", static_cast<char>('A' + coord.x), coord.y + 1);
+    return static_cast<char>('A' + coord.x) + formatInt(coord.y + 1);
 }
 
 std::string formatMove(const RelativeMove& move) {
-    return std::format("{},{},{}", move.coord.x, move.coord.y, static_cast<int>(move.stone));
+    return formatCoord(move.coord) + "," + formatInt(static_cast<int>(move.stone));
 }
 
 std::string formatPercentRate(double rate) { return formatDouble(rate * 100.0); }
 
 std::string formatUnitRate(double rate) { return formatDouble(rate); }
 
-std::string formatDouble(double value) { return std::format("{}", value); }
+std::string formatDouble(double value) {
+    // Shortest binary64 decimal needs at most 17 digits plus sign, point and exponent.
+    char       buffer[32];
+    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
+    return {buffer, result.ptr};
+}
 
 std::string formatDuration(std::chrono::milliseconds duration) {
-    return std::format("{}ms", duration.count());
+    return formatInt(duration.count()) + "ms";
 }
 
 std::optional<Token> parseToken(TokenKind kind, std::string_view text) {

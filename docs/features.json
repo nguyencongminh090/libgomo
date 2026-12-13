@@ -4044,7 +4044,7 @@
         "cmake --preset wasm && cmake --build --preset wasm && node scripts/check-wasm-size.mjs"
       ],
       "checked_by": "cmake --preset wasm && cmake --build --preset wasm && node scripts/check-wasm-size.mjs",
-      "passes": false
+      "passes": true
     }
   ]
 }
