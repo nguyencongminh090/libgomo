@@ -573,3 +573,4 @@ target_include_directories(gomo_c_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/thi
 gomo_enable_warnings(gomo_c_tests)
 add_test(NAME wkr13_drive COMMAND gomo_c_tests "-tc=wkr13_drive*")
 add_test(NAME wkr13_bad_input COMMAND gomo_c_tests "-tc=wkr13_bad_input*")
+add_test(NAME wkr18_fields COMMAND gomo_c_tests "-tc=wkr18_fields*")

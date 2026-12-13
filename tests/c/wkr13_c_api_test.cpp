@@ -612,3 +612,36 @@ TEST_CASE("wkr13_bad_input: calls during search, unsupported, write fail, desync
     gomo_destroy(midSearch);
     CHECK(sinkCallsDuringDestroy == 0);
 }
+
+TEST_CASE("wkr18_fields: v1 search flags reach the request and reset between searches") {
+    const auto limits = readSearchLimits(R"({"multiPv":3,"minSecondMoveDistance":4,"maxDepth":8})");
+    REQUIRE(limits);
+    const auto pos = readPosition(kEmpty15x15);
+    REQUIRE(pos);
+    SearchRequest request{{}, *pos, limits->limits};
+    limits->applyFlags(request);
+    CHECK(request.multiPv == 3);
+    CHECK(request.minSecondMoveDistance == 4);
+    CHECK(request.limits.maxDepth == 8);
+
+    const auto defaults = readSearchLimits("{}");
+    REQUIRE(defaults);
+    defaults->applyFlags(request);
+    CHECK(request.multiPv == 1);
+    CHECK(request.minSecondMoveDistance == 0);
+
+    EngineGuard engine{gomo_create(readFileText(GOMO_WKR13_PROFILE).c_str())};
+    REQUIRE(engine.handle);
+    REQUIRE(parseResult(
+                gomo_start_search(engine, kEmpty15x15,
+                                  R"({"schemaVersion":1,"multiPv":3,"minSecondMoveDistance":4})"))
+                .ok);
+    const auto commands = drainCommands(engine);
+    REQUIRE_FALSE(commands.empty());
+    CHECK(commands.back() == "YXNBEST 3");
+    REQUIRE(parseResult(gomo_feed_line(engine, "7,7")).ok);
+    REQUIRE(parseResult(gomo_start_search(engine, kEmpty15x15, "{}")).ok);
+    const auto next = drainCommands(engine);
+    REQUIRE_FALSE(next.empty());
+    CHECK(next.back() == "BEGIN");
+}

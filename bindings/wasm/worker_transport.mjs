@@ -179,6 +179,7 @@ export class WorkerTransport {
     return result;
   }
 
+  // The v1 limits object carries multiPv and minSecondMoveDistance unchanged to the C API.
   startSearch(position, limits = {}) {
     this.#assertAlive();
     const posJson = typeof position === 'string' ? position : JSON.stringify(position);

@@ -15,6 +15,7 @@
 #include "gomo/core/rules.hpp"
 #include "gomo/core/score.hpp"
 #include "gomo/core/search_event.hpp"
+#include "gomo/core/search_request.hpp"
 #include "gomo/core/value.hpp"
 #include "gomo/json/error.hpp"
 
@@ -83,6 +84,22 @@ struct ApiResult {
 [[nodiscard]] std::expected<Rules, JsonError> readRules(std::string_view text);
 /// Decodes a Position JSON document through `Position::create` and `Position::play`.
 [[nodiscard]] std::expected<Position, JsonError> readPosition(std::string_view text);
+/// Holds the limits and per-search flags from the second startSearch argument.
+struct SearchLimits {
+    Limits limits{};                  ///< Resource limits passed through the deadline engine.
+    int    multiPv{1};                ///< Requested principal variation count.
+    int    minSecondMoveDistance{0};  ///< Zero disables the distance constraint.
+
+    /// Applies per-search flags to the adapter-built request.
+    void applyFlags(SearchRequest& request) const {
+        request.multiPv               = multiPv;
+        request.minSecondMoveDistance = minSecondMoveDistance;
+    }
+};
+
+/// Decodes the v1 startSearch limits object, including optional per-search flags.
+[[nodiscard]] std::expected<SearchLimits, JsonError> readSearchLimits(std::string_view text);
+
 /// Decodes a Limits JSON document.
 [[nodiscard]] std::expected<Limits, JsonError> readLimits(std::string_view text);
 /// Decodes a Capabilities JSON document.

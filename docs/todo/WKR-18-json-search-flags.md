@@ -2,7 +2,7 @@
 id: WKR-18-json-search-flags
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-12-13
 supersedes: []

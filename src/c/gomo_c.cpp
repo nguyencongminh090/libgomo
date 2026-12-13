@@ -295,11 +295,23 @@ struct gomo_engine {
         gomo_engine& owner_;
     };
 
+    // DeadlineEngine forwards only resource limits. The single-thread handle supplies the
+    // current flags when GomocupEngine synchronously encodes the request, before any writes.
+    RequestEncoder withSearchFlags(RequestEncoder encoder) {
+        if (!encoder) return {};
+        return [this, encode = std::move(encoder)](const SearchRequest& request) {
+            if (search_.multiPv == 1 && search_.minSecondMoveDistance == 0) return encode(request);
+            auto flagged = request;
+            search_.applyFlags(flagged);
+            return encode(flagged);
+        };
+    }
+
     explicit gomo_engine(CompiledProfile&& cfg)
-        : winratePerspective_(cfg.winratePerspective), sink_(*this),
-          gomocup_(transport_, std::move(cfg.parser), std::move(cfg.encoder), std::move(cfg.frames),
-                   std::move(cfg.blocks), cfg.capabilities, std::move(cfg.options),
-                   std::move(cfg.fatalErrors)),
+        : winratePerspective_(cfg.winratePerspective), sink_(*this), hasEncoder_(bool(cfg.encoder)),
+          gomocup_(transport_, std::move(cfg.parser), withSearchFlags(std::move(cfg.encoder)),
+                   std::move(cfg.frames), std::move(cfg.blocks), cfg.capabilities,
+                   std::move(cfg.options), std::move(cfg.fatalErrors)),
           deadline_(gomocup_, DeadlineEngine::Options{}, scheduler_) {}
 
     // Close transport while both DeadlineEngine and GomocupEngine are still alive so an active
@@ -329,6 +341,8 @@ struct gomo_engine {
     ManualScheduler         scheduler_;
     UnitPumpTransport       transport_;
     BridgeSink              sink_;
+    const bool              hasEncoder_;
+    SearchLimits            search_;
     GomocupEngine           gomocup_;
     DeadlineEngine          deadline_;
     gomo_event_cb           sinkCb_{nullptr};
@@ -490,10 +504,14 @@ const char* gomo_start_search(gomo_engine* engine, const char* position_json,
         }
         const auto pos = readPosition(position_json);
         if (!pos) return engine->errorResult(ResultCode::InvalidJson, pos.error().message);
-        const auto lim = readLimits(limits_json);
+        const auto lim = readSearchLimits(limits_json);
         if (!lim) return engine->errorResult(ResultCode::InvalidJson, lim.error().message);
 
-        if (const auto started = engine->deadline_.startSearch(*pos, *lim, engine->sink_);
+        if (!engine->hasEncoder_ && (lim->multiPv != 1 || lim->minSecondMoveDistance != 0)) {
+            return engine->engineErrorResult(EngineError::Unsupported);
+        }
+        engine->search_ = *lim;
+        if (const auto started = engine->deadline_.startSearch(*pos, lim->limits, engine->sink_);
             !started) {
             return engine->engineErrorResult(started.error());
         }

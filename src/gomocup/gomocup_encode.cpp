@@ -50,7 +50,8 @@ EncodedRequest gomocupRequestWithOptions(const SearchRequest&        request,
                                          const profile::OptionTable& options) {
     const Position& position = request.position;
     if (!request.rules.extensions.empty() || position.layout() != BoardLayout{} ||
-        !request.rootExclusions.empty() || request.multiPv != 1) {
+        !request.rootExclusions.empty() || request.multiPv != 1 ||
+        request.minSecondMoveDistance != 0) {
         return std::unexpected(EngineError::Unsupported);
     }
     auto lines = gomocupSetupWithOptions(request, options);

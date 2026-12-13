@@ -22,6 +22,8 @@ struct SearchRequest {
     std::vector<Coord> rootExclusions{};
     /// Principal variations wanted from this search (1 = single PV; capped by maxMultiPv, ADR-13).
     int multiPv{1};
+    /// Minimum distance between the first mover's first two stones (0 disables it, ADR-13).
+    int minSecondMoveDistance{0};
 };
 
 /// The lines of one encoded search request, or why it cannot be sent.

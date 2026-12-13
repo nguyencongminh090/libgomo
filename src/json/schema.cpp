@@ -1186,12 +1186,13 @@ std::expected<Position, JsonError> readPosition(std::string_view text) {
     return std::move(*pos);
 }
 
-std::expected<Limits, JsonError> readLimits(std::string_view text) {
+std::expected<SearchLimits, JsonError> readSearchLimits(std::string_view text) {
     const auto parsed = parse(text);
     if (!parsed) return std::unexpected(parsed.error());
     if (const auto ok = checkSchemaVersion(*parsed); !ok) return std::unexpected(ok.error());
 
-    Limits limits;
+    SearchLimits search;
+    auto&        limits = search.limits;
     if (const auto* turnVal = parsed->find("turnTimeMs")) {
         const auto ms = asInt64(*turnVal, "turnTimeMs");
         if (!ms) return std::unexpected(ms.error());
@@ -1212,7 +1213,22 @@ std::expected<Limits, JsonError> readLimits(std::string_view text) {
         if (!nodes) return std::unexpected(nodes.error());
         limits.maxNodes = *nodes;
     }
-    return limits;
+    if (const auto* value = parsed->find("multiPv")) {
+        const auto count = asInt32(*value, "multiPv");
+        if (!count) return std::unexpected(count.error());
+        search.multiPv = *count;
+    }
+    if (const auto* value = parsed->find("minSecondMoveDistance")) {
+        const auto distance = asInt32(*value, "minSecondMoveDistance");
+        if (!distance) return std::unexpected(distance.error());
+        search.minSecondMoveDistance = *distance;
+    }
+    return search;
+}
+
+std::expected<Limits, JsonError> readLimits(std::string_view text) {
+    return readSearchLimits(text).transform(
+        [](const SearchLimits& search) { return search.limits; });
 }
 
 std::expected<Capabilities, JsonError> readCapabilities(std::string_view text) {

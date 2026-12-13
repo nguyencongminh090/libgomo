@@ -72,6 +72,7 @@ const char* gomo_set_rules(gomo_engine* engine, const char* rules_json);
 /// gomo_free().
 const char* gomo_set_options(gomo_engine* engine, const char* options_json);
 
+/// Accepts optional multiPv (default 1) and minSecondMoveDistance (default 0) in limits_json.
 /// Starts a search from `position_json` and `limits_json` (pass `"{}"` for no limits). Emits
 /// encoded protocol units through the writer callback (or outgoing queue) and arms any turn-time
 /// deadline. Returns an ApiResult JSON string valid until the next call on `engine` or
