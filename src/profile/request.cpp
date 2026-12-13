@@ -100,6 +100,7 @@ bool evaluateCondition(RequestCondition condition, const SearchRequest& request)
     case RequestCondition::HasPortals: return !layout.portals.empty();
     case RequestCondition::HasRootExclusions: return !request.rootExclusions.empty();
     case RequestCondition::NoRootExclusions: return request.rootExclusions.empty();
+    case RequestCondition::MultiPv: return request.multiPv > 1;
     }
     return false;
 }
@@ -220,6 +221,11 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
     for (Coord c : request.rootExclusions) {
         if (!pos.contains(c)) return std::unexpected(EngineError::Unsupported);
     }
+    // The profile declares the PV cap; an undeclared cap means single PV (ADR-13).
+    if (request.multiPv < 1) return std::unexpected(EngineError::Unsupported);
+    if (request.multiPv > std::max(1, capabilities.maxMultiPv.value_or(0))) {
+        return std::unexpected(EngineError::Unsupported);
+    }
 
     const bool needsRule = !tmpl.rules.empty() || std::ranges::any_of(tmpl.steps, stepUsesRule);
     const std::string* ruleValue = nullptr;
@@ -239,6 +245,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
     bool                     handledWalls          = false;
     bool                     handledPortals        = false;
     bool                     handledRootExclusions = false;
+    bool                     handledMultiPv        = false;
 
     const auto markLoop = [&](RequestLoop loop) {
         if (loop == RequestLoop::Wall) handledWalls = true;
@@ -254,6 +261,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
                 handledRect = true;
             }
             if (usesPlaceholder(line->line, "{max_moves}")) handledMaxMoves = true;
+            if (line->condition == RequestCondition::MultiPv) handledMultiPv = true;
             if (line->condition == RequestCondition::Torus ||
                 usesPlaceholder(line->line, "{torus}")) {
                 handledTorus = true;
@@ -267,6 +275,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
                                                   : std::string{};
                 }
                 if (key == "torus") return layout.torus ? "1" : "0";
+                if (key == "multi_pv") return lex::formatInt(request.multiPv);
                 return {};
             }));
         } else if (const auto* loop = std::get_if<ForEachStep>(&step)) {
@@ -322,6 +331,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
     if (!request.rootExclusions.empty() && !handledRootExclusions) {
         return std::unexpected(EngineError::Unsupported);
     }
+    if (request.multiPv > 1 && !handledMultiPv) return std::unexpected(EngineError::Unsupported);
     return lines;
 }
 
@@ -371,10 +381,11 @@ std::expected<void, std::string> checkRequestStep(const RequestStep& step) {
         static constexpr std::array<std::string_view, 4> kBase{"width", "height", "rule", "torus"};
         static constexpr std::array<std::string_view, 5> kWithMaxMoves{"width", "height", "rule",
                                                                        "torus", "max_moves"};
-        const std::span<const std::string_view>          allowed =
-            line->condition == RequestCondition::MaxMoves
-                         ? std::span<const std::string_view>{kWithMaxMoves}
-                         : std::span<const std::string_view>{kBase};
+        static constexpr std::array<std::string_view, 5> kWithMultiPv{"width", "height", "rule",
+                                                                      "torus", "multi_pv"};
+        std::span<const std::string_view>                allowed{kBase};
+        if (line->condition == RequestCondition::MaxMoves) allowed = kWithMaxMoves;
+        if (line->condition == RequestCondition::MultiPv) allowed = kWithMultiPv;
         return checkTemplate("line", line->line, allowed);
     }
     if (const auto* loop = std::get_if<ForEachStep>(&step)) {

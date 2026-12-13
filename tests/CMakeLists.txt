@@ -162,7 +162,8 @@ add_executable(gomo_gomocup_tests
   gomocup/wkr04_test.cpp
   gomocup/wkr09_options_test.cpp
   gomocup/wkr10_desync_test.cpp
-  gomocup/wkr11_request_template_test.cpp)
+  gomocup/wkr11_request_template_test.cpp
+  gomocup/wkr15_multi_pv_test.cpp)
 target_link_libraries(gomo_gomocup_tests PRIVATE gomo::gomocup gomo::engine)
 target_include_directories(gomo_gomocup_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 target_compile_definitions(gomo_gomocup_tests PRIVATE
@@ -179,6 +180,7 @@ add_test(NAME wkr10_desync COMMAND gomo_gomocup_tests "-tc=wkr10_desync*")
 add_test(NAME wkr11_loader COMMAND gomo_gomocup_tests "-tc=wkr11_loader*")
 add_test(NAME wkr11_script COMMAND gomo_gomocup_tests "-tc=wkr11_script*")
 add_test(NAME wkr11_root_exclusions COMMAND gomo_gomocup_tests "-tc=wkr11_root_exclusions*")
+add_test(NAME wkr15_multi_pv COMMAND gomo_gomocup_tests "-tc=wkr15_multi_pv*")
 foreach(group sequence rules events warning stop closed rect deadline)
   add_test(NAME gomo_${group} COMMAND gomo_gomocup_tests "-tc=gomo_${group}*")
 endforeach()

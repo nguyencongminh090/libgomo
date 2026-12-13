@@ -1,7 +1,7 @@
 # TODO
 
 ## Backlog
-- [ ] **WKR-15.** Per-search multi-PV in SearchRequest and the request script - size M - [detail](docs/todo/WKR-15-search-request-multi-pv.md)
+- [x] **WKR-15.** Per-search multi-PV in SearchRequest and the request script - size M - [detail](docs/todo/WKR-15-search-request-multi-pv.md)
 - [ ] **WKR-16.** unless= modifier on request steps - size M - [detail](docs/todo/WKR-16-request-unless-modifier.md)
 - [ ] **WKR-17.** Wall second-move distance in SearchRequest and the profile - size M - [detail](docs/todo/WKR-17-second-move-distance.md)
 - [ ] **WKR-18.** multiPv and minSecondMoveDistance in the JSON API - size M - [detail](docs/todo/WKR-18-json-search-flags.md)

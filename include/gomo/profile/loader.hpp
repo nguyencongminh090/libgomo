@@ -51,7 +51,7 @@
 //             terminator="<end>"   (WKR-11, ADR-09)
 //       Appends one ordered step to Profile::request. Conditions: always, square, rect, max_moves,
 //       torus, empty_board, has_board_entries, no_moves, has_moves, has_walls, has_portals,
-//       has_root_exclusions, no_root_exclusions.
+//       has_root_exclusions, no_root_exclusions, multi_pv.
 // Any other head (`rule`, `layout`, ...) is returned to the caller as an UnknownLine.
 #pragma once
 

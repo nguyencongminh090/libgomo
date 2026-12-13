@@ -20,6 +20,8 @@ struct SearchRequest {
     Limits   limits{};  ///< Limits of this search.
     /// Root moves excluded for this search (full replace per search, ADR-09).
     std::vector<Coord> rootExclusions{};
+    /// Principal variations wanted from this search (1 = single PV; capped by maxMultiPv, ADR-13).
+    int multiPv{1};
 };
 
 /// The lines of one encoded search request, or why it cannot be sent.

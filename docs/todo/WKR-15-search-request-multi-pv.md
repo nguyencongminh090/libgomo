@@ -2,7 +2,7 @@
 id: WKR-15-search-request-multi-pv
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-12-13
 supersedes: []
@@ -24,6 +24,9 @@ ADR-13. `rapfi-v3.ext` must declare `maxMultiPv` or the capability stays 0.
 Acceptance lives in `docs/features.json` (`"todo": "WKR-15"`); `harness-track WKR-15` lists them.
 
 ## Evidence
+2026-12-13: `SearchRequest::multiPv` (default 1), condition `multi_pv`, placeholder `{multi_pv}` (allowed only under `when=multi_pv`). `encodeWith` refuses (`Unsupported`) `multiPv < 1`, above the declared `maxMultiPv` (undeclared = 1), or `> 1` with no `multi_pv` step; `gomocupRequestWithOptions` refuses `multiPv != 1`. `rapfi-v3.ext` declares `capabilities max_multi_pv=8` and `request when=multi_pv line="YXNBEST {multi_pv}"` (last step). Tests `wkr15_multi_pv` (4 cases). Full ctest 390/390, core-deps, format, harness-check clean.
+
+Caveat for WKR-16: live Rapfi V3 shows `BOARD ... DONE` starts a search by itself, so `BOARD` + `YXNBEST n` would run two searches. `YXBOARD ... DONE` + `YXNBEST 3` gave 3 PVs in one search (checked by hand). WKR-16 must switch to `YXBOARD` and skip `BEGIN` with `unless=multi_pv`; marked `TODO(WKR-16)` in the profile. Not reachable from `GomocupEngine` yet: no setter feeds `multiPv` (WKR-18 / JSON path).
 
 ## Links
 [ADR-13-search-flags-request](../adr/ADR-13-search-flags-request.md)

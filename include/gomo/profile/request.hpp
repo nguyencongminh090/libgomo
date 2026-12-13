@@ -44,6 +44,7 @@ enum class RequestCondition {
     HasPortals,         ///< Runs when layout.portals is non-empty.
     HasRootExclusions,  ///< Runs when request.rootExclusions is non-empty.
     NoRootExclusions,   ///< Runs when request.rootExclusions is empty.
+    MultiPv,            ///< Runs when request.multiPv is greater than 1 (ADR-13).
 };
 
 /// Collection iterated by a ForEachStep or collection BlockStep (ADR-09).
