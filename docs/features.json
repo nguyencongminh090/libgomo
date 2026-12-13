@@ -4024,7 +4024,7 @@
         "ctest --preset default -R 'wkr19_' --no-tests=error --output-on-failure"
       ],
       "checked_by": "ctest --preset default -R 'wkr19_' --no-tests=error --output-on-failure",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-20-classic-build",

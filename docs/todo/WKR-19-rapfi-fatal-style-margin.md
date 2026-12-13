@@ -2,7 +2,7 @@
 id: WKR-19-rapfi-fatal-style-margin
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-12-13
 supersedes: []
@@ -29,6 +29,16 @@ the fatal pattern, the WKR-19 CTest filter passed. MESSAGE text containing ERROR
 the engine ready. An idle ERROR Unknown command changed the state to desynced without
 an event, also verified through WorkerTransport.
 
+Both checks passed with `ctest --preset default -R 'wkr19_' --no-tests=error --output-on-failure`.
+The C API wrote INFO STYLE_MARGIN for 60, 0 and 6000 and rejected -1 and 6001
+without writing. Confirmed the range against live Rapfi V3 (AUD-25). All 38 Worker
+and smoke checks passed, along with formatting and core dependency checks.
+
+`node tests/wasm/replay_fixtures.mjs` passed using the existing Wasm build. The
+shipped profile stops at the fixture error. A second replay without the fatal
+rule preserves full coverage of all 79 detail blocks across four fixtures.
+
 ## Links
 [ADR-13-search-flags-request](../adr/ADR-13-search-flags-request.md)
 [planning](../../features/rapfi-search-flags/planning.md)
+[AUD-25](../audit/AUD-25-rapfi-fatal-style-margin.md)

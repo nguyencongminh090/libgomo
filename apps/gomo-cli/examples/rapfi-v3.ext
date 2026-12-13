@@ -5,6 +5,7 @@ doc detail Set Rapfi detail mode (2 enables per-PV statistics).
 option showDetail type=int min=0 max=3 default=0 setter="INFO SHOW_DETAIL {value}"
 option strength type=int min=0 max=100 default=100 setter="INFO STRENGTH {value}"
 option style type=int min=0 max=3 default=0 setter="INFO STYLE {value}"
+option styleMargin type=int min=0 max=6000 default=60 setter="INFO STYLE_MARGIN {value}"
 option threadCount type=int min=1 max=256 setter="INFO THREAD_NUM {value}"
 option timeoutTurn type=int min=0 default=0 setter="INFO timeout_turn {value}"
 option timeoutMatch type=int min=0 default=0 setter="INFO timeout_match {value}"

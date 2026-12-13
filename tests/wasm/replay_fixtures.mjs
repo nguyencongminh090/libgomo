@@ -172,6 +172,29 @@ async function main() {
       .split(/\r?\n/);
     assert.equal(rawLines[0], 'OK', `${fx.name}: first line must be OK`);
 
+    let replayProfile = profileText;
+    if (fx.name === 'error-and-block.txt') {
+      const fatalEvents = [];
+      const units = [];
+      const wt = new WorkerTransport({
+        module: mod,
+        profileText,
+        sendCommand(unit) { units.push(unit); },
+        onEvent(event) { fatalEvents.push(event); },
+      });
+      assert.equal(wt.setOptions({ styleMargin: 60 }).ok, true);
+      assert.deepEqual(units, ['INFO STYLE_MARGIN 60']);
+      assert.equal(wt.startSearch(fx.position, {}).ok, true);
+      for (const line of rawLines) wt.onEngineLine(line);
+      assert.equal(wt.state().state, 'desynced');
+      assert.deepEqual(fatalEvents.map((event) => event.type), ['unparsed', 'error']);
+      assert.equal(fatalEvents[1].message, 'engine desynced: ERROR Unknown command: FOOBAR');
+      wt.destroy();
+
+      // Replay the same transcript under the default nonfatal policy to check all five PVs.
+      replayProfile = profileText.replace(/^fatal regex="\^ERROR"$/m, '');
+    }
+
     const { expectedInfoBlocks, expectedMessages, expectedBestMove } = buildExpectedFromFixture(
       rawLines,
       fx.sideToMove,
@@ -185,7 +208,7 @@ async function main() {
 
     transport = new WorkerTransport({
       module: mod,
-      profileText,
+      profileText: replayProfile,
       sendCommand(unit) {
         sentUnits.push(unit);
         // Simulate single-thread Rapfi WASM printing synchronously inside sendCommand().

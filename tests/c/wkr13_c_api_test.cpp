@@ -677,3 +677,22 @@ TEST_CASE("wkr19_fatal: Rapfi ERROR while idle desyncs without a search event") 
     CHECK(readState(engine) == "desynced");
     CHECK(drainEvents(engine).empty());
 }
+
+TEST_CASE("wkr19_margin: Rapfi styleMargin writes only values in the engine range") {
+    EngineGuard engine{gomo_create(readFileText(GOMO_WKR13_PROFILE).c_str())};
+    REQUIRE(engine.handle);
+    const auto setMargin = [&](int value) {
+        const auto options = R"({"options":{"styleMargin":)" + std::to_string(value) + "}}";
+        return parseResult(gomo_set_options(engine, options.c_str()));
+    };
+
+    for (int value : {60, 0, 6000}) {
+        REQUIRE(setMargin(value).ok);
+        CHECK(drainCommands(engine) ==
+              std::vector<std::string>{"INFO STYLE_MARGIN " + std::to_string(value)});
+    }
+    for (int value : {-1, 6001}) {
+        CHECK_FALSE(setMargin(value).ok);
+        CHECK(drainCommands(engine).empty());
+    }
+}

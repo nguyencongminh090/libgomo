@@ -6,19 +6,20 @@ status: active
 owner: codex
 created: 2026-11-30
 supersedes: []
-links: [WKR-17-second-move-distance, AUD-24-second-move-distance, WKR-19-rapfi-fatal-style-margin]
+links: [WKR-19-rapfi-fatal-style-margin, AUD-25-rapfi-fatal-style-margin, WKR-20-classic-worker-transport]
 ---
 # Handoff
 
 ## Doing now
-2026-12-14. WKR-17 is done. Verified both distance commands and multi-PV fallback
-through the rebuilt Worker and live Rapfi V3. See AUD-24 for the YXBOARD sequence.
+2026-12-14. WKR-19 is done. The Rapfi V3 profile declares fatal errors and
+styleMargin. See AUD-25 for the range and idle state check.
 
 ## Next step
-WKR-19 is next in the backlog for Rapfi V3 fatal errors and STYLE_MARGIN.
+WKR-20 is next. The Worker replay now checks both fatal and nonfatal behavior
+for error-and-block.txt.
 
 ## Uncertain
-None for WKR-17.
+None for WKR-19.
 
 ## Blockers
 None.

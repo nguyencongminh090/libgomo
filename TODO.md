@@ -5,7 +5,6 @@
 - [ ] **WKR-21.** Reduce the wasm bundle size - size M - [detail](docs/todo/WKR-21-wasm-size.md)
 
 ## Active
-- [~] **WKR-19.** Rapfi V3 fatal ERROR pattern and STYLE_MARGIN option - size M - [detail](docs/todo/WKR-19-rapfi-fatal-style-margin.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -70,3 +69,4 @@
 - [x] **WKR-16.** unless= modifier on request steps - size M - [detail](docs/todo/WKR-16-request-unless-modifier.md)
 - [x] **WKR-17.** Wall second-move distance in SearchRequest and the profile - size M - [detail](docs/todo/WKR-17-second-move-distance.md)
 - [x] **WKR-18.** multiPv and minSecondMoveDistance in the JSON API - size M - [detail](docs/todo/WKR-18-json-search-flags.md)
+- [x] **WKR-19.** Rapfi V3 fatal ERROR pattern and STYLE_MARGIN option - size M - [detail](docs/todo/WKR-19-rapfi-fatal-style-margin.md)
