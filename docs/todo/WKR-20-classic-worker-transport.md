@@ -2,7 +2,7 @@
 id: WKR-20-classic-worker-transport
 type: todo
 size: M
-status: backlog
+status: done
 owner: claude
 created: 2026-12-13
 supersedes: []
@@ -24,6 +24,13 @@ gomoku-vn: stripping the two `export` keywords gives a valid classic script; kee
 Acceptance lives in `docs/features.json` (`"todo": "WKR-20"`); `harness-track WKR-20` lists them.
 
 ## Evidence
+- `node tests/wasm/replay_fixtures.mjs --classic` and the default ESM replay passed all
+  four fixtures (79 detail blocks each) and transport checks.
+- Chrome 158 loaded the generated script via `importScripts` in a classic Worker.
+  Both bindings were available, line joining worked and `withCString` stayed private.
+- Raw bundle totals were 523,259 B classic and 523,132 B ESM, both below 524,506 B.
+  Smoke passed. See the [build instructions](../../bindings/wasm/README.md) and
+  [generation decision](../audit/AUD-27-classic-worker-transport.md).
 
 ## Links
 [ADR-13-search-flags-request](../adr/ADR-13-search-flags-request.md)

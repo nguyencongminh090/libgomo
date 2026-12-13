@@ -2,7 +2,6 @@
 
 ## Backlog
 - [ ] **BUILD-02.** Investigate GCC 15 Release warning in the C API search request test - size M - [detail](docs/todo/BUILD-02-release-search-request.md)
-- [ ] **WKR-20.** Classic (non-module) build of the Worker transport - size M - [detail](docs/todo/WKR-20-classic-worker-transport.md)
 
 ## Active
 
@@ -70,4 +69,5 @@
 - [x] **WKR-17.** Wall second-move distance in SearchRequest and the profile - size M - [detail](docs/todo/WKR-17-second-move-distance.md)
 - [x] **WKR-18.** multiPv and minSecondMoveDistance in the JSON API - size M - [detail](docs/todo/WKR-18-json-search-flags.md)
 - [x] **WKR-19.** Rapfi V3 fatal ERROR pattern and STYLE_MARGIN option - size M - [detail](docs/todo/WKR-19-rapfi-fatal-style-margin.md)
+- [x] **WKR-20.** Classic (non-module) build of the Worker transport - size M - [detail](docs/todo/WKR-20-classic-worker-transport.md)
 - [x] **WKR-21.** Reduce the wasm bundle size - size M - [detail](docs/todo/WKR-21-wasm-size.md)

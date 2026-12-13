@@ -8,7 +8,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import createGomoModule from '../../build/wasm/gomo.js';
-import { WorkerTransport, joinUnit } from '../../bindings/wasm/worker_transport.mjs';
+import vm from 'node:vm';
+
+async function loadClassicTransport() {
+  await import('../../scripts/build-classic-worker.mjs');
+  const script = new URL('../../build/wasm/worker_transport.js', import.meta.url);
+  // Share prototypes with the strict event comparisons and instanceof Error checks below.
+  const worker = { JSON, Error };
+  vm.runInNewContext(fs.readFileSync(script, 'utf8'), worker, { filename: script.pathname });
+  return worker;
+}
+
+const { WorkerTransport, joinUnit } = process.argv.includes('--classic')
+  ? await loadClassicTransport()
+  : await import('../../bindings/wasm/worker_transport.mjs');
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '../..');

@@ -4034,7 +4034,7 @@
         "node tests/wasm/replay_fixtures.mjs --classic"
       ],
       "checked_by": "node tests/wasm/replay_fixtures.mjs --classic",
-      "passes": false
+      "passes": true
     },
     {
       "id": "WKR-21-wasm-size",
