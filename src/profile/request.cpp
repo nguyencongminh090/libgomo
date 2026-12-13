@@ -247,6 +247,11 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
     bool                     handledRootExclusions = false;
     bool                     handledMultiPv        = false;
 
+    const auto shouldRun = [&](const auto& step) {
+        return evaluateCondition(step.condition, request) &&
+               !(step.unless && evaluateCondition(*step.unless, request));
+    };
+
     const auto markLoop = [&](RequestLoop loop) {
         if (loop == RequestLoop::Wall) handledWalls = true;
         else if (loop == RequestLoop::Portal) handledPortals = true;
@@ -255,7 +260,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
 
     for (const RequestStep& step : tmpl.steps) {
         if (const auto* line = std::get_if<LineStep>(&step)) {
-            if (!evaluateCondition(line->condition, request)) continue;
+            if (!shouldRun(*line)) continue;
             if (line->condition == RequestCondition::Rect ||
                 usesPlaceholder(line->line, "{height}")) {
                 handledRect = true;
@@ -279,7 +284,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
                 return {};
             }));
         } else if (const auto* loop = std::get_if<ForEachStep>(&step)) {
-            if (!evaluateCondition(loop->condition, request)) continue;
+            if (!shouldRun(*loop)) continue;
             markLoop(loop->each);
             appendLoopEntries(loop->each, loop->line, request, lines);
         } else if (const auto* lim = std::get_if<LimitsStep>(&step)) {
@@ -290,7 +295,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
             lines.insert(lines.end(), std::make_move_iterator(encoded->begin()),
                          std::make_move_iterator(encoded->end()));
         } else if (const auto* block = std::get_if<BlockStep>(&step)) {
-            if (!evaluateCondition(block->condition, request)) continue;
+            if (!shouldRun(*block)) continue;
             lines.push_back(block->head);
             if (block->moveLine) {
                 const auto moves = pos.moves();

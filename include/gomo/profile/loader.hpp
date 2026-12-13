@@ -45,11 +45,14 @@
 //            [ext=<key>=<val>,...] value=<text>   (WKR-11, ADR-09)
 //       Maps one exact (board, opening, extensions) rule combination to the text substituted for
 //       `{rule}` in a search request template. Duplicate rule keys are rejected.
-//   request [when=<cond>] line="<template>" | each=<wall|portal|root_exclusion> line="<template>"
-//           | limits=options
+//   request [when=<cond>] limits=options
+//   request [when=<cond>] [unless=<cond>]
+//             line="<template>" | each=<wall|portal|root_exclusion> line="<template>"
 //           | block="<head>" (move="<tmpl>" [wall="<tmpl>"] | each=<loop> entry="<tmpl>")
 //             terminator="<end>"   (WKR-11, ADR-09)
-//       Appends one ordered step to Profile::request. Conditions: always, square, rect, max_moves,
+//       Appends one ordered step to Profile::request. A step runs if when holds (default always)
+//       and unless does not (default no exclusion). Both use the same conditions (ADR-13).
+//       Conditions: always, square, rect, max_moves,
 //       torus, empty_board, has_board_entries, no_moves, has_moves, has_walls, has_portals,
 //       has_root_exclusions, no_root_exclusions, multi_pv.
 // Any other head (`rule`, `layout`, ...) is returned to the caller as an UnknownLine.

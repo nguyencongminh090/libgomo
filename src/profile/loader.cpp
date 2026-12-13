@@ -686,8 +686,8 @@ std::expected<RuleMapping, std::string> parseRuleMapLine(std::span<const Token> 
     return mapping;
 }
 
-constexpr std::string_view kRequestKeys[] = {"when", "line", "each",  "limits",    "block",
-                                             "move", "wall", "entry", "terminator"};
+constexpr std::string_view kRequestKeys[] = {"when",  "unless", "line", "each",  "limits",
+                                             "block", "move",   "wall", "entry", "terminator"};
 
 std::expected<RequestStep, std::string> parseRequestLine(std::span<const Token> words) {
     if (words.empty()) {
@@ -701,6 +701,12 @@ std::expected<RequestStep, std::string> parseRequestLine(std::span<const Token> 
         const auto parsed = parseCondition(whenToken->text);
         if (!parsed) return Fail("unknown request condition '" + whenToken->text + "'");
         condition = *parsed;
+    }
+
+    std::optional<RequestCondition> unless;
+    if (const Token* token = options->get("unless")) {
+        unless = parseCondition(token->text);
+        if (!unless) return Fail("unknown request condition '" + token->text + "'");
     }
 
     const Token* lineToken  = options->get("line");
@@ -725,6 +731,7 @@ std::expected<RequestStep, std::string> parseRequestLine(std::span<const Token> 
         if (eachToken || moveToken || wallToken || entryToken || termToken) {
             return Fail("limits=options does not accept each, move, wall, entry or terminator");
         }
+        if (unless) return Fail("limits=options does not accept unless");
         step = LimitsStep{condition};
     } else if (lineToken) {
         if (moveToken || wallToken || entryToken || termToken) {
@@ -736,14 +743,15 @@ std::expected<RequestStep, std::string> parseRequestLine(std::span<const Token> 
                 return Fail("unknown request loop '" + eachToken->text +
                             "' (wall, portal or root_exclusion)");
             }
-            step = ForEachStep{condition, *loop, lineToken->text};
+            step = ForEachStep{condition, *loop, lineToken->text, unless};
         } else {
-            step = LineStep{condition, lineToken->text};
+            step = LineStep{condition, lineToken->text, unless};
         }
     } else {
         if (!termToken) return Fail("block= requires terminator=<line>");
         BlockStep block;
         block.condition  = condition;
+        block.unless     = unless;
         block.head       = blockToken->text;
         block.terminator = termToken->text;
         if (moveToken) block.moveLine = moveToken->text;

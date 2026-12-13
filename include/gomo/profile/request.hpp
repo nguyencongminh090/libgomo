@@ -54,20 +54,22 @@ enum class RequestLoop {
     RootExclusion,  ///< Cells in SearchRequest::rootExclusions (`{coord}`, `{x}`, `{y}`).
 };
 
-/// Emits one formatted line when `condition` holds.
+/// Emits one formatted line when `condition` holds and `unless` does not.
 struct LineStep {
-    RequestCondition condition{RequestCondition::Always};  ///< Gate condition.
-    std::string      line{};                               ///< Line template with placeholders.
+    RequestCondition                condition{RequestCondition::Always};  ///< Gate condition.
+    std::string                     line{};    ///< Line template with placeholders.
+    std::optional<RequestCondition> unless{};  ///< Skips the entire step when true.
 
-    /// Compares condition and line template.
+    /// Compares every field.
     bool operator==(const LineStep&) const = default;
 };
 
-/// Emits one formatted line per item in `each` when `condition` holds.
+/// Emits one formatted line per item in `each` when `condition` holds and `unless` does not.
 struct ForEachStep {
-    RequestCondition condition{RequestCondition::Always};  ///< Gate condition.
-    RequestLoop      each{RequestLoop::Wall};              ///< Collection to iterate.
-    std::string      line{};                               ///< Line template per item.
+    RequestCondition                condition{RequestCondition::Always};  ///< Gate condition.
+    RequestLoop                     each{RequestLoop::Wall};  ///< Collection to iterate.
+    std::string                     line{};                   ///< Line template per item.
+    std::optional<RequestCondition> unless{};                 ///< Skips the entire step when true.
 
     /// Compares every field.
     bool operator==(const ForEachStep&) const = default;
@@ -82,15 +84,16 @@ struct LimitsStep {
 };
 
 /// Emits a head line, body entries (board moves + optional walls, or one collection), and a
-/// terminator line when `condition` holds (ADR-07, ADR-09).
+/// terminator line when `condition` holds and `unless` does not (ADR-07, ADR-09).
 struct BlockStep {
     RequestCondition           condition{RequestCondition::Always};  ///< Gate condition.
     std::string                head{};                               ///< Opening line (e.g. BOARD).
     std::string                terminator{};                         ///< Closing line (e.g. DONE).
-    std::optional<std::string> moveLine{};   ///< Board block move entry (e.g. `{coord},{stone}`).
-    std::optional<std::string> wallLine{};   ///< Board block wall entry (e.g. `{coord},3`).
-    std::optional<RequestLoop> each{};       ///< Collection block source (mutually exclusive).
-    std::string                entryLine{};  ///< Collection block entry template.
+    std::optional<std::string> moveLine{};     ///< Board block move entry (e.g. `{coord},{stone}`).
+    std::optional<std::string> wallLine{};     ///< Board block wall entry (e.g. `{coord},3`).
+    std::optional<RequestLoop> each{};         ///< Collection block source (mutually exclusive).
+    std::string                entryLine{};    ///< Collection block entry template.
+    std::optional<RequestCondition> unless{};  ///< Skips the entire step when true.
 
     /// Compares every field.
     bool operator==(const BlockStep&) const = default;

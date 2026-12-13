@@ -81,6 +81,11 @@ The [profile headers](../../include/gomo/profile/) define the model and its publ
   combinations to `{rule}` (such as `ext=variant=caro` to `8`). `request` appends ordered
   conditional lines, loops (`wall`, `portal`, `root_exclusion`), `limits=options`, or
   terminator-closed blocks (`BOARD` with `move=` and `wall=`, `YXBLOCK` with `each=root_exclusion`).
+  A step runs when its `when=` condition holds (default `always`). Lines, loops and blocks also
+  accept `unless=` with the same condition names (ADR-13). A matching exclusion skips the whole
+  step, including block delimiters. For example, `request when=empty_board unless=multi_pv line=BEGIN`
+  emits `BEGIN` only on an empty board with a single PV. Omitting `unless=` preserves the original
+  behavior. Only steps that run count toward handling requested options.
   `profile::requestEncoder`, `gomocupProfileRequestEncoder` and `gomocupProfileBlocks` compile the
   template into a pure `RequestEncoder` and `BlockRule` for `GomocupEngine`, while keeping custom
   `RequestEncoder` functions as the C++ escape hatch. `GomocupEngine::setOption("rootExclusions",

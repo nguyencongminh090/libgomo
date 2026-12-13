@@ -63,7 +63,7 @@ endforeach()
 # EP-07: frame, map and doc heads, profile frames (include/gomo/profile/frames.hpp).
 add_executable(gomo_profile_tests main.cpp profile/profile_test.cpp profile/loader_test.cpp
                                   profile/shapes_test.cpp profile/completion_test.cpp
-                                  profile/frames_test.cpp)
+                                  profile/frames_test.cpp profile/wkr16_unless_test.cpp)
 target_link_libraries(gomo_profile_tests PRIVATE gomo::profile Threads::Threads)
 target_include_directories(gomo_profile_tests SYSTEM PRIVATE ${PROJECT_SOURCE_DIR}/third_party/doctest)
 gomo_enable_warnings(gomo_profile_tests)
@@ -80,6 +80,7 @@ foreach(group frame map doc)
 endforeach()
 add_test(NAME wkr06_profile COMMAND gomo_profile_tests "-tc=wkr06_*")
 add_test(NAME wkr07_syntax COMMAND gomo_profile_tests "-tc=wkr07_*")
+add_test(NAME wkr16_unless COMMAND gomo_profile_tests "-tc=wkr16_*")
 
 # WKR-08: capabilities declared in profiles, adapter defaults, requestStop and EngineInfo.
 add_executable(gomo_wkr08_tests main.cpp profile/wkr08_capabilities_test.cpp)

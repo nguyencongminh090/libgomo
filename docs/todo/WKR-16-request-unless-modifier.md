@@ -2,7 +2,7 @@
 id: WKR-16-request-unless-modifier
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-12-13
 supersedes: []
@@ -24,6 +24,9 @@ Keep `when=` default `Always` so old profiles parse the same.
 Acceptance lives in `docs/features.json` (`"todo": "WKR-16"`); `harness-track WKR-16` lists them.
 
 ## Evidence
+- WKR-16-unless-semantics passed the prescribed CTest command (3 cases, 11 assertions).
+  With a temporary profile, gomo-cli sent BEGIN on an empty board and a complete BOARD
+  block without BEGIN after play h8. The fake engine returned h8 and i8 respectively.
 
 ## Links
 [ADR-13-search-flags-request](../adr/ADR-13-search-flags-request.md)
