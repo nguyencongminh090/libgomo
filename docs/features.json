@@ -4045,6 +4045,17 @@
       ],
       "checked_by": "cmake --preset wasm && cmake --build --preset wasm && node scripts/check-wasm-size.mjs",
       "passes": true
+    },
+    {
+      "id": "BUILD-02-release-search-request",
+      "todo": "BUILD-02",
+      "description": "WHEN the default build_release guard builds with warnings as errors THEN the C API test compiles and wkr18_fields passes in Release",
+      "steps": [
+        "ctest --preset default -R build_release --no-tests=error --output-on-failure",
+        "ctest --preset release -R '^wkr18_fields$' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R build_release --no-tests=error --output-on-failure && ctest --preset release -R '^wkr18_fields$' --no-tests=error --output-on-failure",
+      "passes": true
     }
   ]
 }

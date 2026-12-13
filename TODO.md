@@ -1,12 +1,12 @@
 # TODO
 
 ## Backlog
-- [ ] **BUILD-02.** Investigate GCC 15 Release warning in the C API search request test - size M - [detail](docs/todo/BUILD-02-release-search-request.md)
 
 ## Active
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
+- [x] **BUILD-02.** Investigate GCC 15 Release warning in the C API search request test - size M - [detail](docs/todo/BUILD-02-release-search-request.md)
 - [x] **CLI-10.** Document gomo-cli and get a review - size M - [detail](docs/todo/CLI-10-docs-review.md)
 - [x] **CLI-12.** Resolve a relative engine path before the engine's working directory changes - size M - [detail](docs/todo/CLI-12-engine-path-before-chdir.md)
 - [x] **CLI-13.** Escape engine text shown outside the console - size S - [detail](docs/todo/CLI-13-status-text-escaping.md)

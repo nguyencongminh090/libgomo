@@ -11,13 +11,13 @@ links: [WKR-20-classic-worker-transport, BUILD-02-release-search-request]
 # Handoff
 
 ## Doing now
-WKR-20 is done. Both Worker builds passed replay and fit the size budget.
+BUILD-02 is done. The GCC 15 Release build and search flag test passed.
 
 ## Next step
-BUILD-02 is the remaining backlog item.
+No active or backlog todos remain.
 
 ## Uncertain
-GCC 15's Release warning in the C API test may be a false positive.
+Seven live-engine tests were skipped in the Release suite.
 
 ## Blockers
-The native Release build failure remains tracked by BUILD-02.
+None.

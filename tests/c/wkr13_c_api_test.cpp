@@ -11,6 +11,7 @@
 #include <variant>
 #include <vector>
 
+#include "../support/search_requests.hpp"
 #include "gomo/c/gomo.h"
 #include "gomo/json/json.hpp"
 
@@ -618,7 +619,7 @@ TEST_CASE("wkr18_fields: v1 search flags reach the request and reset between sea
     REQUIRE(limits);
     const auto pos = readPosition(kEmpty15x15);
     REQUIRE(pos);
-    SearchRequest request{{}, *pos, limits->limits};
+    auto request = gomo::test::makeRequest({}, *pos, limits->limits);
     limits->applyFlags(request);
     CHECK(request.multiPv == 3);
     CHECK(request.minSecondMoveDistance == 4);

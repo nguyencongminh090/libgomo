@@ -442,3 +442,21 @@ here, record as a todo if wanted.
 `tests/gomocup/gomocup_engine_test.cpp` (covered by the existing `gomo_events*` ctest entry):
 red before the fix (CHECK on the `ErrorEvent` failed), green after. Full default suite:
 358 entries, 0 failed; `scripts/check-format.sh` OK.
+
+## BUILD-02-01-release-search-request (2026-12-14, owner codex)
+
+### Symptom
+GCC 15.2 rejected `wkr18_fields` at `-O3 -Werror` in the inlined destructor of
+`request.rules.extensions`.
+
+### Real source
+The test constructed the default Rules map before copying Position into the aggregate.
+GCC warned on the cleanup path for that potentially throwing copy, as in BUILD-01.
+The map has an explicit empty initializer and is already constructed when the copy starts.
+
+### Corrected fix
+Use the existing `gomo::test::makeRequest` helper. It takes Position by value and moves
+it into the request. All assertions and compiler flags stay intact.
+
+### Regression check
+Run the default `build_release` guard and Release `wkr18_fields` (BUILD-02).
