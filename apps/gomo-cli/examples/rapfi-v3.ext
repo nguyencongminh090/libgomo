@@ -42,6 +42,9 @@ request when=multi_pv unless=second_move_black line="YXNBEST {multi_pv}"
 
 capabilities max_multi_pv=8
 
+# While idle, hosts must check state() for desync because no error event is emitted.
+fatal regex="^ERROR"
+
 winrate perspective=unknown scale=1
 
 frame detail-pv open="^INFO PV [0-9]+$" body="^INFO " close="^INFO PV DONE$"

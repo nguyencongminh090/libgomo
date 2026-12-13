@@ -75,7 +75,10 @@ The [profile headers](../../include/gomo/profile/) define the model and its publ
   `FatalErrorMatcher` passed to `GomocupEngine`. An explicit `ERROR` line matching any pattern
   ends the running work with an `ErrorEvent`, moves the adapter to `EngineState::Desynced`, and
   makes later searches, commands and option writes answer `NotReady` until the transport is
-  replaced. Non-matching `ERROR` lines remain non-terminal `MessageEvent`s (GOMO-04).
+  replaced. While idle, a fatal line changes the state without emitting an error event.
+  Hosts must read `state()` after processing idle output to detect desync. The Rapfi V3
+  profile treats every explicit `ERROR` line as fatal.
+  Non-matching `ERROR` lines remain non-terminal `MessageEvent`s (GOMO-04).
 - `rule-map` and `request` declare a search request script in `Profile::request` (ADR-09).
   `rule-map board=<board> [opening=<opening>] [ext=<k>=<v>,...] value=<text>` maps exact rule
   combinations to `{rule}` (such as `ext=variant=caro` to `8`). `request` appends ordered

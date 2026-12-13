@@ -667,3 +667,13 @@ TEST_CASE("wkr18_invalid: reject invalid flags before writing or arming a search
               gomo_start_search(engine, kEmpty15x15, R"({"multiPv":1,"minSecondMoveDistance":0})"))
               .ok);
 }
+
+TEST_CASE("wkr19_fatal: Rapfi ERROR while idle desyncs without a search event") {
+    EngineGuard engine{gomo_create(readFileText(GOMO_WKR13_PROFILE).c_str())};
+    REQUIRE(engine.handle);
+    REQUIRE(parseResult(gomo_feed_line(engine, "MESSAGE ERROR Unknown command")).ok);
+    REQUIRE(readState(engine) == "ready");
+    REQUIRE(parseResult(gomo_feed_line(engine, "ERROR Unknown command")).ok);
+    CHECK(readState(engine) == "desynced");
+    CHECK(drainEvents(engine).empty());
+}
