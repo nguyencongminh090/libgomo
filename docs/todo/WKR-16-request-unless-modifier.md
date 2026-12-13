@@ -2,7 +2,7 @@
 id: WKR-16-request-unless-modifier
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-12-13
 supersedes: []
@@ -27,6 +27,11 @@ Acceptance lives in `docs/features.json` (`"todo": "WKR-16"`); `harness-track WK
 - WKR-16-unless-semantics passed the prescribed CTest command (3 cases, 11 assertions).
   With a temporary profile, gomo-cli sent BEGIN on an empty board and a complete BOARD
   block without BEGIN after play h8. The fake engine returned h8 and i8 respectively.
+- WKR-16-unless-loader passed `ctest --preset default -R 'wkr16_' --no-tests=error --output-on-failure`
+  (5 cases, 16 assertions). gomo-cli reported the unknown condition name on line 2 of a bad profile.
+- Debug build passed. The other 388 CTest entries outside Release and dist01_install_consumer
+  had zero failures and seven optional live skips. Core and thread-free dependency checks,
+  format, doc comments, line length and harness passed. See AUD-22.
 
 ## Links
 [ADR-13-search-flags-request](../adr/ADR-13-search-flags-request.md)

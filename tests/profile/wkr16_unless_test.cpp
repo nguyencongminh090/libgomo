@@ -65,4 +65,23 @@ request when=empty_board block=BOARD move="{coord},{stone}" terminator=DONE
     CHECK(*result == Lines{"START 15", "SKIP 1,2", "BOARD", "DONE"});
 }
 
+TEST_CASE("wkr16_loader: unknown exclusions identify the condition and its source line") {
+    profile::Profile profile;
+    const auto       loaded = profile::load("bad.ext",
+                                            "request line=START\n"
+                                                  "request when=square unless=missing line=BEGIN\n",
+                                            profile);
+    REQUIRE(loaded.errors.size() == 1);
+    CHECK(loaded.errors.front().message() == "bad.ext:2: unknown request condition 'missing'");
+    CHECK(profile.request.steps.size() == 1);
+}
+
+TEST_CASE("wkr16_loader: limits cannot silently ignore an exclusion") {
+    profile::Profile profile;
+    const auto       loaded =
+        profile::load("limits.ext", "request unless=always limits=options", profile);
+    REQUIRE(loaded.errors.size() == 1);
+    CHECK(profile.request.steps.empty());
+}
+
 }  // namespace

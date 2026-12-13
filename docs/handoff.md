@@ -13,6 +13,10 @@ Overwritten each session. Where the work stands between agent sessions.
 
 ## Doing now
 
+2026-12-14 WKR-16 done. Line, loop and block steps support `unless=` (AUD-22).
+Both acceptance checks passed. The Rapfi V3 profile remains unchanged per scope, so its
+non-empty board multi-PV caveat below still applies.
+
 2026-12-13 WKR-15 done. `SearchRequest::multiPv`, `multi_pv` condition and placeholder, `capabilities max_multi_pv=8` and `request when=multi_pv line="YXNBEST {multi_pv}"` in `rapfi-v3.ext`; cap and unhandled-count refusals return `Unsupported`. 390/390 ctest. Caveat: with a non-empty board `BOARD` already searches, so live V3 needs `YXBOARD` + skipped `BEGIN` via `unless=multi_pv` (WKR-16, TODO in the profile). No engine setter feeds `multiPv` yet.
 2026-12-03 WKR-14 done. Added the Emscripten `wasm` CMake preset (`CMakePresets.json`,
 `cmake/emscripten-toolchain.cmake`, `GOMO_BUILD_WASM` / `gomo_wasm` in `CMakeLists.txt`,
@@ -166,7 +170,7 @@ LIVE-02 crash cannot happen in library code. Regression: ctest `live04_*` (defau
 LIVE-03 and LIVE-02 before it.
 
 ## Next step
-- WKR-16 (unless=), then WKR-17, WKR-18 (JSON + engine plumbing for multiPv), WKR-19.
+- WKR-17, WKR-18 (JSON + engine plumbing for multiPv), WKR-19.
 - All WKR-01..WKR-14 worker todos are done. Next: owner review of `gomo.wasm` size (536.7 KiB raw / 234.8 KiB gzip -9 vs ~500 KiB raw reference) and gomoku-vn P3 integration spike before freezing the v1 C API / JSON schema.
 - 2026-12-02 (gomoku-vn browser use): plannings approved, ADR-06..ADR-12 written, 16 backlog
   todos created: TRANS-01, TRANS-02 (review findings, first), then WKR-01..WKR-14 in dependency
