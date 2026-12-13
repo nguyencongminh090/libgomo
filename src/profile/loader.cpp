@@ -619,6 +619,9 @@ std::optional<RequestCondition> parseCondition(std::string_view text) noexcept {
     if (text == "has_portals") return RequestCondition::HasPortals;
     if (text == "has_root_exclusions") return RequestCondition::HasRootExclusions;
     if (text == "no_root_exclusions") return RequestCondition::NoRootExclusions;
+    if (text == "second_move_black") return RequestCondition::SecondMoveBlack;
+    if (text == "second_move_white") return RequestCondition::SecondMoveWhite;
+    if (text == "explicit_search") return RequestCondition::ExplicitSearch;
     if (text == "multi_pv") return RequestCondition::MultiPv;
     return std::nullopt;
 }

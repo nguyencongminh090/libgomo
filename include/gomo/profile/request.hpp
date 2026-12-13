@@ -44,7 +44,10 @@ enum class RequestCondition {
     HasPortals,         ///< Runs when layout.portals is non-empty.
     HasRootExclusions,  ///< Runs when request.rootExclusions is non-empty.
     NoRootExclusions,   ///< Runs when request.rootExclusions is empty.
-    MultiPv,            ///< Runs when request.multiPv is greater than 1 (ADR-13).
+    MultiPv,            ///< Runs for multiple PVs without a distance override (ADR-13).
+    SecondMoveBlack,    ///< Runs for a positive distance with two stones and Black to move.
+    SecondMoveWhite,    ///< Runs for a positive distance with one stone and White to move.
+    ExplicitSearch,     ///< Runs for multiple PVs or an applicable distance constraint.
 };
 
 /// Collection iterated by a ForEachStep or collection BlockStep (ADR-09).

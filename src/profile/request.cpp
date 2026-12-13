@@ -83,6 +83,18 @@ std::span<const std::string_view> loopPlaceholders(RequestLoop loop) noexcept {
     return kCoord;
 }
 
+std::optional<RequestCondition> secondMove(const SearchRequest& request) noexcept {
+    const auto& pos = request.position;
+    if (request.minSecondMoveDistance <= 0) return std::nullopt;
+    if (pos.moves().size() == 2 && pos.sideToMove() == Side::Black) {
+        return RequestCondition::SecondMoveBlack;
+    }
+    if (pos.moves().size() == 1 && pos.sideToMove() == Side::White) {
+        return RequestCondition::SecondMoveWhite;
+    }
+    return std::nullopt;
+}
+
 bool evaluateCondition(RequestCondition condition, const SearchRequest& request) noexcept {
     const Position&    pos    = request.position;
     const BoardLayout& layout = pos.layout();
@@ -100,7 +112,10 @@ bool evaluateCondition(RequestCondition condition, const SearchRequest& request)
     case RequestCondition::HasPortals: return !layout.portals.empty();
     case RequestCondition::HasRootExclusions: return !request.rootExclusions.empty();
     case RequestCondition::NoRootExclusions: return request.rootExclusions.empty();
-    case RequestCondition::MultiPv: return request.multiPv > 1;
+    case RequestCondition::MultiPv: return request.multiPv > 1 && !secondMove(request);
+    case RequestCondition::SecondMoveBlack:
+    case RequestCondition::SecondMoveWhite: return secondMove(request) == condition;
+    case RequestCondition::ExplicitSearch: return request.multiPv > 1 || secondMove(request);
     }
     return false;
 }
@@ -222,7 +237,9 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
         if (!pos.contains(c)) return std::unexpected(EngineError::Unsupported);
     }
     // The profile declares the PV cap; an undeclared cap means single PV (ADR-13).
-    if (request.multiPv < 1) return std::unexpected(EngineError::Unsupported);
+    if (request.multiPv < 1 || request.minSecondMoveDistance < 0) {
+        return std::unexpected(EngineError::Unsupported);
+    }
     if (request.multiPv > std::max(1, capabilities.maxMultiPv.value_or(0))) {
         return std::unexpected(EngineError::Unsupported);
     }
@@ -246,6 +263,7 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
     bool                     handledPortals        = false;
     bool                     handledRootExclusions = false;
     bool                     handledMultiPv        = false;
+    bool                     handledDistance       = false;
 
     const auto shouldRun = [&](const auto& step) {
         return evaluateCondition(step.condition, request) &&
@@ -280,6 +298,10 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
                                                   : std::string{};
                 }
                 if (key == "torus") return layout.torus ? "1" : "0";
+                if (key == "min_second_move_distance") {
+                    handledDistance = true;
+                    return lex::formatInt(request.minSecondMoveDistance);
+                }
                 if (key == "multi_pv") return lex::formatInt(request.multiPv);
                 return {};
             }));
@@ -336,7 +358,10 @@ EncodedRequest encodeWith(const RequestTemplate& tmpl, const OptionTable& option
     if (!request.rootExclusions.empty() && !handledRootExclusions) {
         return std::unexpected(EngineError::Unsupported);
     }
-    if (request.multiPv > 1 && !handledMultiPv) return std::unexpected(EngineError::Unsupported);
+    if (secondMove(request) && !handledDistance) return std::unexpected(EngineError::Unsupported);
+    if (request.multiPv > 1 && !handledDistance && !handledMultiPv) {
+        return std::unexpected(EngineError::Unsupported);
+    }
     return lines;
 }
 
@@ -388,7 +413,13 @@ std::expected<void, std::string> checkRequestStep(const RequestStep& step) {
                                                                        "torus", "max_moves"};
         static constexpr std::array<std::string_view, 5> kWithMultiPv{"width", "height", "rule",
                                                                       "torus", "multi_pv"};
-        std::span<const std::string_view>                allowed{kBase};
+        static constexpr std::array<std::string_view, 5> kWithDistance{
+            "width", "height", "rule", "torus", "min_second_move_distance"};
+        std::span<const std::string_view> allowed{kBase};
+        if (line->condition == RequestCondition::SecondMoveBlack ||
+            line->condition == RequestCondition::SecondMoveWhite) {
+            allowed = kWithDistance;
+        }
         if (line->condition == RequestCondition::MaxMoves) allowed = kWithMaxMoves;
         if (line->condition == RequestCondition::MultiPv) allowed = kWithMultiPv;
         return checkTemplate("line", line->line, allowed);

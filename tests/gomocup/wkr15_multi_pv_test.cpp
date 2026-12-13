@@ -91,3 +91,43 @@ TEST_CASE("wkr15_multi_pv_loader: {multi_pv} is allowed only under when=multi_pv
     const auto loaded = profile::load("bad.ext", "request line=\"YXNBEST {multi_pv}\"\n", profile);
     CHECK_FALSE(loaded.errors.empty());
 }
+
+namespace {
+
+SearchRequest wallRequest(int stones, int distance, int multiPv = 1) {
+    auto pos = Position::create(15, 15, BoardLayout{.blocked = {{0, 0}}});
+    REQUIRE(pos);
+    for (int i = 0; i < stones; ++i) REQUIRE(pos->play({7 + i, 7}));
+    auto request                  = test::makeRequest(Rules{}, std::move(*pos), {}, {}, multiPv);
+    request.minSecondMoveDistance = distance;
+    return request;
+}
+
+}  // namespace
+
+TEST_CASE("wkr17_encode: walls do not count as stones and only the distance command searches") {
+    const auto profile = loadRapfiV3Profile();
+    const auto black   = profile::encodeRequest(profile, wallRequest(2, 4));
+    REQUIRE(black);
+    CHECK(*black == Lines{"START 15", "INFO rule 0", "YXBLOCKRESET", "YXBOARD", "7,7,1", "8,7,2",
+                          "0,0,3", "DONE", "YXPLAYSELF 4"});
+    const auto white = profile::encodeRequest(profile, wallRequest(1, 4));
+    REQUIRE(white);
+    CHECK(*white == Lines{"START 15", "INFO rule 0", "YXBLOCKRESET", "YXBOARD", "7,7,2", "0,0,3",
+                          "DONE", "YXOPPDIST 4"});
+}
+
+TEST_CASE("wkr17_loader: distance needs a matching condition and a command that uses it") {
+    profile::Profile invalid;
+    CHECK_FALSE(profile::load("bad.ext", "request line=\"D {min_second_move_distance}\"", invalid)
+                    .errors.empty());
+    const auto skipped = loadProfile("skip.ext", R"(
+request line=START
+request when=second_move_white unless=square line="D {min_second_move_distance}"
+)");
+    auto       request = emptyBoardRequest(1);
+    REQUIRE(request.position.play({7, 7}));
+    request.minSecondMoveDistance = 4;
+    CHECK_FALSE(profile::encodeRequest(skipped, request));
+    CHECK_FALSE(profile::encodeRequest(loadRapfiV3Profile(), wallRequest(1, -1)));
+}

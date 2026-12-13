@@ -27,9 +27,11 @@ optional integer fields. Each search starts with fresh defaults.
 | `minSecondMoveDistance` | 0 | 0 | Minimum Chebyshev distance between the first mover's first two stones. Zero disables the constraint. |
 
 The host chooses when to request a distance. For example, use `{ minSecondMoveDistance: 4 }`
-for a wall-game hint. Per ADR-13, a distance command takes precedence over multiple PVs.
-The profile must implement that command. The bundled Rapfi V3 profile awaits WKR-17 for
-distance enforcement. Passing the field alone does not enforce a move restriction.
+for a wall-game hint. With a positive distance, Rapfi V3 sends `YXOPPDIST` on White's turn
+after one stone and `YXPLAYSELF` on Black's turn after two stones. Walls do not count.
+In either case the distance command takes precedence over `multiPv` and the search returns
+a single PV. Other positions keep the requested PV count. Leave the distance at zero for
+unrestricted analysis.
 
 Both flags must be signed 32-bit integers within the ranges above. Invalid flag values
 return `{"schemaVersion":1,"ok":false,"code":"invalidValue","message":"..."}` before any

@@ -31,11 +31,14 @@ request when=torus line="INFO TORUS 1"
 request each=portal line="INFO YXPORTAL {a} {b}"
 request line="YXBLOCKRESET"
 request when=has_root_exclusions block="YXBLOCK" each=root_exclusion entry="{coord}" terminator="DONE"
-request when=empty_board line="BEGIN"
-request when=has_board_entries block="BOARD" move="{coord},{stone}" wall="{coord},3" terminator="DONE"
-# Multi-PV (ADR-13): YXNBEST starts the search, so it must follow the position.
-# TODO(WKR-16): with unless=multi_pv send YXBOARD and skip BEGIN (BOARD searches first).
-request when=multi_pv line="YXNBEST {multi_pv}"
+# BOARD and BEGIN start searching. Load the position silently before an explicit search.
+request when=empty_board unless=multi_pv line="BEGIN"
+request when=has_board_entries unless=explicit_search block="BOARD" move="{coord},{stone}" wall="{coord},3" terminator="DONE"
+request when=explicit_search unless=empty_board block="YXBOARD" move="{coord},{stone}" wall="{coord},3" terminator="DONE"
+# A distance search takes precedence over multi-PV for either side (ADR-13).
+request when=second_move_black line="YXPLAYSELF {min_second_move_distance}"
+request when=second_move_white line="YXOPPDIST {min_second_move_distance}"
+request when=multi_pv unless=second_move_black line="YXNBEST {multi_pv}"
 
 capabilities max_multi_pv=8
 

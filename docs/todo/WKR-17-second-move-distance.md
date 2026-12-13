@@ -2,7 +2,7 @@
 id: WKR-17-second-move-distance
 type: todo
 size: M
-status: backlog
+status: active
 owner: claude
 created: 2026-12-13
 supersedes: []
@@ -24,6 +24,9 @@ Depends on WKR-15 and WKR-16. Walls are not stones. White to move after one Blac
 Acceptance lives in `docs/features.json` (`"todo": "WKR-17"`); `harness-track WKR-17` lists them.
 
 ## Evidence
+2026-12-14. The encode check passed with the WKR-17 CTest filter.
+Both wall positions produced the exact setup and distance command. The loader rejected an
+unguarded placeholder and encoding rejected a skipped distance line. See AUD-24.
 
 ## Links
 [ADR-13-search-flags-request](../adr/ADR-13-search-flags-request.md)

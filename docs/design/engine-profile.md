@@ -86,6 +86,13 @@ The [profile headers](../../include/gomo/profile/) define the model and its publ
   step, including block delimiters. For example, `request when=empty_board unless=multi_pv line=BEGIN`
   emits `BEGIN` only on an empty board with a single PV. Omitting `unless=` preserves the original
   behavior. Only steps that run count toward handling requested options.
+  With a positive `minSecondMoveDistance`, `second_move_black` matches Black to move after two
+  stones and `second_move_white` matches White to move after one stone. Walls do not count.
+  Only lines with one of those conditions can use `{min_second_move_distance}`. An applicable
+  distance requires a line that emits the value and takes precedence over `multi_pv` (ADR-13).
+  The `explicit_search` condition matches either an applicable distance or multiple PVs.
+  Rapfi V3 uses it to load the position with `YXBOARD` before the search command, since
+  `BOARD` would start a separate search.
   `profile::requestEncoder`, `gomocupProfileRequestEncoder` and `gomocupProfileBlocks` compile the
   template into a pure `RequestEncoder` and `BlockRule` for `GomocupEngine`, while keeping custom
   `RequestEncoder` functions as the C++ escape hatch. `GomocupEngine::setOption("rootExclusions",
