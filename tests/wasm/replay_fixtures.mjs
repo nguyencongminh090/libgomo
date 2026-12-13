@@ -284,6 +284,23 @@ async function main() {
 
   assert.equal(totalInfoBlocks, 79, 'expected 79 total detail blocks across the 4 fixtures');
 
+  // WKR-18: exercise both object and pre-serialized limits through the Wasm boundary.
+  {
+    const units = [];
+    const wt = new WorkerTransport({
+      module: mod,
+      profileText,
+      sendCommand(unit) { units.push(unit); },
+    });
+    const position = { width: 15, height: 15, moves: [] };
+    assert.equal(wt.startSearch(position, { multiPv: 0 }).code, 'invalidValue');
+    assert.equal(wt.startSearch(position, '{"minSecondMoveDistance":-1}').code, 'invalidValue');
+    assert.deepEqual(units, []);
+    assert.equal(wt.startSearch(position, { multiPv: 3, minSecondMoveDistance: 4 }).ok, true);
+    assert.equal(units.at(-1), 'YXNBEST 3');
+    wt.destroy();
+  }
+
   // 2. Verify joinUnit helper, YXBLOCK unit grouping, deadline tick, and single-thread terminate().
   assert.equal(joinUnit(['BOARD', '7,7,1', 'DONE']), 'BOARD\n7,7,1\nDONE');
   assert.equal(joinUnit('BEGIN'), 'BEGIN');

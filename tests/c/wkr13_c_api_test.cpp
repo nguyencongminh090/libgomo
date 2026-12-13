@@ -645,3 +645,25 @@ TEST_CASE("wkr18_fields: v1 search flags reach the request and reset between sea
     REQUIRE_FALSE(next.empty());
     CHECK(next.back() == "BEGIN");
 }
+
+TEST_CASE("wkr18_invalid: reject invalid flags before writing or arming a search") {
+    EngineGuard engine{gomo_create(readFileText(GOMO_WKR13_PROFILE).c_str())};
+    REQUIRE(engine.handle);
+    const auto legacy =
+        parseResult(gomo_start_search(engine, kEmpty15x15, R"({"maxDepth":2147483648})"));
+    CHECK((legacy.code == ResultCode::InvalidJson));
+    for (const char* limits :
+         {R"({"multiPv":0})", R"({"multiPv":-2})", R"({"multiPv":2,"minSecondMoveDistance":-1})",
+          R"({"multiPv":2147483648})", R"({"minSecondMoveDistance":1.5})", R"({"multiPv":"3"})",
+          R"({"minSecondMoveDistance":null})"}) {
+        CAPTURE(limits);
+        const auto result = parseResult(gomo_start_search(engine, kEmpty15x15, limits));
+        CHECK_FALSE(result.ok);
+        CHECK((result.code == ResultCode::InvalidValue));
+        CHECK(drainCommands(engine).empty());
+        CHECK(readState(engine) == "ready");
+    }
+    CHECK(parseResult(
+              gomo_start_search(engine, kEmpty15x15, R"({"multiPv":1,"minSecondMoveDistance":0})"))
+              .ok);
+}

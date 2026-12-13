@@ -505,7 +505,7 @@ const char* gomo_start_search(gomo_engine* engine, const char* position_json,
         const auto pos = readPosition(position_json);
         if (!pos) return engine->errorResult(ResultCode::InvalidJson, pos.error().message);
         const auto lim = readSearchLimits(limits_json);
-        if (!lim) return engine->errorResult(ResultCode::InvalidJson, lim.error().message);
+        if (!lim) return engine->store(toJson(lim.error()));
 
         if (!engine->hasEncoder_ && (lim->multiPv != 1 || lim->minSecondMoveDistance != 0)) {
             return engine->engineErrorResult(EngineError::Unsupported);

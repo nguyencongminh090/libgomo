@@ -35,6 +35,7 @@ enum class ResultCode {
     InvalidJson,      ///< Caller JSON failed syntax or schema validation.
     InvalidHandle,    ///< Null or unknown engine handle.
     InvalidProfile,   ///< Profile text failed to load or validate.
+    InvalidValue,     ///< A search flag is outside its allowed domain.
 };
 
 /// Outcome document returned by JSON API calls (ADR-12).
@@ -98,7 +99,7 @@ struct SearchLimits {
 };
 
 /// Decodes the v1 startSearch limits object, including optional per-search flags.
-[[nodiscard]] std::expected<SearchLimits, JsonError> readSearchLimits(std::string_view text);
+[[nodiscard]] std::expected<SearchLimits, ApiResult> readSearchLimits(std::string_view text);
 
 /// Decodes a Limits JSON document.
 [[nodiscard]] std::expected<Limits, JsonError> readLimits(std::string_view text);

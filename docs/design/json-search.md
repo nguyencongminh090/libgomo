@@ -1,3 +1,13 @@
+---
+id: WKR-22-json-search-schema
+type: design
+size: M
+status: active
+owner: codex
+created: 2026-12-14
+supersedes: []
+links: [WKR-18-json-search-flags, ADR-13-search-flags-request]
+---
 # Search inputs in JSON schema v1
 
 Pass the position as the first argument to `WorkerTransport.startSearch(position, limits)`.
@@ -20,3 +30,8 @@ The host chooses when to request a distance. For example, use `{ minSecondMoveDi
 for a wall-game hint. Per ADR-13, a distance command takes precedence over multiple PVs.
 The profile must implement that command. The bundled Rapfi V3 profile awaits WKR-17 for
 distance enforcement. Passing the field alone does not enforce a move restriction.
+
+Both flags must be signed 32-bit integers within the ranges above. Invalid flag values
+return `{"schemaVersion":1,"ok":false,"code":"invalidValue","message":"..."}` before any
+command is sent. Malformed JSON still returns `invalidJson`. A valid request can still
+return `unsupported` when it exceeds the profile's PV cap.

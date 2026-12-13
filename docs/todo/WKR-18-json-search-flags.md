@@ -2,7 +2,7 @@
 id: WKR-18-json-search-flags
 type: todo
 size: M
-status: active
+status: done
 owner: claude
 created: 2026-12-13
 supersedes: []
@@ -24,6 +24,11 @@ Absent fields must give today's behaviour exactly.
 Acceptance lives in `docs/features.json` (`"todo": "WKR-18"`); `harness-track WKR-18` lists them.
 
 ## Evidence
+2026-12-14. Both checks passed with `ctest --preset default -R 'wkr18_' --no-tests=error --output-on-failure`.
+The tests cover both request fields, defaults across searches, C API commands and rejection
+without writes. The five WKR-12 and WKR-13 groups passed. Rebuilt the wasm preset and ran
+`node tests/wasm/replay_fixtures.mjs` with object and string limits and all four fixtures.
+See AUD-23 and [the schema](../design/json-search.md). WKR-17 owns distance enforcement.
 
 ## Links
 [ADR-13-search-flags-request](../adr/ADR-13-search-flags-request.md)
