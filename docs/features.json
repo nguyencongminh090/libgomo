@@ -3925,6 +3925,126 @@
       ],
       "checked_by": "cmake --preset default && cmake --build --preset default && ctest --preset default --output-on-failure && scripts/check-core-deps.sh && scripts/check-format.sh && node scripts/harness/harness-check.mjs",
       "passes": true
+    },
+    {
+      "id": "WKR-15-multi-pv-encode",
+      "todo": "WKR-15",
+      "description": "WHEN a search with multiPv 3 is encoded by the Rapfi V3 profile THEN the script contains YXNBEST 3, and multiPv 1 sends no YXNBEST",
+      "steps": [
+        "ctest --preset default -R 'wkr15_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr15_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-15-multi-pv-cap",
+      "todo": "WKR-15",
+      "description": "WHEN multiPv exceeds the declared maxMultiPv THEN encoding fails with the existing option error and capabilities().maxMultiPv is the profile value",
+      "steps": [
+        "ctest --preset default -R 'wkr15_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr15_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-16-unless-semantics",
+      "todo": "WKR-16",
+      "description": "WHEN a step has unless=<condition> and the condition holds THEN the step is skipped; otherwise it runs as before, and profiles without unless= encode identically",
+      "steps": [
+        "ctest --preset default -R 'wkr16_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr16_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-16-unless-loader",
+      "todo": "WKR-16",
+      "description": "WHEN a profile uses unless= with an unknown condition THEN loading fails with a line-numbered error",
+      "steps": [
+        "ctest --preset default -R 'wkr16_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr16_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-17-second-move-encode",
+      "todo": "WKR-17",
+      "description": "WHEN distance 4 is set with a wall and Black to move with 2 stones THEN the script has YXPLAYSELF 4 and no YXNBEST; with White to move and 1 stone it has YXOPPDIST 4 and no YXNBEST",
+      "steps": [
+        "ctest --preset default -R 'wkr17_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr17_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-17-second-move-other",
+      "todo": "WKR-17",
+      "description": "WHEN distance is 0, or the position has 0, 3 or more stones THEN the script is the YXNBEST script as before, and distance with multiPv 3 sends only the distance command",
+      "steps": [
+        "ctest --preset default -R 'wkr17_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr17_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-18-json-fields",
+      "todo": "WKR-18",
+      "description": "WHEN startSearch JSON sets multiPv and minSecondMoveDistance THEN the search request carries them, and absent fields keep the defaults",
+      "steps": [
+        "ctest --preset default -R 'wkr18_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr18_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-18-json-invalid",
+      "todo": "WKR-18",
+      "description": "WHEN multiPv is below 1 or the distance is negative THEN the C API returns an InvalidValue result and sends nothing",
+      "steps": [
+        "ctest --preset default -R 'wkr18_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr18_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-19-fatal-error",
+      "todo": "WKR-19",
+      "description": "WHEN the engine prints ERROR Unknown command while idle THEN state() is desynced",
+      "steps": [
+        "ctest --preset default -R 'wkr19_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr19_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-19-style-margin",
+      "todo": "WKR-19",
+      "description": "WHEN setOption styleMargin 60 is called THEN INFO STYLE_MARGIN 60 is written",
+      "steps": [
+        "ctest --preset default -R 'wkr19_' --no-tests=error --output-on-failure"
+      ],
+      "checked_by": "ctest --preset default -R 'wkr19_' --no-tests=error --output-on-failure",
+      "passes": false
+    },
+    {
+      "id": "WKR-20-classic-build",
+      "todo": "WKR-20",
+      "description": "WHEN the classic build is evaluated as a classic script THEN it defines WorkerTransport and the replay fixtures pass",
+      "steps": [
+        "node tests/wasm/replay_fixtures.mjs --classic"
+      ],
+      "checked_by": "node tests/wasm/replay_fixtures.mjs --classic",
+      "passes": false
+    },
+    {
+      "id": "WKR-21-wasm-size",
+      "todo": "WKR-21",
+      "description": "WHEN the wasm preset is built THEN gomo.wasm + gomo.js + the transport total at most 524,506 B raw, or the note records why not",
+      "steps": [
+        "cmake --preset wasm && cmake --build --preset wasm && node scripts/check-wasm-size.mjs"
+      ],
+      "checked_by": "cmake --preset wasm && cmake --build --preset wasm && node scripts/check-wasm-size.mjs",
+      "passes": false
     }
   ]
 }
