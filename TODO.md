@@ -6,7 +6,6 @@
 - [ ] **WKR-21.** Reduce the wasm bundle size - size M - [detail](docs/todo/WKR-21-wasm-size.md)
 
 ## Active
-- [~] **WKR-17.** Wall second-move distance in SearchRequest and the profile - size M - [detail](docs/todo/WKR-17-second-move-distance.md)
 
 ## Done
 - [x] **BUILD-01.** Release build fails with -Werror on GCC 15 maybe-uninitialized - size M - [detail](docs/todo/BUILD-01-release-maybe-uninitialized.md)
@@ -69,4 +68,5 @@
 - [x] **WKR-14.** Emscripten preset and Worker transport - size M - [detail](docs/todo/WKR-14-wasm-preset-worker-transport.md)
 - [x] **WKR-15.** Per-search multi-PV in SearchRequest and the request script - size M - [detail](docs/todo/WKR-15-search-request-multi-pv.md)
 - [x] **WKR-16.** unless= modifier on request steps - size M - [detail](docs/todo/WKR-16-request-unless-modifier.md)
+- [x] **WKR-17.** Wall second-move distance in SearchRequest and the profile - size M - [detail](docs/todo/WKR-17-second-move-distance.md)
 - [x] **WKR-18.** multiPv and minSecondMoveDistance in the JSON API - size M - [detail](docs/todo/WKR-18-json-search-flags.md)

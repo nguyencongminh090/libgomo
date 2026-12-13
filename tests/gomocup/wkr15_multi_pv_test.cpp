@@ -131,3 +131,38 @@ request when=second_move_white unless=square line="D {min_second_move_distance}"
     CHECK_FALSE(profile::encodeRequest(skipped, request));
     CHECK_FALSE(profile::encodeRequest(loadRapfiV3Profile(), wallRequest(1, -1)));
 }
+
+TEST_CASE("wkr17_other: distance overrides three PVs only on the two applicable turns") {
+    const auto profile = loadRapfiV3Profile();
+    for (int stones : {0, 1, 2, 3, 4}) {
+        CAPTURE(stones);
+        const auto unrestricted = profile::encodeRequest(profile, wallRequest(stones, 0, 3));
+        REQUIRE(unrestricted);
+        REQUIRE(unrestricted->size() >= 5);
+        CHECK(unrestricted->at(3) == "YXBOARD");
+        CHECK(unrestricted->back() == "YXNBEST 3");
+        CHECK_FALSE(hasLinePrefix(*unrestricted, "YXPLAYSELF"));
+        CHECK_FALSE(hasLinePrefix(*unrestricted, "YXOPPDIST"));
+
+        const auto constrained = profile::encodeRequest(profile, wallRequest(stones, 4, 3));
+        REQUIRE(constrained);
+        auto expected = *unrestricted;
+        if (stones == 1) expected.back() = "YXOPPDIST 4";
+        if (stones == 2) expected.back() = "YXPLAYSELF 4";
+        CHECK(*constrained == expected);
+    }
+}
+
+TEST_CASE("wkr17_other: the host supplies the distance and empty multi-PV skips BEGIN") {
+    const auto profile            = loadRapfiV3Profile();
+    auto       request            = emptyBoardRequest(3);
+    request.minSecondMoveDistance = 6;
+    const auto empty              = profile::encodeRequest(profile, request);
+    REQUIRE(empty);
+    CHECK(*empty == Lines{"START 15", "INFO rule 0", "YXBLOCKRESET", "YXNBEST 3"});
+    REQUIRE(request.position.play({7, 7}));
+    const auto white = profile::encodeRequest(profile, request);
+    REQUIRE(white);
+    CHECK(*white == Lines{"START 15", "INFO rule 0", "YXBLOCKRESET", "YXBOARD", "7,7,2", "DONE",
+                          "YXOPPDIST 6"});
+}
